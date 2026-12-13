@@ -1,6 +1,12 @@
-export function getBaseUrl() {
-  if (typeof window !== 'undefined') return window.location.origin; 
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL; 
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`; 
-  return 'http://localhost:3000';
+import { urlPublicaDoApp } from './config'
+
+/**
+ * URL pública do app. A resolução (NEXT_PUBLIC_APP_URL canônica,
+ * NEXT_PUBLIC_SITE_URL como compatibilidade, VERCEL_URL, origem do
+ * navegador) mora em lib/config.ts — este módulo existia com a própria
+ * leitura de variável, e era assim que duas configurações divergiam.
+ */
+export function getBaseUrl(): string {
+  if (typeof window !== 'undefined') return window.location.origin
+  return urlPublicaDoApp()
 }

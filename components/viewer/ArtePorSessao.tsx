@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, type ApiError } from "@/lib/api";
+import { api, getAll, type ApiError } from "@/lib/api";
 import ArteNaTela from "@/components/viewer/ArteNaTela";
 
 /**
@@ -48,9 +48,9 @@ export default function ArtePorSessao({ id }: { id: string }) {
          * peça sem a trilha é melhor que não ver nada.
          */
         let erroFeedbacks = false;
-        const feedbacks = await api
-          .get<{ data: any[] }>(`/feedbacks?arteId=${encodeURIComponent(id)}&limit=200`)
-          .then((r) => r?.data ?? [])
+        // getAll pagina no teto de 100 do backend; `limit=200` truncava
+        // arte com mais comentários que o chute.
+        const feedbacks = await getAll<any>(`/feedbacks?arteId=${encodeURIComponent(id)}`)
           .catch(() => { erroFeedbacks = true; return []; });
 
         if (!ativo) return;

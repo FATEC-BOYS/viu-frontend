@@ -97,3 +97,91 @@ export function validarCampos<T extends z.ZodTypeAny>(
   }
   return { ok: false, erros }
 }
+
+/*
+ * Respostas críticas de autenticação, validadas em runtime.
+ *
+ * O tipo genérico de `api.post<{ data: { usuario: UserProfile } }>` é uma
+ * promessa do programador, não uma conferência: se a API mudar de formato,
+ * responder outra coisa (proxy, deploy errado, versão velha) ou devolver
+ * 200 sem usuário, o front gravava `undefined` como perfil e navegava para
+ * o dashboard — onde tudo tomava 401 e a pessoa voltava ao login sem
+ * nenhuma mensagem que apontasse a causa. "Login não funciona" era o
+ * sintoma; o contrato quebrado não aparecia em lugar nenhum.
+ *
+ * `.passthrough()` de propósito: campo novo no backend não pode derrubar o
+ * login de quem já está no ar com o front antigo. O que se exige é o
+ * mínimo que a interface usa para decidir quem está logado.
+ */
+export const perfilUsuarioSchema = z
+  .object({
+    id: z.string().min(1),
+    nome: z.string().min(1),
+    email: z.string().email(),
+    avatar: z.string().nullable().optional(),
+    tipo: z.enum(['DESIGNER', 'CLIENTE', 'ADMIN']),
+    emailVerificado: z.boolean().optional(),
+    impersonacao: z
+      .object({
+        adminId: z.string().min(1),
+        adminNome: z.string(),
+        adminEmail: z.string(),
+      })
+      .nullable()
+      .optional(),
+  })
+  .passthrough()
+
+export type PerfilUsuarioValidado = z.infer<typeof perfilUsuarioSchema>
+
+/** `{ data: <perfil> }` — o formato de GET /auth/me. */
+export const respostaMeSchema = z.object({ data: perfilUsuarioSchema }).passthrough()
+
+/**
+ * `{ data: { usuario } }` ou `{ data: { requires2FA, userId, desafio2FA } }`
+ * — login e 2FA. União discriminada pelo campo que decide o próximo passo
+ * da tela.
+ *
+ * `desafio2FA` é exigido, e não opcional: é o token assinado (5 min) que
+ * prova que a senha já foi conferida, e `POST /auth/2fa/login` recusa sem
+ * ele — userId + código sozinhos não entram mais. Uma resposta de login com
+ * 2FA e sem desafio é contrato quebrado; aceitá-la aqui só empurraria a
+ * falha para a tela do código, onde ela pareceria código errado.
+ */
+export const respostaLoginSchema = z.object({
+  data: z.union([
+    z
+      .object({
+        requires2FA: z.literal(true),
+        userId: z.string().min(1),
+        desafio2FA: z.string().min(1),
+      })
+      .passthrough(),
+    z.object({ usuario: perfilUsuarioSchema }).passthrough(),
+  ]),
+})
+
+/** `{ data: { usuario } }` — refresh e conclusão do 2FA. */
+export const respostaSessaoSchema = z.object({
+  data: z.object({ usuario: perfilUsuarioSchema }).passthrough(),
+})
+
+/**
+ * Lista paginada genérica (`getAll`): `data` precisa ser lista e a
+ * paginação, quando vem, precisa ter os números que o laço usa para saber
+ * quando parar. Sem isso, `pagination.total` como string fazia o laço
+ * parar na primeira página em silêncio — lista truncada sem erro.
+ */
+export const respostaPaginadaSchema = z
+  .object({
+    data: z.array(z.unknown()),
+    pagination: z
+      .object({
+        page: z.number().int().positive(),
+        limit: z.number().int().positive(),
+        total: z.number().int().nonnegative(),
+      })
+      .passthrough()
+      .optional(),
+  })
+  .passthrough()

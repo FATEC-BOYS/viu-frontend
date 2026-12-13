@@ -2,7 +2,7 @@
 
 import { FadeIn } from "@/components/layout/Motion";
 import { useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { api, getAll } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -78,8 +78,8 @@ export default function TarefasPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      const res = await api.get<{ data: Raw[] }>("/tarefas?limit=200");
-      const rows: Tarefa[] = (res.data ?? []).map((r: Raw) => ({
+      const dados = await getAll<Raw>("/tarefas");
+      const rows: Tarefa[] = dados.map((r: Raw) => ({
         id: String(r.id ?? ""),
         titulo: String(r.titulo ?? ""),
         descricao: r.descricao ?? null,

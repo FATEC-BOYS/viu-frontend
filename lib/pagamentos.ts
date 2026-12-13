@@ -181,6 +181,57 @@ export type PixPaymentResult = {
   expiraEm: string | null
 }
 
+/**
+ * Uma tentativa de saque, identificada para o servidor não duplicar.
+ *
+ * O backend aceita `chaveIdempotencia` em POST /saques: repetir a mesma
+ * chave devolve o saque que já existe em vez de criar outro. É o que cobre
+ * duplo clique e o retry depois de a resposta se perder no caminho — sem
+ * isto, dois cliques criavam dois saques e dividiam o saldo.
+ */
+export type TentativaDeSaque = {
+  chaveIdempotencia: string
+  chavePixId: string
+  valor: number
+}
+
+export function novaChaveIdempotencia(): string {
+  // `crypto.randomUUID` exige contexto seguro; o fallback mantém o formato
+  // uuid que o backend espera em ambientes sem ele (ex.: http em rede local).
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  const bytes = new Uint8Array(16)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+/**
+ * A chave da tentativa atual: reutiliza a anterior enquanto o pedido for o
+ * mesmo (retry/duplo clique), e gera outra quando o pedido muda — reusar a
+ * chave com valor ou chave PIX diferentes devolveria o saque antigo como se
+ * fosse o novo. Depois de um sucesso quem chama descarta a tentativa
+ * (`null`), então o próximo saque nasce com chave nova.
+ */
+export function chaveDaTentativa(
+  atual: TentativaDeSaque | null,
+  chavePixId: string,
+  valor: number,
+  gerar: () => string = novaChaveIdempotencia,
+): TentativaDeSaque {
+  if (atual && atual.chavePixId === chavePixId && atual.valor === valor) {
+    return atual
+  }
+  return { chaveIdempotencia: gerar(), chavePixId, valor }
+}
+
 export function formatReais(centavos: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(centavos / 100)
 }
@@ -298,6 +349,10 @@ export const pagamentosApi = {
   removerChavePix: (id: string) =>
     api.delete<{ success: boolean }>(`/chaves-pix/${id}`),
 
-  solicitarSaque: (chavePixId: string, valor: number) =>
-    api.post<{ data: Saque }>('/saques', { chavePixId, valor }),
+  solicitarSaque: (chavePixId: string, valor: number, chaveIdempotencia?: string) =>
+    api.post<{ data: Saque }>('/saques', {
+      chavePixId,
+      valor,
+      ...(chaveIdempotencia ? { chaveIdempotencia } : {}),
+    }),
 }

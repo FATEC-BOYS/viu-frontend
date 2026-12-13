@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { api } from '@/lib/api'
 
 /**
  * "Não fui eu" — o destino do link no e-mail de quem foi cadastrado sem pedir.
@@ -20,8 +21,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
  * clique.
  */
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-
 type Estado =
   | { fase: 'pronto' }
   | { fase: 'enviando' }
@@ -36,30 +35,23 @@ function Conteudo() {
   async function recusar() {
     setEstado({ fase: 'enviando' })
     try {
-      const res = await fetch(`${BASE_URL}/conta/recusar-cadastro`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      })
-      const corpo = await res.json().catch(() => ({}))
-
-      if (res.ok) {
-        setEstado({ fase: 'removido', projetos: corpo?.data?.projetosAfetados ?? 0 })
-        return
-      }
+      const corpo = await api.post<{ data?: { projetosAfetados?: number } }>(
+        '/conta/recusar-cadastro',
+        { token },
+      )
+      setEstado({ fase: 'removido', projetos: corpo?.data?.projetosAfetados ?? 0 })
+    } catch (err: any) {
       // 409: a conta tem histórico e a remoção deixa de ser automática.
-      if (corpo?.codigo === 'RECUSA_BLOQUEADA') {
-        setEstado({ fase: 'bloqueado', mensagem: corpo.message })
+      if (err?.body?.codigo === 'RECUSA_BLOQUEADA') {
+        setEstado({ fase: 'bloqueado', mensagem: err.message })
         return
       }
       setEstado({
         fase: 'invalido',
-        mensagem: corpo?.message ?? 'Este link não vale mais.',
-      })
-    } catch {
-      setEstado({
-        fase: 'invalido',
-        mensagem: 'Não consegui falar com o servidor. Tente de novo em instantes.',
+        mensagem:
+          err?.status === 0
+            ? 'Não consegui falar com o servidor. Tente de novo em instantes.'
+            : (err?.message ?? 'Este link não vale mais.'),
       })
     }
   }

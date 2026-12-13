@@ -764,10 +764,9 @@ export async function listConvites(projetoId: string): Promise<ConviteRow[]> {
 }
 
 export async function getNarrativaContagens(projetoId: string) {
-  const artesRes = await api
-    .get<{ data: any[] }>(`/artes?projetoId=${projetoId}&limit=200`)
-
-  const artes = artesRes.data ?? []
+  // getAll pagina de 100 em 100 (o teto do backend): `limit=200` dependia
+  // de a rota não validar paginação e truncava projeto com mais artes.
+  const artes = await getAll<any>(`/artes?projetoId=${encodeURIComponent(projetoId)}`)
   return {
     artesTotal: artes.length,
     artesAprovadas: artes.filter((a: any) => a.status === 'APROVADO').length,

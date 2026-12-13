@@ -1,4 +1,4 @@
-import { api, BASE_URL } from '@/lib/api'
+import { api, BASE_URL, fetchComTimeout, TIMEOUT_UPLOAD_MS } from '@/lib/api'
 
 /**
  * O dinheiro da plataforma, para quem responde por ele.
@@ -94,9 +94,10 @@ export const adminFinanceiroApi = {
    * não é — e num arquivo de conferência isso é pior do que não exportar.
    */
   async baixarCsv(p: Periodo): Promise<void> {
-    const res = await fetch(
+    const res = await fetchComTimeout(
       `${BASE_URL}/admin/financeiro/movimentos?${query(p)}&formato=csv`,
       { credentials: 'include' },
+      TIMEOUT_UPLOAD_MS,
     )
     if (!res.ok) throw new Error('Não foi possível gerar o arquivo.')
     const blob = await res.blob()

@@ -55,7 +55,17 @@ export default function ArteNaTela({ token, d }: { token: string; d: any }) {
   const arteForClient = {
     id: arte.id,
     nome: arte.nome,
-    arquivo: arte.previewUrl ?? arte.arquivo ?? "",
+    /*
+     * Só URL assinada: `previewUrl` (link público e arte por sessão) ou
+     * `arquivo_url` (mesma URL, nome antigo da rota pública).
+     *
+     * O `?? arte.arquivo` que havia aqui caiu junto com o campo: o backend
+     * não devolve mais a chave crua do bucket no payload público, e quando
+     * devolvia ela não carregava em `<img>` — resolvia contra a origem da
+     * página e dava 404. Sem URL assinada, a tela de "não foi possível
+     * abrir" abaixo é a resposta honesta.
+     */
+    arquivo: arte.previewUrl ?? arte.arquivo_url ?? arte.arquivoUrl ?? "",
     largura_px: arte.larguraPx ?? arte.largura_px ?? null,
     altura_px: arte.alturaPx ?? arte.altura_px ?? null,
     versao: arte.versao ?? 1,

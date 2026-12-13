@@ -1,9 +1,9 @@
 // lib/feedbacks.ts — usa a API REST do backend
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
+import { BASE_URL as BACKEND_URL, fetchComTimeout } from './api'
 
 export async function resolveLinkToken(token: string) {
   try {
-    const res = await fetch(`${BACKEND_URL}/preview/${token}`, { cache: 'no-store' })
+    const res = await fetchComTimeout(`${BACKEND_URL}/preview/${encodeURIComponent(token)}`, { cache: 'no-store' })
     if (!res.ok) return null
     const json = await res.json()
     const d = json.data ?? json
@@ -37,7 +37,7 @@ export async function insertFeedbackViaToken(params: {
   pos_y_abs?: number | null
   versao?: number | null
 }) {
-  const res = await fetch(`${BACKEND_URL}/links/${params.token}/feedbacks`, {
+  const res = await fetchComTimeout(`${BACKEND_URL}/links/${encodeURIComponent(params.token)}/feedbacks`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -55,7 +55,7 @@ export async function insertFeedbackViaToken(params: {
 
 export async function listFeedbacksByArte(arteId: string) {
   try {
-    const res = await fetch(`${BACKEND_URL}/artes/${arteId}/feedbacks`, { cache: 'no-store' })
+    const res = await fetchComTimeout(`${BACKEND_URL}/artes/${encodeURIComponent(arteId)}/feedbacks`, { cache: 'no-store' })
     if (!res.ok) return []
     const json = await res.json()
     return json.data ?? json ?? []

@@ -140,22 +140,17 @@ export function paraFeedbackItem(f: any): FeedbackItem {
     conteudo: f.conteudo,
     tipo: f.tipo,
     /*
-     * `arquivo_url` ANTES de `arquivo` — é o que torna o áudio tocável.
+     * Só `arquivo_url` — é o que torna o áudio tocável.
      *
-     * A coluna `arquivo` guarda a chave do bucket, não um endereço. O backend
-     * manda a URL assinada ao lado, em `arquivo_url`, e este conversor a
-     * descartava: o `<audio src="feedbacks/…">` resolvia contra a origem da
-     * página e dava 404. Medido no link público:
-     *
-     *   src resolvido: localhost:3000/viewer/arte/feedbacks/…/gravacao.webm
-     *   resposta:      404
-     *
-     * No MESMO payload vinha `arquivo_url` assinada e correta. É a mesma
-     * precedência que `arte.previewUrl ?? arte.arquivo` já usa para a imagem
-     * da arte — foi exatamente este bug, e o áudio não tinha recebido o
-     * conserto equivalente.
+     * A coluna `arquivo` guarda a chave do bucket, não um endereço, e o
+     * backend não a devolve mais no payload público: manda a URL assinada
+     * em `arquivo_url`. Este conversor já descartou a URL e copiou a chave
+     * uma vez — o `<audio src="feedbacks/…">` resolvia contra a origem da
+     * página e dava 404, medido no link público. O fallback para a chave
+     * que sobrou daquela época também sai: sem URL assinada não há endereço
+     * tocável, e fingir que a chave é um só produz player quebrado.
      */
-    arquivo: f.arquivo_url ?? f.arquivo ?? null,
+    arquivo: f.arquivo_url ?? null,
     transcricao: f.transcricao ?? null,
     status: f.status === "RESOLVIDO" ? "RESOLVIDO" : "ABERTO",
     criado_em: f.criadoEm ?? f.criado_em ?? new Date().toISOString(),

@@ -2,7 +2,7 @@
 
 import { FadeIn } from "@/components/layout/Motion";
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, BASE_URL } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -78,7 +78,7 @@ export default function StatusPage() {
         {
           label: 'Backend API',
           status: apiOk ? 'ok' : 'error',
-          detail: apiOk ? `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}` : 'Sem resposta',
+          detail: apiOk ? BASE_URL : 'Sem resposta',
         },
         {
           label: 'Banco de dados',
@@ -228,7 +228,7 @@ export default function StatusPage() {
         <CardContent className="grid gap-3 sm:grid-cols-2">
           <InfoRow label="Runtime">Next.js (client) • Browser</InfoRow>
           <InfoRow label="Backend URL">
-            {process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}
+            {BASE_URL}
           </InfoRow>
           <InfoRow label="User Agent">
             {typeof navigator !== 'undefined' ? navigator.userAgent : '—'}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useRef, useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/lib/api'
@@ -11,6 +11,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MailCheck, MailX, Loader2, Mail } from 'lucide-react'
+import { proximoSeguro } from '@/lib/redirectSeguro'
 
 type Status = 'idle' | 'verifying' | 'success' | 'error'
 
@@ -26,7 +27,7 @@ function VerificarEmailContent() {
    * arte compartilhada. Como o cadastro não cria sessão, o login é a última
    * parada antes da arte — e é para lá que estes links precisam levar o `next`.
    */
-  const proximo = search.get('next')
+  const proximo = proximoSeguro(search.get('next'))
   const urlDeLogin = proximo ? `/login?next=${encodeURIComponent(proximo)}` : '/login'
 
   const [status, setStatus] = useState<Status>(token ? 'verifying' : 'idle')
@@ -37,8 +38,13 @@ function VerificarEmailContent() {
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
 
+  // Uma vez só por montagem: o token é consumido na verificação, e uma
+  // segunda chamada (StrictMode em dev, remontagem) voltaria "inválido"
+  // para uma conta que acabou de ser confirmada.
+  const verificacaoIniciada = useRef(false)
   useEffect(() => {
-    if (!token) return
+    if (!token || verificacaoIniciada.current) return
+    verificacaoIniciada.current = true
 
     api.get<{ success: boolean }>(`/auth/verify-email?token=${encodeURIComponent(token)}`)
       .then(() => setStatus('success'))
@@ -48,16 +54,30 @@ function VerificarEmailContent() {
       })
   }, [token])
 
+  const [resendError, setResendError] = useState<string | null>(null)
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault()
     setResending(true)
+    setResendError(null)
     try {
-      await api.post('/auth/resend-verification', { email })
-    } catch {
-      // anti-enumeração — sempre a mesma resposta
+      await api.post('/auth/resend-verification', { email: email.trim() })
+      setResent(true)
+    } catch (err: any) {
+      /*
+       * Anti-enumeração vale para "este e-mail existe?": a resposta sobre a
+       * conta é sempre a mesma. Não vale para "o pedido chegou?": 429 e
+       * rede caída significam que nada foi enviado, e dizer "novo link
+       * enviado" fazia a pessoa esperar um e-mail que nunca viria.
+       */
+      if (err?.status === 429 || err?.status === 0 || (err?.status ?? 0) >= 500) {
+        setResendError(
+          err?.message ?? 'Não foi possível enviar agora. Tente de novo em instantes.',
+        )
+      } else {
+        setResent(true)
+      }
     } finally {
       setResending(false)
-      setResent(true)
     }
   }
 
@@ -133,6 +153,9 @@ function VerificarEmailContent() {
                     disabled={resending}
                   />
                 </div>
+                {resendError && (
+                  <p className="text-sm text-center text-destructive" aria-live="polite">{resendError}</p>
+                )}
                 <Button type="submit" className="w-full" disabled={resending}>
                   {resending ? 'Enviando...' : 'Reenviar link de verificação'}
                 </Button>
@@ -192,6 +215,9 @@ function VerificarEmailContent() {
                   disabled={resending}
                 />
               </div>
+              {resendError && (
+                <p className="text-sm text-center text-destructive" aria-live="polite">{resendError}</p>
+              )}
               <Button type="submit" variant="outline" className="w-full" disabled={resending}>
                 {resending ? 'Enviando...' : 'Reenviar link'}
               </Button>
