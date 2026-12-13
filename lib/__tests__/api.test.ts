@@ -336,7 +336,7 @@ describe('apiUpload com onProgress (XHR)', () => {
     xhr.responseText = '<html>Bad Gateway</html>'
     xhr.onload?.()
 
-    await expect(p).rejects.toMatchObject({ status: 502, message: '<html>Bad Gateway</html>' })
+    await expect(p).rejects.toMatchObject({ status: 502, message: 'O servidor está com problemas. Tente de novo em instantes.' })
   })
 })
 
