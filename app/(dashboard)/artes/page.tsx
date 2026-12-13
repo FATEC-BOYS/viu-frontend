@@ -32,7 +32,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 
 import {
@@ -832,6 +832,9 @@ function ArtesPageInner() {
                 ? "Antes da arte, o projeto"
                 : "Criar nova arte"}
             </DialogTitle>
+            <DialogDescription>
+              Envie o arquivo da arte para o cliente comentar e aprovar.
+            </DialogDescription>
           </DialogHeader>
 
           {!user ? (

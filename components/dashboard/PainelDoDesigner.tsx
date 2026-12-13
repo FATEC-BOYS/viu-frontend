@@ -339,8 +339,8 @@ export default function PainelDoDesigner() {
    * Antes: `onboardingConcluido = temProjetoConcluido || (temProjeto &&
    * metricas.artesAprovadas > 0)`. O segundo termo era morto — `artesAprovadas`
    * nunca saía do literal 0 —, então a única saída da trilha era ter um projeto
-   * com status CONCLUÍDO. Nenhum dos quatro passos conclui projeto: dava para
-   * cadastrar cliente, criar projeto, subir arte e mandar o link, ver a trilha
+   * com status CONCLUÍDO. Nenhum dos três passos conclui projeto: dava para
+   * criar a entrega, subir arte e mandar o link, ver a trilha
    * se dar por encerrada, e ainda assim ficar sem Dashboard até fechar um
    * projeto inteiro — semanas depois, no primeiro projeto real.
    *
@@ -349,7 +349,7 @@ export default function PainelDoDesigner() {
    *   o Dashboard aparece quando existe projeto — é o portão de qualquer
    *   métrica, e quem chegou até aqui já tem o que olhar;
    *
-   *   a trilha continua acima enquanto os quatro passos não fecham, e some
+   *   a trilha continua acima enquanto os três passos não fecham, e some
    *   quando ela própria avisa que fecharam. Quem sabe disso é ela: o
    *   progresso dos passos 1 e 4 vem de duas buscas que só existem lá dentro.
    *   Foi manter uma segunda regra aqui que criou o problema.
@@ -562,11 +562,8 @@ export default function PainelDoDesigner() {
 
       {mostrarTrilha && (
         <TrilhaInicial
-          /* Não há rota de "meus clientes" — GET /usuarios é ADMIN-only, e a
-             tela de Clientes também deriva de projetos. Como criar projeto
-             exige clienteId, ter projeto prova ter cliente. */
-          temCliente={projetos.some(p => !!p.cliente)}
           temProjeto={temProjeto}
+          aoCriarEntrega={carregar}
           temArte={metricas.totalArtes > 0}
           projetoId={projetos[0]?.id}
           clienteNome={projetos[0]?.cliente?.nome}

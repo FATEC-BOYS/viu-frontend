@@ -15,7 +15,7 @@ async function subir(page: Page, projeto = projetoBase) {
   await dialog.getByRole('button', { name: 'Continuar', exact: true }).click()
   await dialog.getByRole('switch', { name: 'Criar link de compartilhamento', exact: true }).check()
   await dialog.getByRole('button', { name: 'Criar', exact: true }).click()
-  await expect(dialog.getByText('Arte criada. O link público está pronto:')).toBeVisible()
+  await expect(dialog.getByText('Arte criada. O link de compartilhamento está pronto:')).toBeVisible()
   const link = await dialog.locator('input[readonly]').inputValue()
   await dialog.getByRole('button', { name: 'Concluir' }).click()
   return link

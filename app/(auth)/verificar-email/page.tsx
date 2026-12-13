@@ -186,7 +186,7 @@ function VerificarEmailContent() {
               <>
                 Enviamos um link de confirmação para{' '}
                 <strong className="text-foreground">{emailDoCadastro}</strong>. Clique nele
-                para ativar sua conta. Verifique também a pasta de spam.
+                para ativar sua conta. O link vale por 24 horas. Verifique também a pasta de spam.
               </>
             ) : (
               <>

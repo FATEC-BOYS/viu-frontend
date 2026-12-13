@@ -174,7 +174,7 @@ export default function ArteWizard({ projetoId, onFinished }: ArteWizardProps) {
         )}
         {step === 3 && linkCriado && (
           <div className="space-y-3">
-            <div className="text-sm font-medium">Arte criada. O link público está pronto:</div>
+            <div className="text-sm font-medium">Arte criada. O link de compartilhamento está pronto:</div>
             <div className="flex items-center gap-2">
               <Input readOnly value={linkCriado} className="flex-1" onFocus={(e) => e.currentTarget.select()} />
               <Button

@@ -44,24 +44,27 @@ export function FaixaImpersonacao() {
       toast.success(`De volta como ${usuario.nome}.`)
       router.push('/admin/usuarios')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Não foi possível sair da conta.')
+      toast.error(err instanceof Error ? err.message : 'Não foi possível encerrar a visualização.')
     } finally {
       setSaindo(false)
     }
   }
 
+  /*
+   * Compacta e sem dado interno: quem abriu o acesso é o próprio admin que
+   * está olhando — repetir nome/código dele aqui só vazava identificador
+   * interno na tela (chegou a aparecer "aberto por 99500885Az#123"). O que
+   * a faixa precisa dizer é de quem é a conta e que ela é somente leitura.
+   * O e-mail do visualizado fica de fora pelo mesmo motivo: o nome basta
+   * para não confundir as contas, e e-mail alheio não precisa morar no
+   * topo de toda tela.
+   */
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm">
-      <Eye className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
+      <Eye className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
       <p className="min-w-0">
-        Você está vendo o VIU como{' '}
-        <span className="font-semibold">{user?.nome}</span>
-        {user?.email ? <span className="text-muted-foreground"> ({user.email})</span> : null}.{' '}
-        {/* Somente leitura dito na faixa, não só no erro: descobrir o limite ao
-            levar um 403 no meio de uma ação é descobrir tarde. */}
-        <span className="text-muted-foreground">
-          Acesso somente leitura, aberto por {imp.adminNome}.
-        </span>
+        Vendo como <span className="font-semibold">{user?.nome}</span>
+        <span className="text-foreground/70"> · somente leitura</span>
       </p>
       <Button
         size="sm"
@@ -75,7 +78,7 @@ export function FaixaImpersonacao() {
         ) : (
           <LogOut className="mr-1.5 h-3.5 w-3.5" />
         )}
-        Sair da conta
+        Encerrar visualização
       </Button>
     </div>
   )

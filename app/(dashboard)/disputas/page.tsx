@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Scale, Plus, AlertTriangle, ShieldCheck, Clock, TrendingUp, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -147,7 +147,7 @@ function AbrirDisputaModal({
 
   const faturaEscolhida = faturas.find((f) => f.id === form.faturaId) ?? null
 
-  const podeEnviar = form.descricao.trim().length >= 20 && form.projetoId
+  const podeEnviar = form.descricao.trim().length > 0 && form.projetoId
 
   const limpar = () => setForm({ tipo: 'CALOTE', descricao: '', projetoId: '' })
 
@@ -155,7 +155,7 @@ function AbrirDisputaModal({
     setEnviando(true)
     try {
       const disputa = await protecaoApi.abrirDisputa(form)
-      toast.success('Disputa registrada. Nossa equipe entrará em contato em até 48h.')
+      toast.success('Disputa registrada. Avisamos a outra parte e a equipe do VIU.')
       onSuccess(disputa)
       onOpenChange(false)
       limpar()
@@ -174,6 +174,10 @@ function AbrirDisputaModal({
             <Scale className="h-5 w-5 text-primary" />
             Registrar disputa
           </DialogTitle>
+          <DialogDescription>
+            Conte o que aconteceu. Se houver uma fatura paga em disputa, o valor
+            líquido dela fica retido até a resolução.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
@@ -274,21 +278,20 @@ function AbrirDisputaModal({
             <Label htmlFor="disputa-descricao">Descrição detalhada</Label>
             <Textarea
               id="disputa-descricao"
-              placeholder="Descreva o problema com detalhes (mínimo 20 caracteres). Quanto mais informações, mais rápido conseguimos resolver."
+              placeholder="Descreva o problema com detalhes: o que foi combinado, o que aconteceu e o que você espera."
               rows={5}
               value={form.descricao}
               onChange={(e) => setForm((p) => ({ ...p, descricao: e.target.value }))}
             />
             <p className="text-xs text-muted-foreground">
-              {form.descricao.length} / 20 mínimos
+              Quanto mais detalhes, mais fácil decidir.
             </p>
           </div>
 
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
             <p className="text-xs text-amber-700 dark:text-amber-400">
-              <strong>Aviso:</strong> disputas são tratadas com imparcialidade. Todas as interações são
-              registradas em log de auditoria imutável. Disputas infundadas podem ser sancionadas conforme o
-              Código de Conduta da plataforma.
+              <strong>Aviso:</strong> a outra parte e a equipe do VIU são avisadas da abertura.
+              A decisão e o destino de qualquer valor retido ficam registrados nesta tela.
             </p>
           </div>
         </div>

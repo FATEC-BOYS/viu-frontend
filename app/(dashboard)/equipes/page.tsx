@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Users2, Plus, Loader2, UserCheck, FolderOpen, ChevronRight, Trash2, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
@@ -72,7 +72,7 @@ function CriarEquipeModal({
     }
   }
 
-  const valido = nome.trim().length >= 2 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+  const valido = nome.trim().length >= 2 && nome.trim().length <= 100 && slug.length >= 2 && slug.length <= 50 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -82,12 +82,14 @@ function CriarEquipeModal({
             <Users2 className="h-5 w-5 text-primary" />
             Nova equipe
           </DialogTitle>
+          <DialogDescription>Dê um nome à equipe. Depois você convida as pessoas e vincula projetos.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <Label>Nome</Label>
+            <Label htmlFor="equipe-nome">Nome</Label>
             <Input
+              id="equipe-nome"
               placeholder="Minha Equipe"
               value={nome}
               onChange={(e) => handleNome(e.target.value)}
@@ -96,10 +98,11 @@ function CriarEquipeModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Slug <span className="text-muted-foreground font-normal">(URL amigável)</span></Label>
+            <Label htmlFor="equipe-slug">Slug <span className="text-muted-foreground font-normal">(URL amigável)</span></Label>
             <div className="flex items-center rounded-md border bg-muted/40 px-3 text-sm">
               <span className="text-muted-foreground select-none pr-1">equipes/</span>
               <input
+                id="equipe-slug"
                 className="flex-1 bg-transparent py-2 outline-none"
                 value={slug}
                 onChange={(e) => handleSlug(e.target.value)}
@@ -107,7 +110,7 @@ function CriarEquipeModal({
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Apenas letras minúsculas, números e hífens.
+              De 2 a 50 caracteres: letras minúsculas, números e hífens.
             </p>
           </div>
         </div>

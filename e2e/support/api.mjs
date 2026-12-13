@@ -32,6 +32,21 @@ const server = http.createServer(async (req, res) => {
   if (falhas.includes(path)) return send({ message: 'Falha temporária no teste' }, 503)
   if (path === '/usuarios/buscar') return data([cliente])
   if (path === '/upload/limites') return data({ maxBytes: 26214400, porCategoria: { image: 26214400, video: 26214400, audio: 26214400, document: 26214400 }, tiposPermitidos: {} })
+  // Contrato real de POST /projetos/primeira-entrega: cria projeto e
+  // resolve o cliente pelo e-mail (reaproveita cliente existente; e-mail
+  // de outra conta — aqui, o do designer — é 409 EMAIL_EM_USO).
+  if (path === '/projetos/primeira-entrega' && method === 'POST') {
+    const nomeProjeto = body.projeto?.nome?.trim(), nomeCliente = body.cliente?.nome?.trim(), emailCliente = body.cliente?.email?.trim().toLowerCase()
+    if (!nomeProjeto || nomeProjeto.length < 2 || !nomeCliente || nomeCliente.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCliente || ''))
+      return send({ message: 'Dados da requisição inválidos', success: false }, 400)
+    if (emailCliente === designer.email)
+      return send({ message: 'Este e-mail já está em uso por outra conta.', codigo: 'EMAIL_EM_USO', success: false }, 409)
+    const reutilizado = emailCliente === cliente.email
+    const cli = reutilizado ? cliente : { id: id(3), nome: nomeCliente, email: emailCliente, tipo: 'CLIENTE', emailVerificado: false }
+    const projeto = { ...projetos[0], id: id(11), nome: nomeProjeto, descricao: body.projeto?.descricao ?? '', clienteId: cli.id, cliente: cli, _count: { artes: 0 } }
+    projetos.push(projeto)
+    return send({ data: { projeto, cliente: { id: cli.id, nome: cli.nome, email: cli.email }, clienteReutilizado: reutilizado }, success: true }, 201)
+  }
   if (path === '/projetos' && method === 'POST') {
     const p = { ...projetos[0], ...body, id: id(11), designer, cliente, _count: { artes: 0 } }; projetos.push(p); return data(p)
   }

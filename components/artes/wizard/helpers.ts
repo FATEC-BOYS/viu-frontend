@@ -1,13 +1,41 @@
 import { APP_URL_CONFIGURADA } from "@/lib/config";
 
+/*
+ * Espelho de `ALLOWED_MIME_TYPES` do backend
+ * (`viu-backend/src/config/uploadLimits.ts`) — mesma lista, nem mais nem
+ * menos. Antes esta lista oferecia SVG, que o servidor removeu por poder
+ * conter <script> (XSS no viewer): o arquivo passava aqui e morria lá. E
+ * recusava WEBP, MOV, áudio e documentos que o servidor aceita. Ao mudar
+ * a lista lá, mude aqui.
+ */
 export const MIME_OPTIONS: { label: string; value: string; exts: string[] }[] = [
-  { label: "PDF", value: "application/pdf", exts: ["pdf"] },
-  { label: "PNG", value: "image/png", exts: ["png"] },
   { label: "JPEG", value: "image/jpeg", exts: ["jpg", "jpeg"] },
-  { label: "SVG", value: "image/svg+xml", exts: ["svg"] },
+  { label: "PNG", value: "image/png", exts: ["png"] },
   { label: "GIF", value: "image/gif", exts: ["gif"] },
+  { label: "WEBP", value: "image/webp", exts: ["webp"] },
   { label: "MP4 (vídeo)", value: "video/mp4", exts: ["mp4"] },
+  { label: "MOV (vídeo)", value: "video/quicktime", exts: ["mov"] },
+  { label: "AVI (vídeo)", value: "video/x-msvideo", exts: ["avi"] },
   { label: "WEBM (vídeo)", value: "video/webm", exts: ["webm"] },
+  { label: "MP3 (áudio)", value: "audio/mpeg", exts: ["mp3"] },
+  { label: "WAV (áudio)", value: "audio/wav", exts: ["wav"] },
+  { label: "WEBM (áudio)", value: "audio/webm", exts: [] },
+  { label: "OGG (áudio)", value: "audio/ogg", exts: ["ogg"] },
+  { label: "M4A (áudio)", value: "audio/mp4", exts: ["m4a"] },
+  { label: "PDF", value: "application/pdf", exts: ["pdf"] },
+  { label: "DOC", value: "application/msword", exts: ["doc"] },
+  {
+    label: "DOCX",
+    value: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    exts: ["docx"],
+  },
+  { label: "XLS", value: "application/vnd.ms-excel", exts: ["xls"] },
+  {
+    label: "XLSX",
+    value: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    exts: ["xlsx"],
+  },
+  { label: "ZIP", value: "application/zip", exts: ["zip"] },
 ];
 
 export type Step = 1 | 2 | 3;
@@ -98,5 +126,5 @@ export function parseStorageError(e: any): string {
   if (/bucket/i.test(msg) && /not/i.test(msg)) return "Bucket não encontrado.";
   if (/already exists/i.test(msg)) return "Já existe um arquivo com esse nome.";
   if (/payload too large|413/i.test(msg)) return "Arquivo excede o limite de tamanho.";
-  return msg;
+  return "Não foi possível enviar o arquivo. Tente de novo.";
 }

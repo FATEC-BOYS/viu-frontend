@@ -1,64 +1,48 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Check, Lock, Clock, UserPlus, FolderPlus, ImagePlus, Share2 } from 'lucide-react'
+import { Check, Lock, Clock, FolderPlus, ImagePlus, Share2, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
- * A trilha até a primeira entrega.
+ * A trilha até a primeira entrega — três passos.
  *
- * Substitui sete cartões independentes que tinham três problemas:
+ * Antes eram quatro: "cadastre seu cliente" e depois "crie um projeto", duas
+ * telas e dois formulários para um fato só (um projeto para alguém). Quem
+ * chegava tinha que entender a diferença entre cliente e projeto antes de
+ * entregar qualquer coisa. Agora o passo 1 é um formulário só — "Crie sua
+ * primeira entrega": nome do projeto e para quem é (nome e e-mail do
+ * cliente) — e o backend resolve os dois de uma vez em
+ * `POST /projetos/primeira-entrega`, reaproveitando o cliente quando o
+ * e-mail já é de um cliente dela.
  *
- * 1. Os passos "bloqueados" não bloqueavam nada. `<Button asChild disabled>`
- *    faz o Button virar o `<a>`, e âncora não tem `disabled` — o atributo era
- *    descartado e o link continuava clicável. Aqui passo travado não renderiza
- *    link nenhum: ele diz o que falta, e só.
- *
- * 2. Cada cartão consultava a API por conta própria — 14 requisições no mount
- *    para descobrir estados que se derivam uns dos outros. Agora o progresso
- *    vem de uma fonte só.
- *
- * 3. Sete cartões do mesmo tamanho não são uma trilha: são uma lista. Sem
- *    "onde estou" e "o que vem depois", não há convite para continuar. Aqui um
- *    passo por vez fica em destaque; o resto é contexto.
- *
- * Os quatro passos são os que o designer controla. Receber feedback e ser
+ * Os três passos são os que o designer controla. Receber feedback e ser
  * aprovado dependem do cliente agir — virar isso em "passo" faria a trilha
  * travar esperando outra pessoa, com cara de tarefa não feita.
+ *
+ * Passo travado não renderiza link nenhum: `<Button asChild disabled>` vira
+ * âncora, e âncora não tem `disabled` — o link continuava clicável. Aqui
+ * passo travado só diz o que falta.
  */
 
 type Estado = 'feito' | 'agora' | 'depois'
 
 export interface TrilhaInicialProps {
-  /** Já vêm carregados pelo dashboard — não vale buscar de novo. */
-  /**
-   * A trilha perguntava isso ao backend, em `GET /usuarios?tipo=CLIENTE`.
-   * Essa rota é ADMIN-only — para o designer, que é o único público desta
-   * trilha, ela sempre respondeu 403. O `allSettled` engolia a falha e
-   * `temCliente` ficava `false` para sempre: o passo 1 nunca podia ser
-   * concluído, por mais clientes que a pessoa cadastrasse, e a trilha nunca
-   * chegava ao fim.
-   *
-   * Não existe rota de "meus clientes": a tela de Clientes também deriva de
-   * projetos. Então quem sabe é quem já tem os projetos em mãos — o Dashboard.
-   */
-  temCliente: boolean
+  /** Ter projeto prova ter cliente: criar projeto exige cliente. */
   temProjeto: boolean
   temArte: boolean
-  /**
-   * Avisa quando os quatro passos fecharam.
-   *
-   * O progresso dos passos 1 e 4 (cliente cadastrado, link enviado) só existe
-   * aqui dentro — são duas buscas próprias. O Dashboard precisa do mesmo fato
-   * para decidir se ainda mostra a trilha, e inventar uma segunda regra lá foi
-   * exatamente o que quebrou antes: a trilha se dava por concluída enquanto o
-   * Dashboard continuava escondido atrás de "ter projeto concluído".
-   */
+  /** Avisa quando os três passos fecharam (o link só esta trilha busca). */
   aoConcluir?: () => void
+  /** Recarrega o painel depois da primeira entrega, para o passo avançar. */
+  aoCriarEntrega?: () => void | Promise<void>
   projetoId?: string
   clienteNome?: string | null
 }
@@ -69,92 +53,68 @@ interface Passo {
   convite: string
   feitoTexto: string
   precisa: string
-  icone: typeof UserPlus
-  href: string
-  rotulo: string
+  icone: typeof FolderPlus
+  href?: string
+  rotulo?: string
 }
 
 function montarPassos(projetoId?: string): Passo[] {
   return [
     {
-      id: 'cliente',
-      titulo: 'Cadastre seu cliente',
-      convite: 'É para quem você vai mandar a arte revisar.',
-      feitoTexto: 'Cliente cadastrado.',
+      id: 'entrega',
+      titulo: 'Crie sua primeira entrega',
+      convite: 'Dê um nome ao projeto e diga para quem ele é. O resto dá para ajustar depois.',
+      feitoTexto: 'Entrega criada.',
       precisa: '',
-      icone: UserPlus,
-      href: '/clientes?novo=1',
-      rotulo: 'Cadastrar cliente',
-    },
-    {
-      id: 'projeto',
-      titulo: 'Crie um projeto',
-      convite: 'Nome, cliente e prazo. O resto dá para ajustar depois.',
-      feitoTexto: 'Projeto criado.',
-      precisa: 'Cadastre um cliente primeiro.',
       icone: FolderPlus,
-      href: '/projetos?novo=1',
-      rotulo: 'Criar projeto',
     },
     {
       id: 'arte',
       titulo: 'Envie a primeira arte',
-      convite: 'Imagem ou PDF. É o que o cliente vai comentar.',
+      convite: 'É o que o cliente vai comentar e aprovar.',
       feitoTexto: 'Arte enviada.',
-      precisa: 'Crie um projeto primeiro.',
+      precisa: 'Crie a entrega primeiro.',
       icone: ImagePlus,
       href: projetoId ? `/projetos/${projetoId}?tab=artes` : '/artes',
       rotulo: 'Enviar arte',
     },
     {
       id: 'link',
-      titulo: 'Compartilhe o link',
+      titulo: 'Compartilhe o link de compartilhamento',
       /*
-       * "Sem conta, sem app" prometia metade do que o produto faz.
-       *
-       * Medido percorrendo o laço num navegador limpo, como o cliente que
-       * recebe o link no WhatsApp: ele abre sem conta nenhuma, vê a arte e lê
-       * os comentários. Comentar exige sessão — `POST /links/:token/feedbacks`
-       * tem `authenticate` antes, porque o autor sai de `usuario.id` — e
-       * aprovar exige, além disso, ser o cliente do projeto. O viewer é
-       * honesto sobre isso: a porta de lá diz "Entrar para comentar".
-       *
-       * Esta frase era a última coisa que a designer lia antes de apertar
-       * "Gerar link", e era a expectativa que ela repassava ao cliente dela.
-       * Prometer "sem conta" e o cliente topar com um login é a pior hora
-       * possível para o produto desmentir quem o vendeu.
-       *
-       * "Sem app" continua valendo e continua dito: é navegador, não há o que
-       * instalar.
-       *
-       * A primeira correção desta frase ainda errava, e pelo mesmo motivo que
-       * a original: eu medi o caminho FAVORÁVEL. Criei o link com
-       * `somenteLeitura: false` e concluí que bastava entrar. O link que o
-       * produto cria nasce ao contrário — `ArteWizard` começa com
-       * `somenteLeitura = true` —, e nele nem quem entra comenta: o viewer
-       * mostra "Somente leitura" e a barra diz "toque para LER", não "para
-       * escrever". Medido nos dois links, lado a lado.
-       *
-       * Por isso a frase cita as duas condições. São duas mesmo, e a designer
-       * controla a primeira no próprio wizard.
+       * O cliente abre o link sem conta, vê a arte e lê os comentários.
+       * Comentar exige entrar com a conta dele, e aprovar exige ser o
+       * cliente do projeto — e se o link nascer somente leitura, nem quem
+       * entra comenta. Prometer "sem conta" aqui é a expectativa que a
+       * designer repassa ao cliente dela; o login na cara dele desmente
+       * quem vendeu. Por isso a frase cita as duas condições.
        */
-      convite: 'O cliente abre no navegador e já vê a arte. Para ele comentar no ponto exato e aprovar, libere comentários no link e peça que ele entre com a conta dele.',
-      feitoTexto: 'Link enviado.',
+      convite:
+        'O cliente abre no navegador e já vê a arte. Para ele comentar no ponto exato e aprovar, libere comentários no link e peça que ele entre com a conta dele.',
+      feitoTexto: 'Link de compartilhamento criado.',
       precisa: 'Envie uma arte primeiro.',
       icone: Share2,
       href: '/links',
-      rotulo: 'Gerar link',
+      rotulo: 'Criar link de compartilhamento',
     },
   ]
 }
 
+interface RespostaPrimeiraEntrega {
+  data: {
+    projeto: { id: string; nome: string }
+    cliente: { id: string; nome: string; email: string }
+    clienteReutilizado: boolean
+  }
+}
+
 export default function TrilhaInicial({
-  temCliente,
   temProjeto,
   temArte,
   projetoId,
   clienteNome,
   aoConcluir,
+  aoCriarEntrega,
 }: TrilhaInicialProps) {
   const [temLink, setTemLink] = useState(false)
   const [carregando, setCarregando] = useState(true)
@@ -168,14 +128,15 @@ export default function TrilhaInicial({
         setTemLink((res.pagination?.total ?? res.data?.length ?? 0) > 0)
       })
       .catch(() => {})
-      .finally(() => { if (vivo) setCarregando(false) })
-    return () => { vivo = false }
+      .finally(() => {
+        if (vivo) setCarregando(false)
+      })
+    return () => {
+      vivo = false
+    }
   }, [])
 
-  // Só depois que as duas buscas voltam: antes disso `temCliente` e `temLink`
-  // são `false` por ignorância, não por falta, e avisar "concluiu" aqui seria
-  // mentira ao contrário.
-  const tudoFeito = !carregando && temCliente && temProjeto && temArte && temLink
+  const tudoFeito = !carregando && temProjeto && temArte && temLink
   useEffect(() => {
     if (tudoFeito) aoConcluir?.()
   }, [tudoFeito, aoConcluir])
@@ -190,32 +151,38 @@ export default function TrilhaInicial({
     )
   }
 
-  const concluidos = [temCliente, temProjeto, temArte, temLink]
+  const concluidos = [temProjeto, temArte, temLink]
   const passos = montarPassos(projetoId)
-  const totalFeitos = concluidos.filter(Boolean).length
-  // O primeiro não concluído é o único em destaque: é isso que faz virar
-  // trilha em vez de lista.
   const indiceAtual = concluidos.findIndex((feito) => !feito)
 
   if (indiceAtual === -1) return <Espera clienteNome={clienteNome} />
+
+  // A barra mostra onde a pessoa ESTÁ, não só o que já fechou: no passo 1
+  // de 3 ela já andou 1/3 do caminho. Barra vazia no primeiro passo lê
+  // como "nada feito, nem comecei" — justamente para quem acabou de chegar.
+  const progresso = (indiceAtual + 1) / passos.length
 
   return (
     <section aria-label="Primeiros passos" className="max-w-4xl space-y-4">
       <div className="flex items-center gap-3">
         <p className="text-sm font-medium">
-          Passo {totalFeitos + 1} de {passos.length}
+          Passo {indiceAtual + 1} de {passos.length}
         </p>
-        <div className="h-1.5 flex-1 max-w-40 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-1.5 flex-1 max-w-40 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label={`Passo ${indiceAtual + 1} de ${passos.length}`}
+          aria-valuemin={0}
+          aria-valuemax={passos.length}
+          aria-valuenow={indiceAtual + 1}
+        >
           <div
             className="h-full rounded-full bg-primary transition-all duration-500"
-            style={{ width: `${(totalFeitos / passos.length) * 100}%` }}
+            style={{ width: `${progresso * 100}%` }}
           />
         </div>
       </div>
 
-      {/* Vertical no celular, horizontal no desktop — mesma marcação, só a
-          direção muda. Duas versões alternadas por CSS deixariam as duas no
-          DOM, e o leitor de tela anunciaria a trilha inteira duas vezes. */}
       <ol className="relative flex flex-col gap-1 md:flex-row md:gap-4">
         {passos.map((passo, i) => {
           const estado: Estado = concluidos[i] ? 'feito' : i === indiceAtual ? 'agora' : 'depois'
@@ -226,6 +193,7 @@ export default function TrilhaInicial({
               estado={estado}
               numero={i + 1}
               ultimo={i === passos.length - 1}
+              aoCriarEntrega={aoCriarEntrega}
             />
           )
         })}
@@ -235,15 +203,23 @@ export default function TrilhaInicial({
 }
 
 function ItemDaTrilha({
-  passo, estado, numero, ultimo,
-}: { passo: Passo; estado: Estado; numero: number; ultimo: boolean }) {
+  passo,
+  estado,
+  numero,
+  ultimo,
+  aoCriarEntrega,
+}: {
+  passo: Passo
+  estado: Estado
+  numero: number
+  ultimo: boolean
+  aoCriarEntrega?: () => void | Promise<void>
+}) {
   const Icone = passo.icone
   const agora = estado === 'agora'
 
   return (
     <li className="relative flex gap-3 sm:gap-4 md:flex-1 md:flex-col md:gap-2">
-      {/* O traço é o que amarra os passos: vertical à esquerda no celular,
-          horizontal entre os círculos no desktop. */}
       {!ultimo && (
         <span
           aria-hidden
@@ -260,7 +236,10 @@ function ItemDaTrilha({
           'relative z-10 mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border sm:h-10 sm:w-10 md:mt-0',
           estado === 'feito' && 'border-primary/30 bg-primary/10 text-primary',
           agora && 'border-primary bg-primary text-primary-foreground',
-          estado === 'depois' && 'border-border bg-muted text-muted-foreground',
+          // Travado continua legível: é contexto ("o que vem depois"), não
+          // texto apagado. `text-muted-foreground` sobre `bg-muted` no
+          // celular ficava abaixo do contraste legível.
+          estado === 'depois' && 'border-foreground/25 bg-muted text-foreground/70',
         )}
       >
         {estado === 'feito' ? (
@@ -275,17 +254,15 @@ function ItemDaTrilha({
       <div
         className={cn(
           'min-w-0 flex-1 rounded-xl pb-4 sm:pb-5 md:pb-0',
-          // O cartão existe para destacar o passo da vez numa pilha vertical.
-          // Lado a lado, o destaque já vem do círculo aceso e do botão — a
-          // borda só deixaria uma coluna de quatro com moldura, sem motivo.
-          agora && 'mb-1 border bg-card p-4 shadow-sm sm:p-5 md:mb-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none',
+          agora &&
+            'mb-1 border bg-card p-4 shadow-sm sm:p-5 md:mb-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none',
         )}
       >
         <h3
           className={cn(
             'font-medium leading-tight',
             agora ? 'text-base md:text-sm' : 'text-sm',
-            estado === 'depois' && 'text-muted-foreground',
+            estado === 'depois' && 'text-foreground/80',
           )}
         >
           <span className="sr-only">Passo {numero}: </span>
@@ -297,14 +274,16 @@ function ItemDaTrilha({
         ) : agora ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground md:text-xs">{passo.convite}</p>
-            <Button asChild className="mt-3 w-full sm:w-auto md:mt-2">
-              <Link href={passo.href}>{passo.rotulo}</Link>
-            </Button>
+            {passo.id === 'entrega' ? (
+              <FormularioPrimeiraEntrega aoCriarEntrega={aoCriarEntrega} />
+            ) : (
+              <Button asChild className="mt-3 w-full sm:w-auto md:mt-2">
+                <Link href={passo.href!}>{passo.rotulo}</Link>
+              </Button>
+            )}
           </>
         ) : (
-          // Passo travado não ganha link nenhum — nem desabilitado. Botão com
-          // cara de morto que abre a página mesmo assim foi o defeito anterior.
-          <p className="mt-0.5 text-sm text-muted-foreground md:text-xs">{passo.precisa}</p>
+          <p className="mt-0.5 text-sm text-foreground/70 md:text-xs">{passo.precisa}</p>
         )}
       </div>
     </li>
@@ -312,10 +291,162 @@ function ItemDaTrilha({
 }
 
 /**
- * Depois do link enviado a bola está com o cliente. Isso é estado, não tarefa:
- * mostrar como passo pendente colocaria na conta do designer algo que ele não
- * pode fazer.
+ * O passo 1: projeto e cliente num formulário só.
+ *
+ * Validação espelhando o backend (nome do projeto e do cliente com pelo
+ * menos 2 caracteres, e-mail válido) — nem mais frouxa, para a recusa não
+ * chegar só depois do envio, nem mais rígida, para não barrar o que o
+ * servidor aceita.
  */
+function FormularioPrimeiraEntrega({
+  aoCriarEntrega,
+}: {
+  aoCriarEntrega?: () => void | Promise<void>
+}) {
+  const router = useRouter()
+  const [nomeProjeto, setNomeProjeto] = useState('')
+  const [nomeCliente, setNomeCliente] = useState('')
+  const [emailCliente, setEmailCliente] = useState('')
+  const [erros, setErros] = useState<Record<string, string>>({})
+  const [erroGeral, setErroGeral] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const enviandoRef = useRef(false)
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault()
+    if (enviandoRef.current) return
+
+    const novosErros: Record<string, string> = {}
+    if (nomeProjeto.trim().length < 2)
+      novosErros.projeto = 'Dê um nome ao projeto, com pelo menos 2 caracteres.'
+    if (nomeCliente.trim().length < 2)
+      novosErros.clienteNome = 'Informe o nome do cliente, com pelo menos 2 caracteres.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCliente.trim()))
+      novosErros.clienteEmail = 'Informe um e-mail válido do cliente.'
+    setErros(novosErros)
+    if (Object.keys(novosErros).length > 0) return
+
+    enviandoRef.current = true
+    setEnviando(true)
+    setErroGeral(null)
+    try {
+      const res = await api.post<RespostaPrimeiraEntrega>('/projetos/primeira-entrega', {
+        projeto: { nome: nomeProjeto.trim() },
+        cliente: { nome: nomeCliente.trim(), email: emailCliente.trim().toLowerCase() },
+      })
+      const { projeto, cliente, clienteReutilizado } = res.data
+      toast.success(
+        clienteReutilizado
+          ? `Entrega criada para ${cliente.nome}, que já era seu cliente. Agora envie a primeira arte.`
+          : `Entrega criada para ${cliente.nome}. Agora envie a primeira arte.`,
+      )
+      if (aoCriarEntrega) {
+        await aoCriarEntrega()
+      } else {
+        router.push(`/projetos/${projeto.id}?tab=artes`)
+      }
+    } catch (err) {
+      const codigo =
+        (err as { codigoServidor?: string; body?: { codigo?: string } })?.codigoServidor ??
+        (err as { body?: { codigo?: string } })?.body?.codigo
+      const mensagem = err instanceof Error ? err.message : null
+      if (codigo === 'EMAIL_EM_USO') {
+        setErroGeral(
+          `${mensagem ?? 'Este e-mail já está em uso.'} Confira se o e-mail do cliente está certo ou use outro e-mail dele.`,
+        )
+      } else {
+        setErroGeral(mensagem ?? 'Não foi possível criar a entrega. Tente de novo.')
+      }
+    } finally {
+      enviandoRef.current = false
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} className="mt-3 space-y-3" noValidate>
+      <div className="space-y-1.5">
+        <Label htmlFor="primeira-entrega-projeto">Nome do projeto</Label>
+        <Input
+          id="primeira-entrega-projeto"
+          value={nomeProjeto}
+          onChange={(e) => setNomeProjeto(e.target.value)}
+          placeholder="Ex.: Identidade visual da cafeteria"
+          autoComplete="off"
+          disabled={enviando}
+          aria-invalid={erros.projeto ? true : undefined}
+          aria-describedby={erros.projeto ? 'primeira-entrega-projeto-erro' : undefined}
+        />
+        {erros.projeto && (
+          <p id="primeira-entrega-projeto-erro" className="text-xs text-destructive">
+            {erros.projeto}
+          </p>
+        )}
+      </div>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Para quem é?</legend>
+        <div className="space-y-1.5">
+          <Label htmlFor="primeira-entrega-cliente-nome">Nome do cliente</Label>
+          <Input
+            id="primeira-entrega-cliente-nome"
+            value={nomeCliente}
+            onChange={(e) => setNomeCliente(e.target.value)}
+            placeholder="Ex.: Marina Costa"
+            autoComplete="off"
+            disabled={enviando}
+            aria-invalid={erros.clienteNome ? true : undefined}
+            aria-describedby={erros.clienteNome ? 'primeira-entrega-cliente-nome-erro' : undefined}
+          />
+          {erros.clienteNome && (
+            <p id="primeira-entrega-cliente-nome-erro" className="text-xs text-destructive">
+              {erros.clienteNome}
+            </p>
+          )}
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="primeira-entrega-cliente-email">E-mail do cliente</Label>
+          <Input
+            id="primeira-entrega-cliente-email"
+            type="email"
+            value={emailCliente}
+            onChange={(e) => setEmailCliente(e.target.value)}
+            placeholder="cliente@email.com"
+            autoComplete="off"
+            disabled={enviando}
+            aria-invalid={erros.clienteEmail ? true : undefined}
+            aria-describedby={
+              erros.clienteEmail
+                ? 'primeira-entrega-cliente-email-erro'
+                : 'primeira-entrega-cliente-email-ajuda'
+            }
+          />
+          {erros.clienteEmail ? (
+            <p id="primeira-entrega-cliente-email-erro" className="text-xs text-destructive">
+              {erros.clienteEmail}
+            </p>
+          ) : (
+            <p id="primeira-entrega-cliente-email-ajuda" className="text-xs text-muted-foreground">
+              É com ele que o cliente entra para comentar e aprovar.
+            </p>
+          )}
+        </div>
+      </fieldset>
+
+      {erroGeral && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+          {erroGeral}
+        </p>
+      )}
+
+      <Button type="submit" className="w-full sm:w-auto" disabled={enviando}>
+        {enviando && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+        {enviando ? 'Criando…' : 'Criar entrega'}
+      </Button>
+    </form>
+  )
+}
+
 function Espera({ clienteNome }: { clienteNome?: string | null }) {
   return (
     <section className="rounded-xl border bg-card p-5">
@@ -328,15 +459,15 @@ function Espera({ clienteNome }: { clienteNome?: string | null }) {
             {clienteNome ? `Aguardando ${clienteNome} revisar` : 'Aguardando a revisão do cliente'}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            O link de revisão foi criado. Compartilhe com {clienteNome ?? 'seu cliente'} para
-            receber comentários e decisões.
+            O link de compartilhamento foi criado. Compartilhe com {clienteNome ?? 'seu cliente'}{' '}
+            para receber comentários e a aprovação.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button asChild variant="outline" size="sm">
-              <Link href="/links">Ver links enviados</Link>
+              <Link href="/links">Ver links de compartilhamento</Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/feedbacks">Feedbacks</Link>
+              <Link href="/feedbacks">Comentários</Link>
             </Button>
           </div>
         </div>

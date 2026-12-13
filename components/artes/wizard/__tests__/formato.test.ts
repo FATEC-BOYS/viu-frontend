@@ -38,7 +38,20 @@ describe('ler o formato do arquivo', () => {
   })
 
   it('formato não aceito devolve nulo em vez de chutar', () => {
-    expect(formatoDoArquivo(arquivo('planilha.xlsx'))).toBeNull()
+    expect(formatoDoArquivo(arquivo('executavel.exe'))).toBeNull()
+  })
+
+  it('SVG não é aceito — o servidor removeu por poder conter script', () => {
+    expect(formatoDoArquivo(arquivo('logo.svg', 'image/svg+xml'))).toBeNull()
+    expect(ACCEPT_ARTE).not.toContain('.svg')
+  })
+
+  it('aceita o que o servidor aceita: WEBP, MOV, áudio e documentos', () => {
+    expect(formatoDoArquivo(arquivo('foto.webp', 'image/webp'))?.label).toBe('WEBP')
+    expect(formatoDoArquivo(arquivo('video.mov'))?.label).toContain('MOV')
+    expect(formatoDoArquivo(arquivo('audio.mp3', 'audio/mpeg'))?.label).toContain('MP3')
+    expect(formatoDoArquivo(arquivo('planilha.xlsx'))?.label).toBe('XLSX')
+    expect(formatoDoArquivo(arquivo('pacote.zip', 'application/zip'))?.label).toBe('ZIP')
   })
 
   it('arquivo sem extensão nem tipo não vira palpite', () => {
@@ -49,7 +62,7 @@ describe('ler o formato do arquivo', () => {
 describe('como a recusa nomeia o que a pessoa escolheu', () => {
   it('usa a extensão quando o formato não é aceito', () => {
     // "Você selecionou XLSX" diz mais do que "tipo inválido".
-    expect(rotuloDoArquivo(arquivo('planilha.xlsx'))).toBe('XLSX')
+    expect(rotuloDoArquivo(arquivo('logo.svg'))).toBe('SVG')
   })
 
   it('usa o nome do formato quando é aceito', () => {
@@ -57,11 +70,11 @@ describe('como a recusa nomeia o que a pessoa escolheu', () => {
   })
 
   it('sem extensão, cai no mimetype em vez de texto vazio', () => {
-    expect(rotuloDoArquivo(arquivo('semnome', 'application/zip'))).toBe('application/zip')
+    expect(rotuloDoArquivo(arquivo('semnome', 'application/x-msdownload'))).toBe('application/x-msdownload')
   })
 
   it('nunca devolve vazio', () => {
-    for (const f of [arquivo('a.xlsx'), arquivo('semnome'), arquivo('b', 'application/zip')]) {
+    for (const f of [arquivo('a.exe'), arquivo('semnome'), arquivo('b', 'application/x-msdownload')]) {
       expect(rotuloDoArquivo(f).length).toBeGreaterThan(0)
     }
   })
@@ -82,7 +95,7 @@ describe('o que o seletor do sistema oferece', () => {
   })
 
   it('não oferece o que o servidor não aceita', () => {
-    expect(ACCEPT_ARTE).not.toContain('.xlsx')
-    expect(ACCEPT_ARTE).not.toContain('.zip')
+    expect(ACCEPT_ARTE).not.toContain('.svg')
+    expect(ACCEPT_ARTE).not.toContain('.exe')
   })
 })
