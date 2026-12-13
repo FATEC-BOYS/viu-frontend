@@ -13,7 +13,7 @@ async function subir(page: Page, projeto = projetoBase) {
   await dialog.getByRole('button', { name: 'Continuar', exact: true }).click()
   await dialog.locator('input[type=file]').setInputFiles(arquivo)
   await dialog.getByRole('button', { name: 'Continuar', exact: true }).click()
-  await dialog.getByRole('switch', { name: 'Gerar link público', exact: true }).check()
+  await dialog.getByRole('switch', { name: 'Criar link de compartilhamento', exact: true }).check()
   await dialog.getByRole('button', { name: 'Criar', exact: true }).click()
   await expect(dialog.getByText('Arte criada. O link público está pronto:')).toBeVisible()
   const link = await dialog.locator('input[readonly]').inputValue()
