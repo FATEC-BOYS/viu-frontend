@@ -109,7 +109,7 @@ function PlanoCard({ plano, index, onAssinar, loading }: {
             {plano.limitesStorageMb != null && (
               <FeatureItem>{formatarStorage(plano.limitesStorageMb)}</FeatureItem>
             )}
-            <FeatureItem>Taxa de {plano.taxaPlataformaFormatada} por projeto</FeatureItem>
+            <FeatureItem>Taxa de {plano.taxaPlataformaFormatada} sobre o valor de cada projeto pago pelo VIU</FeatureItem>
           </ul>
 
           <Button

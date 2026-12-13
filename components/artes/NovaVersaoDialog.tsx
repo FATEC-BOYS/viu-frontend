@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Upload, Loader2 } from "lucide-react";
 import { validarTamanho } from "@/lib/uploadLimits";
+import { ACCEPT_ARTE, FORMATOS_ACEITOS, formatoDoArquivo, rotuloDoArquivo } from "./wizard/helpers";
 
 type Props = {
   open: boolean;
@@ -67,6 +68,10 @@ export default function NovaVersaoDialog({
     }
     // Este diálogo não checava tamanho nenhum: o arquivo subia inteiro para
     // descobrir no fim que o servidor recusava.
+    if (!formatoDoArquivo(file)) {
+      toast.error(`Você selecionou ${rotuloDoArquivo(file)}, que não é um formato aceito. Aceitos: ${FORMATOS_ACEITOS}.`);
+      return;
+    }
     const erroTamanho = await validarTamanho(file);
     if (erroTamanho) {
       toast.error(erroTamanho);
@@ -119,11 +124,12 @@ export default function NovaVersaoDialog({
 
         <div className="space-y-4">
           <div className="grid gap-2">
-            <Label>Arquivo</Label>
+            <Label htmlFor="nova-versao-arquivo">Arquivo</Label>
             <Input
+              id="nova-versao-arquivo"
               ref={inputRef}
               type="file"
-              accept="*/*"
+              accept={ACCEPT_ARTE}
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               disabled={submitting}
             />
@@ -133,8 +139,9 @@ export default function NovaVersaoDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label>Novo nome (opcional)</Label>
+            <Label htmlFor="nova-versao-nome">Novo nome (opcional)</Label>
             <Input
+              id="nova-versao-nome"
               placeholder={nomeSugerido}
               value={novoNome}
               onChange={(e) => setNovoNome(e.target.value)}
@@ -147,7 +154,7 @@ export default function NovaVersaoDialog({
 
           <div className="grid gap-2">
             <Label htmlFor="resumo-versao">O que mudou nesta versão?</Label>
-            <Textarea id="resumo-versao" value={descricao} onChange={e => setDescricao(e.target.value)} disabled={submitting} maxLength={2000} placeholder="Ex.: Aumentei o logo e ajustei o contraste do fundo." />
+            <Textarea id="resumo-versao" value={descricao} onChange={e => setDescricao(e.target.value)} disabled={submitting} placeholder="Ex.: Aumentei o logo e ajustei o contraste do fundo." />
             <p className="text-xs text-muted-foreground">Opcional. O cliente verá este resumo ao abrir a versão.</p>
           </div>
 

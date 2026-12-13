@@ -38,11 +38,15 @@ describe('a faixa de impersonação', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('diz em qual conta a pessoa está', () => {
+  it('diz em qual conta a pessoa está, sem e-mail nem código interno', () => {
     authFalso.user = { ...CLIENTE, impersonacao: IMP }
-    render(<FaixaImpersonacao />)
+    const { container } = render(<FaixaImpersonacao />)
     expect(screen.getByText('João Santos')).toBeInTheDocument()
-    expect(screen.getByText(/joao@empresa\.com/)).toBeInTheDocument()
+    // E-mail do visualizado e quem abriu não moram no topo de toda tela —
+    // "aberto por" já exibiu código interno no lugar do nome.
+    expect(container.textContent).not.toContain('joao@empresa.com')
+    expect(container.textContent).not.toContain('Carlos Admin')
+    expect(container.textContent).not.toMatch(/aberto por/i)
   })
 
   it('diz que é somente leitura ANTES de a pessoa tentar escrever', () => {
@@ -52,18 +56,12 @@ describe('a faixa de impersonação', () => {
     expect(screen.getByText(/somente leitura/i)).toBeInTheDocument()
   })
 
-  it('nomeia quem abriu o acesso', () => {
-    authFalso.user = { ...CLIENTE, impersonacao: IMP }
-    render(<FaixaImpersonacao />)
-    expect(screen.getByText(/Carlos Admin/)).toBeInTheDocument()
-  })
-
   it('oferece a saída na própria faixa', () => {
     // Quem precisa sair está, por definição, dentro da outra conta — e lá não
     // existe menu de admin para clicar.
     authFalso.user = { ...CLIENTE, impersonacao: IMP }
     render(<FaixaImpersonacao />)
-    expect(screen.getByRole('button', { name: /sair da conta/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /encerrar visualização/i })).toBeInTheDocument()
   })
 
   it('não pode ser fechada — aviso dispensável é dispensado no primeiro minuto', () => {
@@ -71,6 +69,6 @@ describe('a faixa de impersonação', () => {
     render(<FaixaImpersonacao />)
     const botoes = screen.getAllByRole('button')
     expect(botoes).toHaveLength(1)
-    expect(botoes[0]).toHaveAccessibleName(/sair da conta/i)
+    expect(botoes[0]).toHaveAccessibleName(/encerrar visualização/i)
   })
 })

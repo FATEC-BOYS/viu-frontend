@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { updateArteMetadata, type ArteDetail } from "@/lib/artes";
@@ -58,6 +58,7 @@ export function EditArteDialog({
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>Editar metadados</DialogTitle>
+          <DialogDescription>Nome e descrição da arte, como o cliente os vê.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3 py-2">

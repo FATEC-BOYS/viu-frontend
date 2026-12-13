@@ -16,7 +16,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import {
@@ -350,6 +350,7 @@ export default function SaquesPage() {
         <DialogContent className="rounded-2xl">
           <DialogHeader>
             <DialogTitle>Solicitar saque</DialogTitle>
+            <DialogDescription>Escolha a chave PIX e o valor. O saque entra para processamento.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
@@ -397,6 +398,7 @@ export default function SaquesPage() {
         <DialogContent className="rounded-2xl">
           <DialogHeader>
             <DialogTitle>Cadastrar chave PIX</DialogTitle>
+            <DialogDescription>A chave precisa ser do titular informado — é para ela que o saque vai.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">

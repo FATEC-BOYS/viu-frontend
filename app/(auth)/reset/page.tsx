@@ -14,14 +14,13 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { senhaForteSchema } from '@/lib/schemas'
 
+// Mesma regra do backend, pelo schema espelhado — inclusive teto de 128,
+// senhas comuns e repetição, que a cópia manual daqui não tinha.
 function validatePassword(pwd: string): string | null {
-  if (pwd.length < 12) return 'A senha deve ter pelo menos 12 caracteres.'
-  if (!/[a-z]/.test(pwd)) return 'A senha deve conter pelo menos uma letra minúscula.'
-  if (!/[A-Z]/.test(pwd)) return 'A senha deve conter pelo menos uma letra maiúscula.'
-  if (!/[0-9]/.test(pwd)) return 'A senha deve conter pelo menos um número.'
-  if (!/[^a-zA-Z0-9]/.test(pwd)) return 'A senha deve conter pelo menos um caractere especial (!@#$%^&*).'
-  return null
+  const r = senhaForteSchema.safeParse(pwd)
+  return r.success ? null : r.error.issues[0].message
 }
 
 function ResetPasswordForm() {

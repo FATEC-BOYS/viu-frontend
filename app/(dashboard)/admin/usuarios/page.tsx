@@ -84,7 +84,7 @@ export default function AdminUsuariosPage() {
       toast.success(`Vendo o VIU como ${u.nome}. Somente leitura.`)
       router.push('/dashboard')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Não foi possível entrar na conta.')
+      toast.error(err instanceof Error ? err.message : 'Não foi possível abrir a visualização.')
     } finally {
       setEntrando(null)
     }
@@ -227,6 +227,7 @@ export default function AdminUsuariosPage() {
                     className="shrink-0"
                     onClick={() => void entrarNaConta(u)}
                     disabled={entrando !== null}
+                    aria-label={`Ver o VIU como ${u.nome} (somente leitura)`}
                   >
                     {entrando === u.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -73,20 +73,20 @@ export default function EnviarLinkDialog({
 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Enviar link de revisão</DialogTitle>
+          <DialogTitle>Enviar link de compartilhamento</DialogTitle>
           <DialogDescription>
             {clientName
-              ? `${clientName} abre pelo link, comenta na arte e aprova. Sem instalar nada.`
-              : 'O cliente abre pelo link, comenta na arte e aprova. Sem instalar nada.'}
+              ? `${clientName} abre pelo link no navegador e já vê a arte. Para comentar e aprovar, ele entra com a conta dele — e o link precisa permitir comentários.`
+              : 'O cliente abre pelo link no navegador e já vê a arte. Para comentar e aprovar, ele entra com a conta dele — e o link precisa permitir comentários.'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 py-2">
           <div className="space-y-2">
-            <Label htmlFor="link-revisao">Link</Label>
+            <Label htmlFor="link-compartilhamento">Link</Label>
             <div className="flex gap-2">
               <Input
-                id="link-revisao"
+                id="link-compartilhamento"
                 readOnly
                 value={reviewUrl}
                 className="font-mono text-xs"

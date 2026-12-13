@@ -74,6 +74,37 @@ describe('api — respostas de erro', () => {
     })
   })
 
+  it('500 com mensagem técnica crua não vaza para a tela', async () => {
+    fetchMock.mockResolvedValueOnce(
+      resposta(500, { message: 'PrismaClientKnownRequestError: Unique constraint failed' }),
+    )
+
+    await expect(api.get('/projetos')).rejects.toMatchObject({
+      status: 500,
+      message: 'O servidor está com problemas. Tente de novo em instantes.',
+    })
+  })
+
+  it('erro sem mensagem vira frase acionável, nunca "Erro 404"', async () => {
+    fetchMock.mockResolvedValueOnce(resposta(404, {}))
+
+    await expect(api.get('/projetos/abc')).rejects.toMatchObject({
+      message: 'Não encontramos o que você procura.',
+    })
+  })
+
+  it('409 de regra mantém a mensagem do backend e o código', async () => {
+    fetchMock.mockResolvedValueOnce(
+      resposta(409, { message: 'Este e-mail já está em uso por outra conta.', codigo: 'EMAIL_EM_USO' }),
+    )
+
+    await expect(api.post('/projetos/primeira-entrega', {})).rejects.toMatchObject({
+      status: 409,
+      message: 'Este e-mail já está em uso por outra conta.',
+      codigoServidor: 'EMAIL_EM_USO',
+    })
+  })
+
   it('corpo vazio (204) não quebra o parse', async () => {
     fetchMock.mockResolvedValueOnce(resposta(204))
 
@@ -305,7 +336,7 @@ describe('apiUpload com onProgress (XHR)', () => {
     xhr.responseText = '<html>Bad Gateway</html>'
     xhr.onload?.()
 
-    await expect(p).rejects.toMatchObject({ status: 502, message: '<html>Bad Gateway</html>' })
+    await expect(p).rejects.toMatchObject({ status: 502, message: 'O servidor está com problemas. Tente de novo em instantes.' })
   })
 })
 

@@ -49,7 +49,7 @@ export default function ClienteWizard({ open, onOpenChange, onCreated }: Props) 
       </DialogHeader>
       <form onSubmit={salvar} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-6">
-          <div className="space-y-2"><Label htmlFor="cliente-nome">Nome do cliente</Label><Input id="cliente-nome" autoComplete="name" value={nome} onChange={e => setNome(e.target.value)} placeholder="Ex.: Marina Costa ou Café Aurora" required minLength={2} maxLength={100} disabled={salvando} /></div>
+          <div className="space-y-2"><Label htmlFor="cliente-nome">Nome do cliente</Label><Input id="cliente-nome" autoComplete="name" value={nome} onChange={e => setNome(e.target.value)} placeholder="Ex.: Marina Costa ou Café Aurora" required minLength={2} disabled={salvando} /></div>
           <div className="space-y-2"><Label htmlFor="cliente-email">E-mail</Label><Input id="cliente-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="contato@empresa.com.br" required disabled={salvando} /><p className="text-xs leading-relaxed text-muted-foreground">Use o e-mail que a pessoa vai usar no VIU. Se ela já tiver conta, o cadastro será aproveitado.</p></div>
           <div className="space-y-2"><Label htmlFor="cliente-telefone">Telefone <span className="font-normal text-muted-foreground">(opcional)</span></Label><Input id="cliente-telefone" type="tel" autoComplete="tel" value={telefone} onChange={e => setTelefone(e.target.value)} placeholder="(11) 99999-9999" disabled={salvando} /></div>
           {erro && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{erro}</p>}

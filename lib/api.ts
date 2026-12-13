@@ -389,9 +389,42 @@ function mensagemDeValidacao(body: unknown): string | null {
 
   const frases = erros
     .map((e) => (e && typeof e === 'object' ? (e as { message?: unknown }).message : null))
-    .filter((m): m is string => typeof m === 'string' && m.length > 0)
+    .filter((m): m is string => typeof m === 'string' && m.length > 0 && !CARA_DE_LOG.test(m))
 
   return frases.length > 0 ? frases.join(' · ') : null
+}
+
+/*
+ * A mensagem que chega à tela é acionável, nunca técnica crua.
+ *
+ * O backend escreve mensagens de regra em pt-BR ("Valor mínimo de saque é
+ * R$ 5,00") e essas devem atravessar. Mas um 500 pode trazer texto de
+ * biblioteca ("PrismaClientKnownRequestError…", "Internal Server Error"),
+ * e o fallback antigo era `Erro ${status}` — número de protocolo não diz
+ * a ninguém o que fazer. Como toda tela exibe `erro.message` direto no
+ * toast, o funil é aqui: 5xx vira frase honesta de servidor com problema,
+ * mensagem com cara de log vira o fallback do status, e o corpo original
+ * continua em `err.body` para quem depura.
+ */
+const CARA_DE_LOG =
+  /prisma|sql|stack|internal server error|typeerror|referenceerror|failed to fetch|body cannot be empty|unexpected token|econnrefused|enotfound|\bundefined\b|\bnull\b/i
+
+function mensagemAcionavel(mensagem: string, status: number): string {
+  const limpa = mensagem?.trim()
+  // Frase nossa, já acionável, com status 503 nosso (sessão não confirmada).
+  if (limpa?.startsWith('Não foi possível confirmar sua sessão')) return limpa
+  if (status >= 500) return 'O servidor está com problemas. Tente de novo em instantes.'
+  if (!limpa || /^erro \d{3}$/i.test(limpa) || CARA_DE_LOG.test(limpa)) {
+    if (status === 400) return 'Confira os dados e tente de novo.'
+    if (status === 401) return 'Sessão expirada. Faça login novamente.'
+    if (status === 403) return 'Você não tem permissão para esta ação.'
+    if (status === 404) return 'Não encontramos o que você procura.'
+    if (status === 413) return 'Arquivo grande demais. Envie um arquivo menor.'
+    if (status === 409) return 'Isso mudou desde que a tela carregou. Recarregue e tente de novo.'
+    if (status === 429) return 'Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.'
+    return 'Não foi possível concluir agora. Tente de novo em instantes.'
+  }
+  return limpa
 }
 
 function erroDeApi(
@@ -400,7 +433,12 @@ function erroDeApi(
   body: unknown,
   extras?: Pick<ApiError, 'codigo' | 'retryAfterSegundos'>,
 ): ApiError {
-  const err = new Error(mensagemDeValidacao(body) ?? mensagem) as ApiError
+  // Resposta em formato inesperado já nasce com frase própria e status 502
+  // nosso, não do servidor — ela não passa pelo funil do 5xx.
+  const bruta = mensagemDeValidacao(body) ?? mensagem
+  const final =
+    extras?.codigo === 'RESPOSTA_INVALIDA' ? bruta : mensagemAcionavel(bruta, status)
+  const err = new Error(final) as ApiError
   err.status = status
   err.body = body
   const codigoServidor =

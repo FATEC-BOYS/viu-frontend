@@ -14,13 +14,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
-import { Switch } from '@/components/ui/switch'
 import {
   User as UserIcon, Calendar, Edit, Save, X, Loader2,
-  Bell, Lock, Download, Palette, UserRound,
+  Lock, Download, Palette, UserRound,
   BarChart3, Award, Clock, CheckCircle2, Camera,
   CreditCard, Wallet, ArrowDownToLine, ArrowRight,
 } from 'lucide-react'
@@ -102,12 +100,6 @@ export default function PerfilPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [formData, setFormData] = useState({ nome: '', email: '', telefone: '' })
-  const [configuracoes, setConfiguracoes] = useState({
-    notificacoesPush: true,
-    notificacoesEmail: true,
-    visibilidadePerfil: 'publico' as string,
-  })
-
   // payment state
   const [assinatura, setAssinatura] = useState<Vigencia | null | undefined>(undefined)
   const [saldo, setSaldo] = useState<SaldoInfo | null>(null)
@@ -161,12 +153,16 @@ export default function PerfilPage() {
 
   const handleSave = async () => {
     if (!usuario) return
+    if (formData.nome.trim().length < 2) {
+      setError('Informe seu nome com pelo menos 2 caracteres.')
+      return
+    }
     setSaving(true)
     setError(null)
     try {
       const res = await api.put<{ data: UsuarioPerfil; success: boolean }>(
         `/usuarios/${usuario.id}`,
-        { nome: formData.nome, ...(formData.telefone ? { telefone: formData.telefone } : {}) }
+        { nome: formData.nome.trim(), telefone: formData.telefone.trim() }
       )
       setUsuario(res.data)
       setEditMode(false)
@@ -250,7 +246,7 @@ export default function PerfilPage() {
         */}
         <Badge variant="secondary" className="gap-2">
           {isDesigner ? <Palette className="h-3 w-3" /> : <UserRound className="h-3 w-3" />}
-          {isDesigner ? 'Conta de designer' : 'Conta de cliente'}
+          {usuario.tipo === 'ADMIN' ? 'Conta de administração' : isDesigner ? 'Conta de designer' : 'Conta de cliente'}
         </Badge>
       </div>
 
@@ -339,8 +335,11 @@ export default function PerfilPage() {
                     disabled={!editMode} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" value={formData.email} disabled />
+                  <Label htmlFor="email">E-mail</Label>
+                  <Input id="email" type="email" value={formData.email} disabled aria-describedby="email-ajuda" />
+                  <p id="email-ajuda" className="text-xs text-muted-foreground">
+                    O e-mail da conta não muda por aqui.
+                  </p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="telefone">Telefone</Label>
@@ -364,55 +363,6 @@ export default function PerfilPage() {
               só que a identidade que uma cobrança precisa. */}
           <AdminOnly><DadosFiscaisCard /></AdminOnly>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bell className="h-5 w-5" />
-                Configurações
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-6">
-                <div>
-                  <h4 className="font-medium mb-3">Notificações</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">Notificações no navegador</p>
-                        <p className="text-sm text-muted-foreground">Receba notificações no navegador</p>
-                      </div>
-                      <Switch checked={configuracoes.notificacoesPush}
-                        onCheckedChange={checked => setConfiguracoes(p => ({ ...p, notificacoesPush: checked }))} />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">Notificações por e-mail</p>
-                        <p className="text-sm text-muted-foreground">Receba notificações por e-mail</p>
-                      </div>
-                      <Switch checked={configuracoes.notificacoesEmail}
-                        onCheckedChange={checked => setConfiguracoes(p => ({ ...p, notificacoesEmail: checked }))} />
-                    </div>
-                  </div>
-                </div>
-                <Separator />
-                <div>
-                  <h4 className="font-medium mb-3">Privacidade</h4>
-                  <div>
-                    <Label>Visibilidade do Perfil</Label>
-                    <Select value={configuracoes.visibilidadePerfil}
-                      onValueChange={value => setConfiguracoes(p => ({ ...p, visibilidadePerfil: value }))}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="publico">Público</SelectItem>
-                        <SelectItem value="privado">Privado</SelectItem>
-                        <SelectItem value="equipe">Apenas Equipe</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
         <div className="space-y-6">

@@ -66,7 +66,7 @@ function RecuperarPageConteudo() {
             <CardTitle className="text-2xl">Verifique seu e-mail</CardTitle>
             <CardDescription>
               Se <strong>{email}</strong> estiver cadastrado, você receberá um link
-              de redefinição em breve. Verifique também a pasta de spam.
+              de redefinição em breve. O link vale por 1 hora. Verifique também a pasta de spam.
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-center text-sm">

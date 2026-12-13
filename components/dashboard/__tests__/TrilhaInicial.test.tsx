@@ -1,143 +1,165 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import TrilhaInicial from '../TrilhaInicial'
 
 /**
- * A trilha até a primeira entrega.
+ * A trilha até a primeira entrega — três passos.
  *
- * O defeito que motivou a reescrita: `<Button asChild disabled>` faz o Button
- * virar o `<a>`, e âncora não tem `disabled` — o atributo era descartado e o
- * passo "bloqueado" abria normalmente. Aqui o teste central é justamente esse:
- * passo travado não tem link nenhum para clicar.
+ * Cliente e projeto viraram um passo só ("Crie sua primeira entrega", um
+ * formulário com nome do projeto + nome/e-mail do cliente, resolvido pelo
+ * backend em POST /projetos/primeira-entrega). Passo travado não tem link
+ * nenhum: âncora não tem `disabled`, e botão com cara de morto que abre a
+ * página foi o defeito original desta trilha.
  */
 
 vi.mock('next/link', () => ({
   default: ({ href, children }: any) => <a href={href}>{children}</a>,
 }))
-vi.mock('@/lib/api', () => ({ api: { get: vi.fn() } }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@/lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 
 import { api } from '@/lib/api'
 
-/**
- * Só `/links` sobrou: `temCliente` virou prop. A trilha perguntava por clientes
- * em `GET /usuarios`, que é ADMIN-only e respondia 403 justamente para o
- * designer — o único público dela.
- */
-function respondeCom({ clientes, links }: { clientes: number; links: number }) {
-  void clientes
+function respondeLinks(total: number) {
   vi.mocked(api.get).mockImplementation((() =>
-    Promise.resolve({ pagination: { total: links } })) as never)
+    Promise.resolve({ pagination: { total } })) as never)
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  respondeCom({ clientes: 0, links: 0 })
+  respondeLinks(0)
 })
 
 const link = (nome: RegExp) => screen.queryByRole('link', { name: nome })
 
-describe('passo travado', () => {
-  it('não oferece link para clicar', async () => {
-    render(<TrilhaInicial temCliente={false} temProjeto={false} temArte={false} />)
+describe('passo 1: crie sua primeira entrega', () => {
+  it('é um formulário só — projeto e para quem é', async () => {
+    render(<TrilhaInicial temProjeto={false} temArte={false} />)
 
-    // O primeiro passo é o único acionável; os demais dependem dele.
-    expect(await screen.findByRole('link', { name: /cadastrar cliente/i })).toBeInTheDocument()
-    expect(link(/criar projeto/i)).not.toBeInTheDocument()
+    expect(await screen.findByText(/passo 1 de 3/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/nome do projeto/i)).toBeInTheDocument()
+    expect(screen.getByText(/para quem é\?/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/nome do cliente/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/e-mail do cliente/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /criar entrega/i })).toBeInTheDocument()
+    // Os passos seguintes explicam o que falta, sem link clicável.
+    expect(screen.getByText(/crie a entrega primeiro/i)).toBeInTheDocument()
+    expect(screen.getByText(/envie uma arte primeiro/i)).toBeInTheDocument()
     expect(link(/enviar arte/i)).not.toBeInTheDocument()
-    expect(link(/gerar link/i)).not.toBeInTheDocument()
+    expect(link(/link de compartilhamento/i)).not.toBeInTheDocument()
   })
 
-  it('explica o que falta em vez de só apagar o botão', async () => {
-    render(<TrilhaInicial temCliente={false} temProjeto={false} temArte={false} />)
-
-    expect(await screen.findByText(/cadastre um cliente primeiro/i)).toBeInTheDocument()
-    expect(screen.getByText(/crie um projeto primeiro/i)).toBeInTheDocument()
-  })
-})
-
-/**
- * Os destinos vinham copiados dos cartões antigos e apontavam para rotas que
- * não existem: `/clientes/novo` e `/projetos/novo` casavam com a rota
- * dinâmica `[id]`, e o app respondia "Cliente não encontrado na sua carteira".
- * Clicar no primeiro passo da trilha dava erro.
- */
-describe('destinos', () => {
-  it('manda para as rotas que existem, abrindo o cadastro direto', async () => {
-    render(<TrilhaInicial temCliente={false} temProjeto={false} temArte={false} />)
-
-    expect(await screen.findByRole('link', { name: /cadastrar cliente/i })).toHaveAttribute(
-      'href',
-      '/clientes?novo=1',
-    )
+  it('a barra já nasce com 1/3 no passo 1', async () => {
+    render(<TrilhaInicial temProjeto={false} temArte={false} />)
+    const barra = await screen.findByRole('progressbar', { name: /passo 1 de 3/i })
+    expect(barra).toHaveAttribute('aria-valuenow', '1')
+    expect(barra).toHaveAttribute('aria-valuemax', '3')
+    const preenchimento = barra.firstElementChild as HTMLElement
+    expect(parseFloat(preenchimento.style.width)).toBeCloseTo(100 / 3, 1)
   })
 
-  it('vale também para o projeto', async () => {
-    respondeCom({ clientes: 1, links: 0 })
-    render(<TrilhaInicial temCliente temProjeto={false} temArte={false} />)
+  it('valida como o backend: nomes com 2+ caracteres e e-mail válido', async () => {
+    const user = userEvent.setup()
+    render(<TrilhaInicial temProjeto={false} temArte={false} />)
+    await screen.findByLabelText(/nome do projeto/i)
 
-    expect(await screen.findByRole('link', { name: /criar projeto/i })).toHaveAttribute(
-      'href',
-      '/projetos?novo=1',
-    )
+    await user.type(screen.getByLabelText(/nome do projeto/i), 'A')
+    await user.type(screen.getByLabelText(/e-mail do cliente/i), 'nao-e-email')
+    await user.click(screen.getByRole('button', { name: /criar entrega/i }))
+
+    expect((await screen.findAllByText(/pelo menos 2 caracteres/i)).length).toBe(2)
+    expect(screen.getByText(/informe o nome do cliente/i)).toBeInTheDocument()
+    expect(screen.getByText(/e-mail válido/i)).toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('chama o endpoint novo com o contrato combinado', async () => {
+    const user = userEvent.setup()
+    const aoCriarEntrega = vi.fn()
+    vi.mocked(api.post).mockResolvedValue({
+      data: {
+        projeto: { id: 'p1', nome: 'Identidade visual' },
+        cliente: { id: 'c1', nome: 'Marina Costa', email: 'marina@email.com' },
+        clienteReutilizado: false,
+      },
+    } as never)
+    render(<TrilhaInicial temProjeto={false} temArte={false} aoCriarEntrega={aoCriarEntrega} />)
+    await screen.findByLabelText(/nome do projeto/i)
+
+    await user.type(screen.getByLabelText(/nome do projeto/i), 'Identidade visual')
+    await user.type(screen.getByLabelText(/nome do cliente/i), 'Marina Costa')
+    await user.type(screen.getByLabelText(/e-mail do cliente/i), 'Marina@Email.com')
+    await user.click(screen.getByRole('button', { name: /criar entrega/i }))
+
+    await waitFor(() => expect(aoCriarEntrega).toHaveBeenCalled())
+    expect(api.post).toHaveBeenCalledWith('/projetos/primeira-entrega', {
+      projeto: { nome: 'Identidade visual' },
+      cliente: { nome: 'Marina Costa', email: 'marina@email.com' },
+    })
+  })
+
+  it('409 EMAIL_EM_USO mostra a mensagem e orienta o que fazer', async () => {
+    const user = userEvent.setup()
+    const erro = Object.assign(new Error('Este e-mail já está em uso por outra conta.'), {
+      status: 409,
+      codigoServidor: 'EMAIL_EM_USO',
+      body: { codigo: 'EMAIL_EM_USO' },
+    })
+    vi.mocked(api.post).mockRejectedValue(erro as never)
+    render(<TrilhaInicial temProjeto={false} temArte={false} />)
+    await screen.findByLabelText(/nome do projeto/i)
+
+    await user.type(screen.getByLabelText(/nome do projeto/i), 'Identidade visual')
+    await user.type(screen.getByLabelText(/nome do cliente/i), 'Marina Costa')
+    await user.type(screen.getByLabelText(/e-mail do cliente/i), 'marina@email.com')
+    await user.click(screen.getByRole('button', { name: /criar entrega/i }))
+
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toContain('Este e-mail já está em uso por outra conta.')
+    expect(alerta.textContent).toMatch(/confira se o e-mail do cliente está certo ou use outro/i)
   })
 })
 
 describe('progresso', () => {
-  it('destaca só o próximo passo pendente', async () => {
-    respondeCom({ clientes: 1, links: 0 })
-    render(<TrilhaInicial temCliente temProjeto temArte={false} />)
+  it('com entrega criada, o passo da vez é a arte — e só ele tem ação', async () => {
+    render(<TrilhaInicial temProjeto temArte={false} projetoId="p1" />)
 
-    // Cliente e projeto feitos → o passo da vez é a arte, e só ele tem ação.
-    expect(await screen.findByRole('link', { name: /enviar arte/i })).toBeInTheDocument()
-    expect(link(/cadastrar cliente/i)).not.toBeInTheDocument()
-    expect(link(/gerar link/i)).not.toBeInTheDocument()
-  })
-
-  it('conta os passos concluídos', async () => {
-    respondeCom({ clientes: 1, links: 0 })
-    render(<TrilhaInicial temCliente temProjeto temArte />)
-
-    expect(await screen.findByText(/passo 4 de 4/i)).toBeInTheDocument()
-  })
-
-  it('leva a arte para o projeto que já existe', async () => {
-    respondeCom({ clientes: 1, links: 0 })
-    render(<TrilhaInicial temCliente temProjeto temArte={false} projetoId="p1" />)
-
-    expect(await screen.findByRole('link', { name: /enviar arte/i })).toHaveAttribute(
+    expect(await screen.findByText(/passo 2 de 3/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /enviar arte/i })).toHaveAttribute(
       'href',
       '/projetos/p1?tab=artes',
     )
+    expect(link(/link de compartilhamento/i)).not.toBeInTheDocument()
+  })
+
+  it('com arte enviada, o passo da vez é o link de compartilhamento', async () => {
+    render(<TrilhaInicial temProjeto temArte />)
+
+    expect(await screen.findByText(/passo 3 de 3/i)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /criar link de compartilhamento/i }),
+    ).toHaveAttribute('href', '/links')
   })
 })
 
-/**
- * Depois do link enviado quem age é o cliente. Mostrar isso como passo
- * pendente colocaria na conta do designer algo que ele não pode fazer.
- */
 describe('tudo feito', () => {
   it('vira estado de espera, não mais um passo', async () => {
-    respondeCom({ clientes: 1, links: 1 })
-    render(<TrilhaInicial temCliente temProjeto temArte clienteNome="João" />)
+    respondeLinks(1)
+    render(<TrilhaInicial temProjeto temArte clienteNome="João" />)
 
     expect(await screen.findByText(/aguardando joão revisar/i)).toBeInTheDocument()
     expect(screen.queryByText(/passo \d de \d/i)).not.toBeInTheDocument()
-  })
-
-  it('funciona sem saber o nome do cliente', async () => {
-    respondeCom({ clientes: 1, links: 1 })
-    render(<TrilhaInicial temCliente temProjeto temArte />)
-
-    expect(await screen.findByText(/aguardando a revisão do cliente/i)).toBeInTheDocument()
   })
 })
 
 describe('carregamento', () => {
   it('não pisca a trilha antes de saber o progresso', async () => {
     vi.mocked(api.get).mockImplementation((() => new Promise(() => {})) as never)
-    const { container } = render(<TrilhaInicial temCliente temProjeto temArte />)
+    const { container } = render(<TrilhaInicial temProjeto temArte />)
 
     expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument()
-    await waitFor(() => expect(link(/cadastrar cliente/i)).not.toBeInTheDocument())
+    await waitFor(() => expect(link(/enviar arte/i)).not.toBeInTheDocument())
   })
 })

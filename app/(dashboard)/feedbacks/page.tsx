@@ -934,7 +934,7 @@ function TelaFeedbacks() {
                 icon={MessageSquare}
                 tom="pessego"
                 title="Nenhum feedback ainda"
-                description="Os comentários nas artes aparecem aqui. Compartilhe um link de revisão para receber os primeiros pedidos de ajuste."
+                description="Os comentários nas artes aparecem aqui. Compartilhe um link de compartilhamento para receber os primeiros comentários e pedidos de ajuste."
                 acaoSecundaria={{ label: 'Ver artes', href: '/artes' }}
               />
             )

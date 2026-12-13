@@ -387,7 +387,7 @@ export default function LinksPage() {
           icon={Link2}
           tom="pessego"
           title="Nenhum link ainda"
-          description="Compartilhe uma arte para criar seu primeiro link de revisão. Depois, acompanhe os acessos e gerencie os links por aqui."
+          description="Compartilhe uma arte para criar seu primeiro link de compartilhamento. Depois, acompanhe os acessos e gerencie os links por aqui."
           acaoSecundaria={{ label: 'Ir para Artes', href: '/artes' }}
         />
       ) : grupos.length === 0 ? (

@@ -259,7 +259,7 @@ export default function ClienteDetailPage() {
               icon={Users}
               tom="menta"
               title="Nenhum projeto com este cliente"
-              description="Crie um projeto para este cliente. Depois, envie as artes e compartilhe os links de revisão."
+              description="Crie um projeto para este cliente. Depois, envie as artes e compartilhe os links de compartilhamento."
               actionLabel="Criar projeto"
               onAction={criarProjetoRápido}
               className="border-0"

@@ -64,7 +64,8 @@ const cuid = z.string().regex(/^c[a-z0-9]{24}$/i, 'Selecione uma opção válida
 
 export const projetoSchema = z.object({
   nome: z.string().trim().min(2, 'Nome do projeto deve ter pelo menos 2 caracteres'),
-  descricao: z.string().max(2000, 'Descrição deve ter no máximo 2000 caracteres').optional(),
+  // Sem teto aqui: o backend não impõe máximo à descrição do projeto.
+  descricao: z.string().optional(),
   // Em reais na interface; o backend recebe centavos.
   orcamento: z
     .number({ invalid_type_error: 'Informe um valor numérico' })

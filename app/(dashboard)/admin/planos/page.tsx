@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { Layers, Loader2, Pencil, Plus } from 'lucide-react';
 
@@ -276,6 +276,7 @@ export default function AdminPlanosPage() {
         <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-lg">
           <DialogHeader className="shrink-0">
             <DialogTitle>{editando ? 'Editar plano' : 'Novo plano'}</DialogTitle>
+            <DialogDescription>Preço, taxa sobre projeto pago e limites que o servidor aplica.</DialogDescription>
           </DialogHeader>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">

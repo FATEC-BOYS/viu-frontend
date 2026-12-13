@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { Eye, EyeOff, Check, X, Mail, User, Shield } from "lucide-react";
 import { CaptchaTurnstile, captchaAtivo } from "@/components/auth/CaptchaTurnstile";
 import { proximoSeguro } from "@/lib/redirectSeguro";
+import { senhaForteSchema } from "@/lib/schemas";
 
 type Tipo = "DESIGNER" | "CLIENTE";
 
@@ -249,9 +250,10 @@ function PasswordInputs({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label>Senha</Label>
+        <Label htmlFor="cadastro-senha">Senha</Label>
         <div className="relative">
           <Input
+            id="cadastro-senha"
             type={show ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -311,9 +313,10 @@ function PasswordInputs({
       </div>
 
       <div className="space-y-2">
-        <Label>Confirmar senha</Label>
+        <Label htmlFor="cadastro-confirmar-senha">Confirmar senha</Label>
         <div className="relative">
           <Input
+            id="cadastro-confirmar-senha"
             type={show2 ? "text" : "password"}
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
@@ -411,7 +414,6 @@ export default function CadastroPage() {
   const [emailValid, setEmailValid] = useState(false);
   const [nome, setNome] = useState("");
   const [password, setPassword] = useState("");
-  const [passwordStrong, setPasswordStrong] = useState(false);
   const [confirm, setConfirm] = useState("");
   /*
    * O aceite dos termos da plataforma.
@@ -443,14 +445,15 @@ export default function CadastroPage() {
     if (step === STEPS.ROLE) return !!tipo;
     if (step === STEPS.EMAIL_NOME) return emailValid && nome.trim().length >= 2;
     if (step === STEPS.PASSWORD) {
-      const minRule = password.length >= 12;
       const match = confirm.length > 0 && confirm === password;
-      // Sem o aceite o servidor devolve 400: travar aqui evita mandar a pessoa
-      // bater numa porta que já se sabe fechada.
-      return (passwordStrong || minRule) && match && aceitou;
+      // A regra é a do backend (senhaForteSchema espelha o servidor):
+      // antes bastavam 12 caracteres para liberar o botão, e a recusa só
+      // chegava depois do envio. Sem o aceite o servidor também devolve
+      // 400 — travar aqui evita bater numa porta que já se sabe fechada.
+      return senhaForteSchema.safeParse(password).success && match && aceitou;
     }
     return false;
-  }, [step, tipo, emailValid, nome, password, passwordStrong, confirm, aceitou]);
+  }, [step, tipo, emailValid, nome, password, confirm, aceitou]);
 
   const isLast = step === STEPS.PASSWORD;
 
@@ -582,7 +585,6 @@ export default function CadastroPage() {
                 confirm={confirm}
                 setConfirm={setConfirm}
                 disabled={sending}
-                onStrongChange={setPasswordStrong}
                 aceitou={aceitou}
                 setAceitou={setAceitou}
               />
