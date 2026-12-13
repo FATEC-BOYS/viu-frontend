@@ -22,7 +22,7 @@ const server = http.createServer(async (req, res) => {
   let body = {}; try { body = JSON.parse(raw) } catch { /* multipart */ }
   const send = (data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)) }
   const data = value => send({ data: value, success: true })
-  const lista = rows => send({ data: rows, success: true, total: rows.length, pagination: { total: rows.length, page: 1, pages: 1 } })
+  const lista = rows => send({ data: rows, success: true, total: rows.length, pagination: { total: rows.length, page: 1, limit: 100, pages: 1 } })
   const field = name => new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(raw)?.[1]
   const arteCompleta = a => ({ ...a, autor: designer, projeto: projetos.find(p => p.id === a.projetoId), feedbacks: [], previewUrl: imagem, arquivo_url: imagem })
   if (path === '/__reset') { reset(); return data(true) }
