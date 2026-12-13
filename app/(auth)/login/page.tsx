@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -12,63 +12,120 @@ import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { ArrowRight, Check, Eye, EyeOff, FolderKanban, LockKeyhole, Palette, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
 import { loginSchema, validarCampos } from '@/lib/schemas';
+import { destinoInternoSeguro, proximoSeguro } from '@/lib/redirectSeguro';
 
 function LoginContent() {
   const router = useRouter();
   const search = useSearchParams();
-  const nextParam = search.get('next');
+  // `next` é entrada de quem montou o link, não destino confiável: só
+  // caminho interno passa (open redirect mandava quem acabou de entrar
+  // para site de terceiro, já confiante).
+  const nextParam = proximoSeguro(search.get('next'));
+  const destinoAposLogin = destinoInternoSeguro(nextParam);
   const { signIn, completeTwoFactorLogin } = useAuth();
 
   const [step, setStep] = useState<'login' | '2fa'>('login');
-  const [pendingUserId, setPendingUserId] = useState('');
+  /*
+   * O desafio de 2FA mora só neste estado — memória da tela, nunca
+   * localStorage. Ele é a prova assinada de que a senha já foi conferida
+   * (vale 5 minutos) e o backend o exige na conclusão; guardá-lo em
+   * storage o deixaria legível para qualquer script da página, junto do
+   * código, sem a senha. Recarregar a página o perde de propósito: aí o
+   * caminho é entrar de novo.
+   */
+  const [pendingDesafio2FA, setPendingDesafio2FA] = useState('');
+  // Conta criada por terceiro, ainda sem senha: a mensagem é a do servidor
+  // e o próximo passo é definir a senha em /recuperar.
+  const [contaSemSenha, setContaSemSenha] = useState(false);
 
-  const [email, setEmail] = useState('');
+  // O cadastro manda `?email=` quando descobre que a conta já existe;
+  // ignorar fazia a pessoa digitar tudo de novo justamente no passo em
+  // que ela já estava confusa.
+  const [email, setEmail] = useState(search.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Estado não basta contra duplo Enter/clique: dois logins simultâneos
+  // criam duas sessões e os cookies disputam; a que perde vira 401 logo
+  // depois de "entrar". A trava é síncrona, como no cadastro.
+  const sendingRef = useRef(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sendingRef.current) return;
     setMsg(null);
+    setContaSemSenha(false);
 
     // Formato de e-mail e senha vazia são erros que dá para apontar no campo,
     // sem gastar uma ida ao servidor para voltar com "credenciais inválidas".
-    const validacao = validarCampos(loginSchema, { email, senha: password });
+    // O e-mail vai aparado: espaço de colar não é formato inválido.
+    const validacao = validarCampos(loginSchema, { email: email.trim(), senha: password });
     if (!validacao.ok) {
       setErros(validacao.erros);
       return;
     }
     setErros({});
 
+    sendingRef.current = true;
     setSending(true);
     try {
-      await signIn(email, password);
-      router.push(nextParam || '/dashboard');
+      await signIn(email.trim(), password);
+      router.push(destinoAposLogin);
     } catch (err: any) {
       if (err.message === '2FA_REQUIRED') {
-        setPendingUserId(err.userId);
+        setPendingDesafio2FA(err.desafio2FA ?? '');
         setStep('2fa');
         return;
       }
+      /*
+       * Conta sem senha (criada pelo designer) volta 401 com código
+       * CONTA_SEM_SENHA e a frase que diz o caminho. Ela sobe como veio —
+       * rota pública de autenticação não passa pela tradução de "sessão
+       * expirada" do cliente HTTP — e aqui só ganhamos o atalho para
+       * definir a senha, em vez de deixar a pessoa relendo a frase.
+       */
+      if (err?.codigoServidor === 'CONTA_SEM_SENHA') {
+        setContaSemSenha(true);
+      }
       setMsg(err?.message ?? 'E-mail ou senha inválidos.');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
 
   const handle2FA = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     setMsg(null);
     try {
-      await completeTwoFactorLogin(pendingUserId, code);
-      router.push(nextParam || '/dashboard');
+      await completeTwoFactorLogin(pendingDesafio2FA, code);
+      router.push(destinoAposLogin);
     } catch (err: any) {
+      if (err?.desafioExpirado) {
+        /*
+         * Desafio vencido (5 minutos) ou perdido: outro código não resolve,
+         * porque quem morreu foi a prova da senha. Volta para o login com a
+         * explicação, em vez de deixar a pessoa tentando códigos contra um
+         * desafio morto e concluindo que o autenticador quebrou.
+         */
+        setPendingDesafio2FA('');
+        setCode('');
+        setStep('login');
+        setMsg(
+          err?.message ??
+            'A verificação em dois fatores expirou. Faça login novamente.',
+        );
+        return;
+      }
       setMsg(err?.message ?? 'Código inválido. Tente novamente.');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -117,7 +174,7 @@ function LoginContent() {
             <button
               type="button"
               className="text-sm text-muted-foreground hover:underline"
-              onClick={() => { setStep('login'); setCode(''); setMsg(null); }}
+              onClick={() => { setStep('login'); setCode(''); setMsg(null); setPendingDesafio2FA(''); }}
             >
               Voltar para o login
             </button>
@@ -252,6 +309,13 @@ function LoginContent() {
             </div>
             {msg && (
               <p className="text-sm text-center text-destructive" aria-live="polite">{msg}</p>
+            )}
+            {contaSemSenha && (
+              <p className="text-sm text-center">
+                <Link href="/recuperar" className="font-semibold text-primary hover:underline">
+                  Definir minha senha
+                </Link>
+              </p>
             )}
             <Button type="submit" className="group w-full" disabled={sending}>
               {sending ? 'Entrando...' : <>Entrar <ArrowRight data-icon="inline-end" className="transition-transform group-hover:translate-x-0.5" /></>}

@@ -26,6 +26,18 @@ proteção some. Sobra a guarda de origem do backend (escrita autenticada por co
 `Origin` conhecido). Antes de ir para produção nesse formato, avaliar um token CSRF de verdade
 (double submit) e confirmar que `ALLOWED_ORIGINS` está fechado.
 
+**Estado em 2026-12-13 (relato de login de novembro):** o deploy atual É esse formato —
+app em `viu.sansadigital.com.br` (Vercel) e API em `viu-backend-production.up.railway.app`
+(domínio registrável diferente, confirmado no JS público do `/login`). Se o backend estiver
+com o padrão `lax`, o navegador não envia o cookie de sessão nas chamadas fetch cross-site:
+o login responde 200, o `/auth/me` seguinte responde 401 e a pessoa volta ao login em loop,
+sem mensagem. É a causa provável principal do relato. O front agora confirma a sessão logo
+após o login e mostra mensagem acionável nesse caso, mas a correção é de deploy/backend:
+`COOKIE_SAMESITE=none` (com `Secure` e `ALLOWED_ORIGINS` fechado na origem do app) **ou**
+mover a API para subdomínio do mesmo domínio (`api.sansadigital.com.br`, aí `lax` volta a
+valer e a proteção CSRF junto). Item continua aberto até uma das duas ser feita e conferida
+no navegador (cookie presente nas chamadas a `/auth/me`).
+
 ---
 
 ### Google OAuth: removido enquanto não houver backend
@@ -169,7 +181,20 @@ câmera.
   primeira e a lista parava nos 100 primeiros. Filtros e visualização agora vivem na URL.
 - **Status de projeto**: `ProjetoStatus` listava três valores; faltavam `RASCUNHO` e
   `CANCELADO`, justamente os do fluxo de convite.
+- **Auditoria de login/segurança (front, 2026-12-13)**: logout aguardado pelo cliente
+  central com corpo `{}` (antes: fetch solto sem corpo com Content-Type de JSON, erro
+  engolido, sessão viva no servidor); GET/DELETE sem Content-Type de JSON sem corpo;
+  `next` do login/cadastro/verificação com allowlist de caminho interno (open redirect
+  fechado, inclusive `//`, barra invertida e esquemas); timeout/cancelamento no cliente
+  HTTP e nos fetch diretos (upload com progresso preservado); 401 de rota pública de auth
+  (senha errada) sem disparar refresh nem virar "sessão expirada"; respostas de
+  auth/sessão e listas paginadas validadas com zod em runtime; `limit=200` substituído
+  por paginação completa; URL da API resolvida num lugar só, sem fallback silencioso
+  para localhost em produção (build falha nomeando a variável), e URL pública do app
+  padronizada em `NEXT_PUBLIC_APP_URL` com `NEXT_PUBLIC_SITE_URL` como compatibilidade;
+  headers de segurança/CSP no Next acomodando analytics, Turnstile e mídia assinada.
+  Continua aberto, por ser de deploy/backend: o item `COOKIE_SAMESITE` acima.
 
 ---
 
-*Última atualização: 2026-08-21*
+*Última atualização: 2026-12-13*

@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { api, apiUpload, temSessao, esquecerRenovacao } from '../api'
+import { api, apiUpload, getAll, temSessao, esquecerRenovacao } from '../api'
+
+/** Perfil como o backend realmente devolve (login/refresh/me). */
+const USUARIO = {
+  id: 'u1',
+  nome: 'Ana Silva',
+  email: 'ana@viu.com',
+  avatar: null,
+  tipo: 'DESIGNER',
+  emailVerificado: true,
+}
 
 /**
  * Comportamento do cliente HTTP diante das respostas que o backend realmente
@@ -124,7 +134,7 @@ describe('api — sessão por cookie', () => {
   it('401 renova pelo /auth/refresh com corpo vazio em JSON e repete a chamada', async () => {
     fetchMock
       .mockResolvedValueOnce(resposta(401, { message: 'expirado' }))
-      .mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u1', nome: 'Teste' } } }))
+      .mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
       .mockResolvedValueOnce(resposta(200, { data: ['ok'] }))
 
     await expect(api.get('/projetos')).resolves.toEqual({ data: ['ok'] })
@@ -150,7 +160,9 @@ describe('api — sessão por cookie', () => {
   it('renovação bem-sucedida atualiza o perfil em cache', async () => {
     fetchMock
       .mockResolvedValueOnce(resposta(401, {}))
-      .mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u9', nome: 'Renovado' } } }))
+      .mockResolvedValueOnce(
+        resposta(200, { data: { usuario: { ...USUARIO, id: 'u9', nome: 'Renovado' } } }),
+      )
       .mockResolvedValueOnce(resposta(200, { data: [] }))
 
     await api.get('/projetos')
@@ -449,12 +461,12 @@ describe('renovação de sessão diante de falha', () => {
      * nenhuma ida ao `/auth/refresh`, com a pessoa caindo no login logo depois
      * de entrar.
      */
-    fetchMock.mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u1' } } }))
+    fetchMock.mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
     await api.post('/auth/login', { email: 'a@b.c', senha: 'x' })
 
     fetchMock
       .mockResolvedValueOnce(resposta(401, {}))
-      .mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u1', nome: 'Ana' } } }))
+      .mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
       .mockResolvedValueOnce(resposta(200, { data: ['ok'] }))
 
     await expect(api.get('/projetos')).resolves.toEqual({ data: ['ok'] })
@@ -471,7 +483,7 @@ describe('renovação de sessão diante de falha', () => {
     const replace = espionar()
     fetchMock
       .mockResolvedValueOnce(resposta(401, {}))
-      .mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u1' } } }))
+      .mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
       .mockResolvedValueOnce(resposta(200, { data: ['a'] }))
     await expect(api.get('/a')).resolves.toEqual({ data: ['a'] })
     const ate_aqui = fetchMock.mock.calls.length
@@ -516,9 +528,9 @@ describe('renovação de sessão diante de falha', () => {
     const replace = espionar()
     fetchMock
       .mockResolvedValueOnce(resposta(401, {}))
-      .mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u1' } } }))
+      .mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
       .mockResolvedValueOnce(resposta(401, {}))
-      .mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u1' } } }))
+      .mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
       .mockResolvedValueOnce(resposta(200, { data: ['ok'] }))
 
     await expect(api.get('/projetos')).resolves.toEqual({ data: ['ok'] })
@@ -540,7 +552,7 @@ describe('renovação de sessão diante de falha', () => {
     form.set('nome', 'capa')
     fetchMock
       .mockResolvedValueOnce(resposta(401, {}))
-      .mockResolvedValueOnce(resposta(200, { data: { usuario: { id: 'u1' } } }))
+      .mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
       .mockResolvedValueOnce(resposta(201, { data: { id: 'arte1' } }))
 
     await expect(apiUpload('/artes/upload', form)).resolves.toEqual({ data: { id: 'arte1' } })
@@ -615,7 +627,13 @@ describe('falha de rede', () => {
 
 describe('renovação entre abas e respostas inesperadas', () => {
   function comLock() {
-    const request = vi.fn(async (_nome: string, executar: () => Promise<unknown>) => executar())
+    const request = vi.fn(
+      async (
+        _nome: string,
+        _opcoes: unknown,
+        executar: () => Promise<unknown>,
+      ) => executar(),
+    )
     vi.stubGlobal('navigator', { locks: { request } })
     return request
   }
@@ -624,7 +642,7 @@ describe('renovação entre abas e respostas inesperadas', () => {
     const lock = comLock()
     fetchMock
       .mockResolvedValueOnce(resposta(401))
-      .mockResolvedValueOnce(resposta(200, { data: { id: 'usuario' } }))
+      .mockResolvedValueOnce(resposta(200, { data: USUARIO }))
       .mockResolvedValueOnce(resposta(200, { data: [] }))
     await expect(api.get('/projetos')).resolves.toEqual({ data: [] })
     expect(lock).toHaveBeenCalledTimes(1)
@@ -636,7 +654,7 @@ describe('renovação entre abas e respostas inesperadas', () => {
     fetchMock
       .mockResolvedValueOnce(resposta(401))
       .mockResolvedValueOnce(resposta(401))
-      .mockResolvedValueOnce(resposta(200))
+      .mockResolvedValueOnce(resposta(200, { data: { usuario: USUARIO } }))
       .mockResolvedValueOnce(resposta(200, { data: [] }))
     await expect(api.get('/projetos')).resolves.toEqual({ data: [] })
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/auth/refresh'))).toHaveLength(1)
@@ -645,7 +663,7 @@ describe('renovação entre abas e respostas inesperadas', () => {
   it('duas abas com estado independente compartilham somente uma rotação', async () => {
     let fila: Promise<unknown> = Promise.resolve()
     vi.stubGlobal('navigator', { locks: {
-      request: (_nome: string, executar: () => Promise<unknown>) => {
+      request: (_nome: string, _opcoes: unknown, executar: () => Promise<unknown>) => {
         const resultado = fila.then(executar)
         fila = resultado.catch(() => undefined)
         return resultado
@@ -658,7 +676,10 @@ describe('renovação entre abas e respostas inesperadas', () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url.endsWith('/auth/refresh')) {
         cookieValido = true
-        return resposta(200)
+        return resposta(200, { data: { usuario: USUARIO } })
+      }
+      if (url.endsWith('/auth/me')) {
+        return cookieValido ? resposta(200, { data: USUARIO }) : resposta(401)
       }
       return cookieValido ? resposta(200, { data: [] }) : resposta(401)
     })
@@ -671,5 +692,150 @@ describe('renovação entre abas e respostas inesperadas', () => {
     fetchMock.mockResolvedValueOnce(resposta(401)).mockResolvedValueOnce(resposta(status))
     await expect(api.get('/projetos', { redirecionarNo401: false })).rejects.toMatchObject({ status: 503 })
     expect(localStorage.getItem('viu_user')).toContain('usuario')
+  })
+
+  it('refresh 200 em formato inesperado não finge sessão renovada nem apaga o perfil', async () => {
+    localStorage.setItem('viu_user', JSON.stringify(USUARIO))
+    fetchMock
+      .mockResolvedValueOnce(resposta(401, {}))
+      .mockResolvedValueOnce(resposta(200, { data: { outraCoisa: true } }))
+    await expect(
+      api.get('/projetos', { redirecionarNo401: false }),
+    ).rejects.toMatchObject({ status: 503 })
+    expect(localStorage.getItem('viu_user')).toContain('ana@viu.com')
+  })
+})
+
+describe('401 em rota pública de autenticação', () => {
+  it('senha errada volta com a mensagem do servidor, sem tentar renovar sessão', async () => {
+    fetchMock.mockResolvedValueOnce(
+      resposta(401, { message: 'Email ou senha inválidos', success: false }),
+    )
+
+    await expect(
+      api.post('/auth/login', { email: 'ana@viu.com', senha: 'errada' }),
+    ).rejects.toMatchObject({ status: 401, message: 'Email ou senha inválidos' })
+
+    // Uma ida só: nada de /auth/refresh queimando cota nem de mensagem
+    // "sessão expirada" por cima do erro verdadeiro.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('conta sem senha sobe com a mensagem e o código do servidor, sem virar sessão expirada', async () => {
+    fetchMock.mockResolvedValueOnce(
+      resposta(401, {
+        message: 'Esta conta ainda não tem senha. Use "esqueci minha senha" para definir a sua.',
+        codigo: 'CONTA_SEM_SENHA',
+        success: false,
+      }),
+    )
+
+    await expect(
+      api.post('/auth/login', { email: 'cliente@viu.com', senha: 'qualquer' }),
+    ).rejects.toMatchObject({
+      status: 401,
+      message: 'Esta conta ainda não tem senha. Use "esqueci minha senha" para definir a sua.',
+      codigoServidor: 'CONTA_SEM_SENHA',
+    })
+    // Nem renovação nem redirect: não há sessão para expirar.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('429 no login não repete o POST e preserva Retry-After', async () => {
+    fetchMock.mockResolvedValueOnce(
+      resposta(429, {}, { 'retry-after': '42' }),
+    )
+
+    await expect(
+      api.post('/auth/login', { email: 'ana@viu.com', senha: 'x' }),
+    ).rejects.toMatchObject({ status: 429, retryAfterSegundos: 42 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('corpo e Content-Type', () => {
+  it('GET e DELETE não mandam Content-Type de JSON sem corpo', async () => {
+    fetchMock.mockResolvedValue(resposta(200, { data: [] }))
+    await api.get('/projetos')
+    await api.delete('/projetos/abc')
+
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init.body).toBeUndefined()
+      expect(init.headers['Content-Type']).toBeUndefined()
+    }
+  })
+
+  it('POST sem dados manda {} com Content-Type (logout e afins)', async () => {
+    fetchMock.mockResolvedValueOnce(resposta(200, { success: true }))
+    await api.post('/auth/logout')
+
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.body).toBe('{}')
+    expect(init.headers['Content-Type']).toBe('application/json')
+    expect(init.credentials).toBe('include')
+  })
+})
+
+describe('timeout e cancelamento', () => {
+  it('servidor que nunca responde vira erro de timeout, não tela travada', async () => {
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          )
+        }),
+    )
+
+    await expect(api.get('/projetos', { timeoutMs: 10 })).rejects.toMatchObject({
+      status: 0,
+      codigo: 'TIMEOUT',
+    })
+  })
+
+  it('cancelamento de quem chama é distinguível de falha de rede', async () => {
+    const controlador = new AbortController()
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          )
+        }),
+    )
+
+    const promessa = api.get('/projetos', { signal: controlador.signal })
+    controlador.abort()
+    await expect(promessa).rejects.toMatchObject({ status: 0, codigo: 'CANCELADO' })
+  })
+})
+
+describe('getAll', () => {
+  it('pagina no teto de 100 e junta todas as páginas', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        resposta(200, {
+          data: Array.from({ length: 100 }, (_, i) => ({ id: i })),
+          pagination: { page: 1, limit: 100, total: 101 },
+        }),
+      )
+      .mockResolvedValueOnce(
+        resposta(200, {
+          data: [{ id: 100 }],
+          pagination: { page: 2, limit: 100, total: 101 },
+        }),
+      )
+
+    const itens = await getAll<{ id: number }>('/artes?projetoId=p1')
+    expect(itens).toHaveLength(101)
+    expect(String(fetchMock.mock.calls[0][0])).toContain('limit=100')
+    expect(String(fetchMock.mock.calls[0][0])).not.toContain('limit=200')
+  })
+
+  it('resposta fora do formato paginado é erro explícito, não lista truncada', async () => {
+    fetchMock.mockResolvedValueOnce(resposta(200, { data: 'não é lista' }))
+    await expect(getAll('/artes')).rejects.toMatchObject({
+      codigo: 'RESPOSTA_INVALIDA',
+    })
   })
 })

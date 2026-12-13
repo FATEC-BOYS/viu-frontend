@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { loginSchema, projetoSchema, senhaForteSchema, validarCampos } from '../schemas'
+import {
+  loginSchema,
+  projetoSchema,
+  respostaLoginSchema,
+  senhaForteSchema,
+  validarCampos,
+} from '../schemas'
 
 /**
  * Estes schemas espelham `viu-backend/src/schemas/validation.ts`. Os testes
@@ -44,6 +50,47 @@ describe('loginSchema', () => {
     const r = validarCampos(loginSchema, { email: 'a@b.com', senha: '' })
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.erros.senha).toBe('Senha é obrigatória')
+  })
+})
+
+describe('respostaLoginSchema — desafio de 2FA', () => {
+  /*
+   * O backend passou a exigir o desafio assinado na conclusão do 2FA
+   * (userId + código sozinhos não entram). A resposta de login que pede
+   * 2FA precisa trazer o desafio; sem ele a tela do código só produziria
+   * recusa com cara de código errado.
+   */
+  it('aceita login com 2FA quando o desafio vem junto', () => {
+    const r = respostaLoginSchema.safeParse({
+      data: { requires2FA: true, userId: 'u1', desafio2FA: 'token.assinado' },
+    })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.data).toMatchObject({ desafio2FA: 'token.assinado' })
+    }
+  })
+
+  it('recusa login com 2FA sem desafio', () => {
+    const r = respostaLoginSchema.safeParse({
+      data: { requires2FA: true, userId: 'u1' },
+    })
+    expect(r.success).toBe(false)
+  })
+
+  it('recusa desafio vazio', () => {
+    const r = respostaLoginSchema.safeParse({
+      data: { requires2FA: true, userId: 'u1', desafio2FA: '' },
+    })
+    expect(r.success).toBe(false)
+  })
+
+  it('login sem 2FA continua aceito com o perfil', () => {
+    const r = respostaLoginSchema.safeParse({
+      data: {
+        usuario: { id: 'u1', nome: 'Ana', email: 'ana@viu.com', tipo: 'DESIGNER' },
+      },
+    })
+    expect(r.success).toBe(true)
   })
 })
 

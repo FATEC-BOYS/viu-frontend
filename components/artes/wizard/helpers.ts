@@ -1,3 +1,5 @@
+import { APP_URL_CONFIGURADA } from "@/lib/config";
+
 export const MIME_OPTIONS: { label: string; value: string; exts: string[] }[] = [
   { label: "PDF", value: "application/pdf", exts: ["pdf"] },
   { label: "PNG", value: "image/png", exts: ["png"] },
@@ -84,10 +86,10 @@ export function randomId() {
 export function buildShareUrl(token: string | null) {
   if (!token) return "";
   const base =
-    process.env.NEXT_PUBLIC_APP_URL || // ex.: https://viu-frontend.vercel.app
+    APP_URL_CONFIGURADA ||
     (typeof window !== "undefined" ? window.location.origin : "");
-  const prefix = "/l"; 
-  return `${base}${prefix}/${token}`;
+  const prefix = "/l";
+  return `${base}${prefix}/${encodeURIComponent(token)}`;
 }
 
 

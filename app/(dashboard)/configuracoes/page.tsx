@@ -372,7 +372,7 @@ export default function ConfiguracoesPage() {
     try {
       await api.delete(`/usuarios/${user.id}`);
       toast.success('Conta excluída. Seus dados pessoais foram anonimizados.');
-      signOut();
+      await signOut();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível excluir a conta.');
       setExcluindo(false);

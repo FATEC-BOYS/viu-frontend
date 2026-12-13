@@ -1,4 +1,4 @@
-import { api } from './api'
+import { api, BASE_URL, fetchComTimeout } from './api'
 
 /**
  * Convites de projeto e de equipe.
@@ -63,11 +63,9 @@ export interface ConviteEquipe {
  * do e-mail antes de entrar na conta. Por isso é um fetch direto, sem o header
  * de Authorization que o `api` injeta.
  */
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-
 async function getPublico<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${BASE_URL}${path}`, { cache: 'no-store' })
+    const res = await fetchComTimeout(`${BASE_URL}${path}`, { cache: 'no-store' })
     if (!res.ok) return null
     const body = await res.json()
     return (body?.data ?? null) as T | null

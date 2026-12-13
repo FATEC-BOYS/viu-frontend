@@ -19,6 +19,19 @@ it('troca arquivo e comentários juntos e deixa a versão anterior somente para 
   await userEvent.selectOptions(screen.getByLabelText('Versão exibida'), '2')
   expect(screen.getByText('Escrita')).toBeInTheDocument()
 })
+it('abre pelo arquivo_url do payload público, sem arte.arquivo cru', async () => {
+  const publico = { arte: { id: 'a', versao: 2, nome: 'Capa', arquivo_url: 'https://img/assinada.png', previewUrl: 'https://img/assinada.png' }, feedbacks: [] }
+  render(<ArteNaTela token="tok" d={publico} />)
+  expect(await screen.findByAltText('Peça')).toHaveAttribute('src', 'https://img/assinada.png')
+})
+
+it('chave crua do bucket não vira src: sem URL assinada, diz que não abriu', async () => {
+  const semUrl = { arte: { id: 'a', versao: 2, nome: 'Capa', arquivo: 'artes/a/capa.png' }, feedbacks: [] }
+  render(<ArteNaTela token="tok" d={semUrl} />)
+  expect(await screen.findByText('Não foi possível abrir esta arte')).toBeInTheDocument()
+  expect(screen.queryByAltText('Peça')).not.toBeInTheDocument()
+})
+
 it('informa falha no histórico e permite recuperar', async () => {
   vi.mocked(api.get).mockRejectedValueOnce(new Error('rede'))
   render(<ArteNaTela token="tok" d={d} />)

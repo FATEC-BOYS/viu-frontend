@@ -28,18 +28,30 @@ function RecuperarPageConteudo() {
   const [email, setEmail] = useState(searchParams.get('email') ?? '')
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSending(true)
+    setErro(null)
 
     try {
-      await api.post('/auth/forgot-password', { email })
-    } catch {
-      // resposta deliberadamente ambígua — não revela se o e-mail existe
+      await api.post('/auth/forgot-password', { email: email.trim() })
+      setSent(true)
+    } catch (err: any) {
+      /*
+       * A ambiguidade é sobre a conta existir, não sobre o pedido ter
+       * chegado: 429/rede/5xx significam que nenhum e-mail saiu, e a tela
+       * de "verifique seu e-mail" faria a pessoa esperar à toa — e depois
+       * concluir que o login/recuperação não funciona.
+       */
+      if (err?.status === 429 || err?.status === 0 || (err?.status ?? 0) >= 500) {
+        setErro(err?.message ?? 'Não foi possível enviar agora. Tente de novo em instantes.')
+      } else {
+        setSent(true)
+      }
     } finally {
       setSending(false)
-      setSent(true)
     }
   }
 
@@ -90,6 +102,9 @@ function RecuperarPageConteudo() {
               />
             </div>
 
+            {erro && (
+              <p className="text-sm text-center text-destructive" aria-live="polite">{erro}</p>
+            )}
             <Button type="submit" className="w-full" disabled={sending}>
               {sending ? 'Enviando...' : 'Enviar link de recuperação'}
             </Button>

@@ -1,5 +1,6 @@
 // lib/helpers.ts
 // Arquivo de funções utilitárias
+import { APP_URL_CONFIGURADA } from "./config";
 
 export function formatDate(date: Date | string): string {
   const d = new Date(date);
@@ -57,7 +58,7 @@ export function debounce<T extends (...args: unknown[]) => void>(
 export function buildShareUrl(token: string | null) {
   if (!token) return "";
   const base =
-    process.env.NEXT_PUBLIC_APP_URL ||
+    APP_URL_CONFIGURADA ||
     (typeof window !== "undefined" ? window.location.origin : "");
-  return `${base}/shared/${token}`;
+  return `${base}/shared/${encodeURIComponent(token)}`;
 }

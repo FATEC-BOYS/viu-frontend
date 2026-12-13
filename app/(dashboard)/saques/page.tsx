@@ -2,7 +2,7 @@
 
 import EmptyState from "@/components/layout/EmptyState";
 import { FadeIn } from "@/components/layout/Motion";
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowDownToLine, Plus, Trash2, CheckCircle2, Clock,
@@ -21,7 +21,7 @@ import {
 import { toast } from 'sonner'
 import {
   pagamentosApi, SaldoInfo, Saque, ChavePix, SaqueStatus,
-  CHAVE_PIX_LABELS
+  CHAVE_PIX_LABELS, chaveDaTentativa, type TentativaDeSaque
 } from '@/lib/pagamentos'
 import SaldoCard from '@/components/saques/SaldoCard'
 
@@ -112,6 +112,17 @@ export default function SaquesPage() {
   const [saqueChaveId, setSaqueChaveId] = useState('')
   const [saqueValor, setSaqueValor] = useState('')
   const [savingSaque, setSavingSaque] = useState(false)
+  /*
+   * A tentativa em curso, com a chave de idempotência dela.
+   *
+   * Retry do mesmo pedido (resposta perdida, erro de rede) reutiliza a
+   * chave e o servidor devolve o saque que já existe; sucesso descarta a
+   * tentativa, então o próximo saque gera chave nova. A trava síncrona é o
+   * par dela contra duplo clique: estado não basta, dois cliques no mesmo
+   * tick enxergam o mesmo `savingSaque` falso.
+   */
+  const tentativaSaqueRef = useRef<TentativaDeSaque | null>(null)
+  const solicitandoSaqueRef = useRef(false)
 
   // Chave form
   const [chaveForm, setChaveForm] = useState({ tipo: '', chave: '', titular: '' })
@@ -131,6 +142,7 @@ export default function SaquesPage() {
   }, [])
 
   async function handleSolicitarSaque() {
+    if (solicitandoSaqueRef.current) return
     const valor = Math.round(parseFloat(saqueValor.replace(',', '.')) * 100)
     // O mínimo é o que o servidor disse junto do saldo, não um 500 escrito aqui.
     if (!saqueChaveId || isNaN(valor) || (saldo && valor < saldo.valorMinimo)) {
@@ -139,10 +151,21 @@ export default function SaquesPage() {
       )
       return
     }
+    const tentativa = chaveDaTentativa(tentativaSaqueRef.current, saqueChaveId, valor)
+    tentativaSaqueRef.current = tentativa
+    solicitandoSaqueRef.current = true
     setSavingSaque(true)
     try {
-      const res = await pagamentosApi.solicitarSaque(saqueChaveId, valor)
-      setSaques(prev => [res.data, ...prev])
+      const res = await pagamentosApi.solicitarSaque(
+        saqueChaveId,
+        valor,
+        tentativa.chaveIdempotencia,
+      )
+      // Sucesso encerra a tentativa: o próximo saque é outro pedido e nasce
+      // com chave nova, senão o servidor devolveria este saque de novo.
+      tentativaSaqueRef.current = null
+      // Retry que devolve o saque já existente não pode duplicar a linha.
+      setSaques(prev => [res.data, ...prev.filter(s => s.id !== res.data.id)])
 
       /*
        * O saldo volta a ser lido do servidor, não recalculado aqui.
@@ -170,7 +193,10 @@ export default function SaquesPage() {
       // inativa. "Verifique seu saldo" mandava olhar o lugar errado.
       const mensagem = erro instanceof Error ? erro.message : ''
       toast.error(mensagem || 'Não foi possível solicitar o saque.')
+      // A tentativa fica guardada: tentar de novo o mesmo pedido reutiliza
+      // a chave, e é isso que impede o retry de virar um segundo saque.
     } finally {
+      solicitandoSaqueRef.current = false
       setSavingSaque(false)
     }
   }

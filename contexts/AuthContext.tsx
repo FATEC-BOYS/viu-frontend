@@ -2,7 +2,15 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { api, type ApiError } from '@/lib/api'
+import { toast } from 'sonner'
+import { api, erroDeRespostaInvalida, esquecerRenovacao, type ApiError } from '@/lib/api'
+import {
+  perfilUsuarioSchema,
+  respostaLoginSchema,
+  respostaMeSchema,
+  respostaSessaoSchema,
+} from '@/lib/schemas'
+import { limparCacheSidebar } from '@/lib/sidebarRequestCache'
 
 export type UserProfile = {
   id: string
@@ -26,8 +34,20 @@ export type UserProfile = {
 type AuthContextType = {
   user: UserProfile | null
   signIn: (email: string, senha: string) => Promise<void>
-  completeTwoFactorLogin: (userId: string, code: string) => Promise<void>
-  signOut: () => void
+  /**
+   * Conclui o login com 2FA. Recebe o `desafio2FA` que o login devolveu —
+   * token assinado de 5 minutos que prova que a senha já foi conferida — e
+   * não o userId: o backend deriva o usuário do desafio e recusa
+   * userId + código sozinhos.
+   */
+  completeTwoFactorLogin: (desafio2FA: string, code: string) => Promise<void>
+  /**
+   * Encerra a sessão no servidor e só então sai da tela.
+   * Devolve `true` quando o servidor confirmou (ou já não havia sessão) e
+   * `false` quando não deu para confirmar — nesse caso a pessoa sai da
+   * interface mesmo assim, mas é avisada, em vez de o sucesso ser fingido.
+   */
+  signOut: () => Promise<boolean>
   updateUser: (patch: Partial<UserProfile>) => void
   /** Refaz /auth/me. Devolve o perfil atualizado, ou null se a sessão caiu. */
   recarregar: () => Promise<UserProfile | null>
@@ -48,13 +68,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
  * credencial: apagá-lo não derruba a sessão, e mantê-lo não sustenta nenhuma.
  */
 const USER_KEY = 'viu_user'
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
 
 function lerPerfilEmCache(): UserProfile | null {
   if (typeof window === 'undefined') return null
   try {
     const raw = localStorage.getItem(USER_KEY)
-    return raw ? (JSON.parse(raw) as UserProfile) : null
+    if (!raw) return null
+    // Cache adulterado/velho não vira interface logada: sem o mínimo do
+    // perfil, ele é descartado e quem decide é o /auth/me.
+    const perfil = perfilUsuarioSchema.safeParse(JSON.parse(raw))
+    return perfil.success ? (perfil.data as UserProfile) : null
   } catch {
     return null
   }
@@ -66,6 +89,69 @@ function guardarPerfil(usuario: UserProfile | null) {
     else localStorage.removeItem(USER_KEY)
   } catch {
     // Modo privado ou storage indisponível: só perdemos a hidratação otimista.
+  }
+}
+
+const MENSAGEM_RESPOSTA_INVALIDA =
+  'Recebemos uma resposta inesperada do servidor ao entrar. Tente de novo em instantes.'
+
+/**
+ * O desafio de 2FA acabou (expirou, ou nem chegou a existir nesta tela).
+ *
+ * É um erro à parte porque o próximo passo é outro: código errado pede
+ * digitar de novo; desafio vencido pede refazer o login inteiro, senha
+ * inclusive. A tela distingue por `desafioExpirado`, não pela frase.
+ */
+export type ErroDesafio2FA = Error & { desafioExpirado: true }
+
+export const MENSAGEM_DESAFIO_EXPIRADO =
+  'A verificação em dois fatores expirou (ela vale 5 minutos). Faça login novamente para receber um novo código.'
+
+function erroDesafioExpirado(mensagem: string): ErroDesafio2FA {
+  const err = new Error(mensagem) as ErroDesafio2FA
+  err.desafioExpirado = true
+  return err
+}
+
+/**
+ * Confirma que o cookie de sessão realmente voltou com o navegador.
+ *
+ * Login 200 não prova sessão utilizável: se front e API estão em domínios
+ * registráveis diferentes e o cookie sai com SameSite=Lax (o padrão do
+ * backend), o navegador aceita o Set-Cookie mas NÃO envia o cookie nas
+ * chamadas fetch cross-site seguintes. O sintoma é o loop clássico: entra,
+ * cai no dashboard, /auth/me responde 401, volta ao login — sem nenhuma
+ * mensagem, parecendo que a senha ou a conta estão erradas. Foi o relato
+ * de novembro (viu.sansadigital.com.br × API em *.up.railway.app).
+ *
+ * Perguntar /auth/me logo depois do login transforma esse loop silencioso
+ * numa mensagem acionável na tela certa. A correção de verdade é de
+ * deploy (SameSite=None;Secure ou API em subdomínio do mesmo domínio);
+ * daqui, o que dá é não fingir que entrou.
+ *
+ * Só 401 definitivo bloqueia: rede caída/5xx/429 depois de um login aceito
+ * não prova cookie quebrado, e travar a entrada por isso seria pior.
+ */
+async function confirmarSessaoAposLogin(): Promise<void> {
+  try {
+    const res = await api.get<unknown>('/auth/me', { redirecionarNo401: false })
+    if (!respostaMeSchema.safeParse(res).success) {
+      throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, res)
+    }
+  } catch (erro) {
+    if ((erro as ApiError | undefined)?.status === 401) {
+      const falha = new Error(
+        'Seu login foi aceito, mas o navegador não manteve a sessão. ' +
+          'Isso costuma ser cookie bloqueado para este site: permita cookies ' +
+          'para o VIU (ou desative o bloqueio de cookies de terceiros) e tente de novo. ' +
+          'Se continuar, avise a gente — pode ser configuração do servidor.',
+      ) as ApiError
+      falha.status = 401
+      falha.body = (erro as ApiError).body ?? null
+      throw falha
+    }
+    if ((erro as ApiError | undefined)?.codigo === 'RESPOSTA_INVALIDA') throw erro
+    // Indisponibilidade passageira: o login foi aceito, segue o fluxo.
   }
 }
 
@@ -87,11 +173,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // — sem isso o cliente HTTP mandava a pessoa para /login em toda página
     // pública, e como o redirect empilha histórico, o botão Voltar não saía.
     api
-      .get<{ data: UserProfile }>('/auth/me', { redirecionarNo401: false })
+      .get<unknown>('/auth/me', { redirecionarNo401: false })
       .then((res) => {
         if (!ativo) return
-        setUser(res.data)
-        guardarPerfil(res.data)
+        const validado = respostaMeSchema.safeParse(res)
+        // 200 em formato inesperado não é perfil: mantém o cache e deixa a
+        // próxima ação decidir, em vez de gravar lixo como usuário.
+        if (!validado.success) return
+        setUser(validado.data.data as UserProfile)
+        guardarPerfil(validado.data.data as UserProfile)
       })
       .catch((erro: unknown) => {
         if (!ativo) return
@@ -113,30 +203,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signIn = useCallback(async (email: string, senha: string) => {
-    const res = await api.post<{
-      data: { token?: string; refreshToken?: string; usuario?: UserProfile; requires2FA?: boolean; userId?: string }
-      success: boolean
-    }>('/auth/login', { email, senha })
+    const bruto = await api.post<unknown>('/auth/login', {
+      // Espaço de copiar/colar e maiúscula de teclado móvel não são a senha
+      // errada: o e-mail vai aparado. A caixa é preservada de propósito —
+      // contas antigas podem ter sido gravadas com maiúsculas e o backend
+      // compara o e-mail como texto exato.
+      email: email.trim(),
+      senha,
+    })
 
-    const data = res.data
-    if (data.requires2FA) {
-      const err: any = new Error('2FA_REQUIRED')
-      err.userId = data.userId
+    const validado = respostaLoginSchema.safeParse(bruto)
+    if (!validado.success) {
+      throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, bruto)
+    }
+
+    const data = validado.data.data
+    const desafio2fa = data as {
+      requires2FA?: boolean
+      userId?: string
+      desafio2FA?: string
+    }
+    if (desafio2fa.requires2FA && desafio2fa.userId) {
+      /*
+       * O desafio viaja no erro até a tela, que o guarda em estado (memória)
+       * e o devolve na conclusão. Nunca em localStorage: é uma credencial
+       * de curta duração — quem o lê junto de um código válido entra sem a
+       * senha, que é exatamente o buraco que ele veio fechar. O schema já
+       * exige o campo; sem ele nem chegamos aqui.
+       */
+      const err = new Error('2FA_REQUIRED') as Error & {
+        userId: string
+        desafio2FA: string
+      }
+      err.userId = desafio2fa.userId
+      err.desafio2FA = desafio2fa.desafio2FA ?? ''
       throw err
+    }
+    if (!('usuario' in data) || !data.usuario) {
+      throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, bruto)
     }
 
     // A resposta traz só o usuário: o token vem nos cookies do Set-Cookie.
-    setUser(data.usuario!)
-    guardarPerfil(data.usuario!)
+    // Antes de navegar, confirma que o cookie volta (ver acima).
+    await confirmarSessaoAposLogin()
+    setUser(data.usuario as UserProfile)
+    guardarPerfil(data.usuario as UserProfile)
   }, [])
 
-  const completeTwoFactorLogin = useCallback(async (userId: string, code: string) => {
-    const res = await api.post<{ data: { usuario: UserProfile }; success: boolean }>(
-      '/auth/2fa/login',
-      { userId, code }
-    )
-    setUser(res.data.usuario)
-    guardarPerfil(res.data.usuario)
+  const completeTwoFactorLogin = useCallback(async (desafio2FA: string, code: string) => {
+    /*
+     * Sem desafio não há o que tentar: recarregar a página no meio do 2FA,
+     * por exemplo, perde o estado onde ele morava. Mandar só o código
+     * voltaria recusado do servidor com cara de código errado; dizer o que
+     * aconteceu manda a pessoa para o passo certo, que é entrar de novo.
+     */
+    if (!desafio2FA) {
+      throw erroDesafioExpirado(MENSAGEM_DESAFIO_EXPIRADO)
+    }
+    let bruto: unknown
+    try {
+      bruto = await api.post<unknown>('/auth/2fa/login', { desafio2FA, code })
+    } catch (erro) {
+      // Desafio vencido/inválido volta do servidor como 400 com esta frase;
+      // marcamos o erro para a tela voltar ao login em vez de pedir outro
+      // código contra um desafio que já morreu.
+      const mensagem = erro instanceof Error ? erro.message : ''
+      if (/desafio de 2fa/i.test(mensagem)) {
+        throw erroDesafioExpirado(MENSAGEM_DESAFIO_EXPIRADO)
+      }
+      throw erro
+    }
+    const validado = respostaSessaoSchema.safeParse(bruto)
+    if (!validado.success) {
+      throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, bruto)
+    }
+    await confirmarSessaoAposLogin()
+    setUser(validado.data.data.usuario as UserProfile)
+    guardarPerfil(validado.data.data.usuario as UserProfile)
   }, [])
 
   /**
@@ -149,10 +292,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const recarregar = useCallback(async (): Promise<UserProfile | null> => {
     try {
-      const res = await api.get<{ data: UserProfile }>('/auth/me', { redirecionarNo401: false })
-      setUser(res.data)
-      guardarPerfil(res.data)
-      return res.data
+      const bruto = await api.get<unknown>('/auth/me', { redirecionarNo401: false })
+      const validado = respostaMeSchema.safeParse(bruto)
+      if (!validado.success) {
+        throw erroDeRespostaInvalida(
+          'Recebemos uma resposta inesperada do servidor. Tente de novo em instantes.',
+          bruto,
+        )
+      }
+      setUser(validado.data.data as UserProfile)
+      guardarPerfil(validado.data.data as UserProfile)
+      return validado.data.data as UserProfile
     } catch (erro) {
       if ((erro as ApiError | undefined)?.status === 401) {
         setUser(null)
@@ -173,18 +323,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  const signOut = useCallback(() => {
-    // Quem apaga os cookies é o servidor; daqui não há como remover um
-    // HttpOnly. Sem esta chamada a sessão continuaria válida no backend.
-    fetch(`${BASE_URL}/auth/logout`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-    }).catch(() => {})
-
-    guardarPerfil(null)
-    setUser(null)
-    router.push('/login')
+  const signOut = useCallback(async (): Promise<boolean> => {
+    /*
+     * Quem apaga os cookies e revoga a sessão é o servidor; daqui não há
+     * como remover um HttpOnly.
+     *
+     * Antes isto era um fetch solto, sem await, com Content-Type de JSON e
+     * corpo nenhum — a combinação que o Fastify recusa com 400 — e o erro
+     * era engolido por um `.catch(() => {})`. A tela ia para /login na hora
+     * e a sessão continuava válida no backend: "sair" era só visual.
+     *
+     * Agora passa pelo cliente central (corpo `{}`, timeout, e 401 tenta
+     * renovar antes — sessão com acesso vencido mas refresh vivo é
+     * revogada de verdade, não abandonada), aguarda a resposta e só então
+     * limpa e navega. Se o servidor não confirmar, a pessoa sai da
+     * interface mesmo assim — ninguém fica preso logado por falha de rede —
+     * mas é avisada de que o encerramento não foi confirmado.
+     */
+    let confirmado = false
+    try {
+      await api.post(
+        '/auth/logout',
+        {},
+        { redirecionarNo401: false, timeoutMs: 10_000 },
+      )
+      confirmado = true
+    } catch (erro) {
+      // 401 aqui é "já não havia sessão" — o objetivo foi atingido.
+      confirmado = (erro as ApiError | undefined)?.status === 401
+      if (!confirmado) {
+        toast.error(
+          'Você saiu desta tela, mas não conseguimos confirmar o encerramento ' +
+            'da sessão no servidor. Se estiver num aparelho compartilhado, ' +
+            'feche o navegador e tente sair de novo quando a conexão voltar.',
+        )
+      }
+    } finally {
+      guardarPerfil(null)
+      setUser(null)
+      esquecerRenovacao()
+      limparCacheSidebar()
+      router.replace('/login')
+    }
+    return confirmado
   }, [router])
 
   return (

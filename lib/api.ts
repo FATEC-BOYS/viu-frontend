@@ -1,7 +1,10 @@
+import { API_URL } from './config'
+import { respostaPaginadaSchema, respostaSessaoSchema } from './schemas'
+
 /* Exportado porque o download de arquivo não passa por `api.get`: ele precisa
-   do corpo cru (CSV), não de JSON. */
-export const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
+   do corpo cru (CSV), não de JSON. A resolução (e a falha explícita em
+   produção sem a variável) mora em lib/config.ts. */
+export const BASE_URL = API_URL
 
 /**
  * Cliente HTTP do backend.
@@ -114,6 +117,81 @@ function sessaoRespondeu(): void {
   if (ultimaRenovacao && ultimaRenovacao.resultado !== 'ok') ultimaRenovacao = null
 }
 
+/*
+ * Prazo máximo de cada ida à rede.
+ *
+ * Sem timeout, um servidor que aceita a conexão e nunca responde deixava a
+ * tela em "Entrando..." para sempre — indistinguível de login quebrado, e
+ * sem nenhuma saída além de fechar a aba. O prazo é generoso para não
+ * punir rede lenta: 30s para JSON, mais para upload/download de arquivo.
+ * Quem chama pode passar `signal` (cancelamento de verdade, ex.: sair da
+ * tela) e/ou `timeoutMs` próprio nas opções da requisição.
+ */
+export const TIMEOUT_PADRAO_MS = 30_000
+export const TIMEOUT_UPLOAD_MS = 5 * 60_000
+const TIMEOUT_REFRESH_MS = 15_000
+
+interface SinalComPrazo {
+  signal: AbortSignal
+  limpar: () => void
+  expirou: () => boolean
+  canceladoPeloChamador: () => boolean
+}
+
+function sinalComTimeout(
+  signalExterno: AbortSignal | undefined,
+  timeoutMs: number,
+): SinalComPrazo {
+  const controlador = new AbortController()
+  let expirou = false
+  let cancelado = false
+
+  const aoAbortarExterno = () => {
+    cancelado = true
+    controlador.abort(signalExterno?.reason)
+  }
+  if (signalExterno) {
+    if (signalExterno.aborted) aoAbortarExterno()
+    else signalExterno.addEventListener('abort', aoAbortarExterno, { once: true })
+  }
+
+  const timer =
+    timeoutMs > 0 && Number.isFinite(timeoutMs)
+      ? setTimeout(() => {
+          expirou = true
+          controlador.abort(new Error('timeout'))
+        }, timeoutMs)
+      : undefined
+
+  return {
+    signal: controlador.signal,
+    limpar: () => {
+      if (timer !== undefined) clearTimeout(timer)
+      signalExterno?.removeEventListener('abort', aoAbortarExterno)
+    },
+    expirou: () => expirou,
+    canceladoPeloChamador: () => cancelado,
+  }
+}
+
+/**
+ * `fetch` cru com prazo, para os poucos chamadores que não passam pelo
+ * cliente JSON (download de CSV, convite público, preview). Devolve a
+ * `Response` como veio; erro de rede/timeout/cancelamento rejeita.
+ */
+export async function fetchComTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs: number = TIMEOUT_PADRAO_MS,
+): Promise<Response> {
+  const prazo = sinalComTimeout(init.signal ?? undefined, timeoutMs)
+  try {
+    return await fetch(url, { ...init, signal: prazo.signal })
+  } finally {
+    prazo.limpar()
+  }
+}
+
 /**
  * Renova a sessão. O refresh token vem do cookie.
  *
@@ -132,7 +210,7 @@ async function tryRefresh(): Promise<ResultadoRefresh> {
   isRefreshing = true
   try {
     const renovar = async (): Promise<Response> => {
-      return fetch(`${BASE_URL}/auth/refresh`, {
+      return fetchComTimeout(`${BASE_URL}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -142,31 +220,71 @@ async function tryRefresh(): Promise<ResultadoRefresh> {
       // e o 400 era lido aqui como "sua sessão acabou" — era isso que
       // deslogava quem estava logado, sem aviso e sem motivo.
       body: '{}',
-    })
+    }, TIMEOUT_REFRESH_MS)
     }
     // O mutex do módulo só protege uma aba. O navegador compartilha os cookies
     // entre abas: conferir /me dentro do lock evita rotacionar uma sessão que
     // outra aba acabou de renovar enquanto esta aguardava.
+    // O prazo vale também para a espera pelo lock: uma aba travada segurando
+    // o lock não pode pendurar as outras para sempre — estourado o prazo, o
+    // desfecho é 'indisponivel' (não desloga ninguém), como rede caída.
     const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
     const res = locks
-      ? await locks.request(`viu-session:${BASE_URL}`, async () => {
-          const atual = await fetch(`${BASE_URL}/auth/me`, { credentials: 'include', cache: 'no-store' })
-          if (atual.status !== 401) return atual
-          return renovar()
-        })
+      ? await locks.request(
+          `viu-session:${BASE_URL}`,
+          {
+            signal:
+              typeof AbortSignal !== 'undefined' &&
+              typeof AbortSignal.timeout === 'function'
+                ? AbortSignal.timeout(TIMEOUT_REFRESH_MS)
+                : undefined,
+          },
+          async () => {
+            const atual = await fetchComTimeout(
+              `${BASE_URL}/auth/me`,
+              { credentials: 'include', cache: 'no-store' },
+              TIMEOUT_REFRESH_MS,
+            )
+            if (atual.status !== 401) return atual
+            return renovar()
+          },
+        )
       : await renovar()
 
     let resultado: ResultadoRefresh
     if (res.ok) {
-      resultado = 'ok'
-      const body = await res.json().catch(() => null)
-      if (body?.data?.usuario) {
+      const body: unknown = await res.json().catch(() => null)
+      /*
+       * 200 sem perfil válido não é sessão confirmada: pode ser outra coisa
+       * respondendo no lugar da API (deploy errado, proxy). Tratar como
+       * 'indisponivel' preserva o perfil em cache e não manda ninguém ao
+       * login por um contrato quebrado — mas também não finge que renovou.
+       * A exceção é a conferência /me dentro do lock, cujo corpo é o perfil
+       * direto em `data`, sem `data.usuario`: ela não traz o que gravar e
+       * o 200 dela já prova a sessão.
+       */
+      const sessao = respostaSessaoSchema.safeParse(body)
+      if (sessao.success) {
+        resultado = 'ok'
         try {
-          localStorage.setItem(USER_KEY, JSON.stringify(body.data.usuario))
+          localStorage.setItem(USER_KEY, JSON.stringify(sessao.data.data.usuario))
         } catch {
           // Modo privado ou storage cheio: perder o cache do perfil não impede
           // a sessão de funcionar.
         }
+      } else if (
+        body !== null &&
+        typeof body === 'object' &&
+        'data' in body &&
+        (body as { data?: unknown }).data !== null &&
+        typeof (body as { data?: unknown }).data === 'object' &&
+        'id' in ((body as { data: object }).data)
+      ) {
+        // Resposta do /me (perfil em `data`): sessão viva, nada a gravar aqui
+        // além do que o AuthContext já mantém.
+        resultado = 'ok'
+      } else {
+        resultado = 'indisponivel'
       }
     } else if (res.status !== 401) {
       resultado = 'indisponivel'
@@ -235,6 +353,20 @@ function mensagemDe401(resultado: ResultadoRefresh, doServidor?: string): string
 export interface ApiError extends Error {
   status: number
   body: unknown
+  /** Motivo legível por máquina quando o status não basta (0 = sem resposta). */
+  codigo?: 'REDE' | 'TIMEOUT' | 'CANCELADO' | 'RESPOSTA_INVALIDA'
+  /**
+   * Código de negócio que o backend mandou no corpo (`codigo`), quando mandou.
+   *
+   * Separado de `codigo` porque são vocabulários diferentes: aquele é nosso
+   * (transporte), este é do servidor (regra) — `CONTA_SEM_SENHA`,
+   * `CREDENCIAIS_INVALIDAS`, `EMAIL_EM_USO`. Sem expor isto, a tela que
+   * precisa distinguir o caso teria que casar a FRASE da mensagem, e frase
+   * é copy: muda a copy, quebra o comportamento.
+   */
+  codigoServidor?: string
+  /** Segundos do header Retry-After, quando o servidor mandou (429/503). */
+  retryAfterSegundos?: number
 }
 
 /**
@@ -262,11 +394,32 @@ function mensagemDeValidacao(body: unknown): string | null {
   return frases.length > 0 ? frases.join(' · ') : null
 }
 
-function erroDeApi(mensagem: string, status: number, body: unknown): ApiError {
+function erroDeApi(
+  mensagem: string,
+  status: number,
+  body: unknown,
+  extras?: Pick<ApiError, 'codigo' | 'retryAfterSegundos'>,
+): ApiError {
   const err = new Error(mensagemDeValidacao(body) ?? mensagem) as ApiError
   err.status = status
   err.body = body
+  const codigoServidor =
+    body && typeof body === 'object'
+      ? (body as { codigo?: unknown }).codigo
+      : undefined
+  if (typeof codigoServidor === 'string' && codigoServidor.length > 0) {
+    err.codigoServidor = codigoServidor
+  }
+  if (extras?.codigo) err.codigo = extras.codigo
+  if (extras?.retryAfterSegundos !== undefined) {
+    err.retryAfterSegundos = extras.retryAfterSegundos
+  }
   return err
+}
+
+/** Erro de contrato: o servidor respondeu, mas não o que a tela precisa. */
+export function erroDeRespostaInvalida(mensagem: string, body: unknown): ApiError {
+  return erroDeApi(mensagem, 502, body, { codigo: 'RESPOSTA_INVALIDA' })
 }
 
 /**
@@ -324,16 +477,36 @@ async function lerCorpo(res: Response): Promise<any> {
  * criar uma conta, e escondem a causa mais comum em produção, que é origem
  * fora da lista permitida no servidor.
  */
-async function buscar(url: string, init: RequestInit): Promise<Response> {
+async function buscar(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number = TIMEOUT_PADRAO_MS,
+): Promise<Response> {
+  const prazo = sinalComTimeout(init.signal ?? undefined, timeoutMs)
   try {
-    return await fetch(url, init)
+    return await fetch(url, { ...init, signal: prazo.signal })
   } catch (erro) {
+    if (prazo.canceladoPeloChamador()) {
+      throw erroDeApi('Requisição cancelada.', 0, null, { codigo: 'CANCELADO' })
+    }
+    if (prazo.expirou()) {
+      console.error('[api] timeout', { url, timeoutMs })
+      throw erroDeApi(
+        'O servidor demorou demais para responder. Verifique sua conexão e tente de novo.',
+        0,
+        null,
+        { codigo: 'TIMEOUT' },
+      )
+    }
     console.error('[api] falha de rede', { url, erro })
     throw erroDeApi(
       'Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.',
       0,
       null,
+      { codigo: 'REDE' },
     )
+  } finally {
+    prazo.limpar()
   }
 }
 
@@ -364,7 +537,76 @@ function esperaDoRetryAfter(res: Response, tentativa: number): number {
  * no root layout e consulta /auth/me em toda página, landing e /cadastro
  * inclusive.
  */
-export type OpcoesRequest = { redirecionarNo401?: boolean }
+export type OpcoesRequest = {
+  redirecionarNo401?: boolean
+  /** Cancelamento de quem chama (ex.: componente desmontou). */
+  signal?: AbortSignal
+  /** Prazo próprio; o padrão é TIMEOUT_PADRAO_MS. */
+  timeoutMs?: number
+}
+
+/*
+ * Rotas públicas de autenticação: um 401 aqui NÃO é sessão expirada.
+ *
+ * Era o bug que mascarava o login: senha errada volta 401 do backend
+ * ("Email ou senha inválidos"), e o cliente tratava como sessão vencida —
+ * tentava renovar (sem cookie nenhum, outro 401), concluía "sem sessão" e
+ * lançava "Sessão expirada. Faça login novamente." por cima da mensagem
+ * verdadeira. Quem errava a senha lia que a sessão tinha expirado, na tela
+ * de login, sem ter sessão nenhuma. E cada tentativa queimava cota do
+ * /auth/refresh à toa.
+ *
+ * Nestas rotas o 401 sobe como veio, com a mensagem do servidor.
+ */
+const ROTAS_PUBLICAS_DE_AUTH = [
+  '/auth/login',
+  '/auth/2fa/login',
+  // Conferência de código durante o login: ainda não há sessão, e um 401
+  // aqui é desafio/código recusado — não sessão expirada. O front hoje não
+  // chama esta rota (conclui direto em /auth/2fa/login), mas se chamar, o
+  // contrato é o mesmo das outras rotas públicas de autenticação.
+  '/2fa/verify',
+  '/auth/register',
+  '/auth/verify-email',
+  '/auth/resend-verification',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/conta/recusar-cadastro',
+]
+
+function ehRotaPublicaDeAuth(path: string): boolean {
+  const caminho = path.split('?')[0]
+  return ROTAS_PUBLICAS_DE_AUTH.includes(caminho)
+}
+
+function retryAfterSegundos(res: Response): number | undefined {
+  const header = res.headers.get('retry-after')
+  if (!header) return undefined
+  const segundos = Number(header)
+  if (Number.isFinite(segundos) && segundos >= 0) return Math.ceil(segundos)
+  const data = Date.parse(header)
+  if (!Number.isNaN(data)) return Math.max(0, Math.ceil((data - Date.now()) / 1000))
+  return undefined
+}
+
+/** Espera que respeita cancelamento: sair da tela não deixa timer órfão. */
+function esperar(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(erroDeApi('Requisição cancelada.', 0, null, { codigo: 'CANCELADO' }))
+      return
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', aoAbortar)
+      resolve()
+    }, ms)
+    const aoAbortar = () => {
+      clearTimeout(timer)
+      reject(erroDeApi('Requisição cancelada.', 0, null, { codigo: 'CANCELADO' }))
+    }
+    signal?.addEventListener('abort', aoAbortar, { once: true })
+  })
+}
 
 /**
  * Quantas renovações uma mesma requisição pode provocar.
@@ -385,16 +627,33 @@ async function request<T>(
   tentativa429 = 0,
   opcoes: OpcoesRequest = {},
 ): Promise<T> {
+  /*
+   * Content-Type de JSON só quando há corpo.
+   *
+   * GET e DELETE iam com `Content-Type: application/json` e corpo nenhum —
+   * a combinação que o Fastify recusa com 400 ("Body cannot be empty")
+   * antes de a rota rodar, nas rotas fora do escopo que tem parser
+   * tolerante. Era o mesmo defeito do logout, espalhado por todo
+   * `api.delete`. Sem corpo, sem header: nada para o servidor interpretar.
+   */
+  const temCorpo = init.body !== undefined && init.body !== null
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(temCorpo ? { 'Content-Type': 'application/json' } : {}),
     ...(init.headers as Record<string, string> | undefined),
   }
 
   // `credentials: 'include'` é o que faz o cookie de sessão viajar: a API está
   // em outra origem, e sem isso o navegador simplesmente não o envia.
-  const res = await buscar(`${BASE_URL}${path}`, { ...init, headers, credentials: 'include' })
+  // (Viajar, ele só viaja se o SameSite deixar: front e API em domínios
+  // registráveis diferentes exigem SameSite=None;Secure no backend, ou API
+  // em subdomínio do mesmo domínio — ver TECH_DEBT.)
+  const res = await buscar(
+    `${BASE_URL}${path}`,
+    { ...init, headers, credentials: 'include', signal: opcoes.signal },
+    opcoes.timeoutMs ?? TIMEOUT_PADRAO_MS,
+  )
 
-  if (res.status === 401 && renovacoesRestantes > 0) {
+  if (res.status === 401 && renovacoesRestantes > 0 && !ehRotaPublicaDeAuth(path)) {
     /*
      * 401 DEPOIS de já termos renovado significa que a nossa renovação não é
      * mais a corrente: outra aba rotacionou no meio. A lembrança virou
@@ -405,7 +664,12 @@ async function request<T>(
     if (renovacao === 'ok') {
       return request<T>(path, init, renovacoesRestantes - 1, 0, opcoes)
     }
-    throw erroDeApi(mensagemDe401(renovacao), statusDe401(renovacao), null)
+    const corpo401 = await lerCorpo(res).catch(() => null)
+    throw erroDeApi(
+      mensagemDe401(renovacao, corpo401?.message),
+      statusDe401(renovacao),
+      corpo401,
+    )
   }
 
   // 429: o backend limita rotas sensíveis (login, upload, transcrição). Só
@@ -413,7 +677,7 @@ async function request<T>(
   // feedback, convite ou saque.
   if (res.status === 429 && ehIdempotente(init) && tentativa429 < RETRY_MAX_429) {
     const espera = esperaDoRetryAfter(res, tentativa429)
-    await new Promise((resolve) => setTimeout(resolve, espera))
+    await esperar(espera, opcoes.signal)
     return request<T>(path, init, renovacoesRestantes, tentativa429 + 1, opcoes)
   }
 
@@ -428,14 +692,19 @@ async function request<T>(
       )
     }
     if (res.status === 429) {
+      const espera = retryAfterSegundos(res)
       throw erroDeApi(
-        body.message ?? 'Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.',
+        body.message ??
+          (espera !== undefined && espera > 0
+            ? `Muitas tentativas em pouco tempo. Aguarde ${espera} ${espera === 1 ? 'segundo' : 'segundos'} e tente de novo.`
+            : 'Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.'),
         429,
         body,
+        { retryAfterSegundos: espera },
       )
     }
     if (res.status === 401) {
-      if (opcoes.redirecionarNo401 !== false) irParaLogin()
+      if (opcoes.redirecionarNo401 !== false && !ehRotaPublicaDeAuth(path)) irParaLogin()
       throw erroDeApi(body.message ?? 'Sessão expirada. Faça login novamente.', 401, body)
     }
     throw erroDeApi(body.message ?? `Erro ${res.status}`, res.status, body)
@@ -446,13 +715,35 @@ async function request<T>(
 export const api = {
   get: <T>(path: string, opcoes?: OpcoesRequest) =>
     request<T>(path, { method: 'GET' }, ORCAMENTO_RENOVACAO, 0, opcoes),
-  post: <T>(path: string, data: unknown) =>
-    request<T>(path, { method: 'POST', body: JSON.stringify(data) }),
-  put: <T>(path: string, data: unknown) =>
-    request<T>(path, { method: 'PUT', body: JSON.stringify(data) }),
-  patch: <T>(path: string, data: unknown) =>
-    request<T>(path, { method: 'PATCH', body: JSON.stringify(data) }),
-  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
+  // `data` ausente vira `{}`: JSON.stringify(undefined) é undefined, e a
+  // requisição sairia com Content-Type de JSON e corpo nenhum — o 400 do
+  // Fastify que o logout tomava. Escrita sem campos manda objeto vazio.
+  post: <T>(path: string, data: unknown = {}, opcoes?: OpcoesRequest) =>
+    request<T>(
+      path,
+      { method: 'POST', body: JSON.stringify(data ?? {}) },
+      ORCAMENTO_RENOVACAO,
+      0,
+      opcoes,
+    ),
+  put: <T>(path: string, data: unknown = {}, opcoes?: OpcoesRequest) =>
+    request<T>(
+      path,
+      { method: 'PUT', body: JSON.stringify(data ?? {}) },
+      ORCAMENTO_RENOVACAO,
+      0,
+      opcoes,
+    ),
+  patch: <T>(path: string, data: unknown = {}, opcoes?: OpcoesRequest) =>
+    request<T>(
+      path,
+      { method: 'PATCH', body: JSON.stringify(data ?? {}) },
+      ORCAMENTO_RENOVACAO,
+      0,
+      opcoes,
+    ),
+  delete: <T>(path: string, opcoes?: OpcoesRequest) =>
+    request<T>(path, { method: 'DELETE' }, ORCAMENTO_RENOVACAO, 0, opcoes),
 }
 
 /**
@@ -467,12 +758,18 @@ export const api = {
 export async function apiUpload<T>(
   path: string,
   form: FormData,
-  init: { method?: string; onProgress?: (porcentagem: number) => void } = {},
+  init: {
+    method?: string
+    onProgress?: (porcentagem: number) => void
+    signal?: AbortSignal
+    timeoutMs?: number
+  } = {},
 ): Promise<T> {
+  const opcoes: OpcoesRequest = { signal: init.signal, timeoutMs: init.timeoutMs }
   if (init.onProgress) {
-    return uploadComProgresso<T>(path, form, init.method ?? 'POST', init.onProgress)
+    return uploadComProgresso<T>(path, form, init.method ?? 'POST', init.onProgress, true, opcoes)
   }
-  return enviarMultipart<T>(path, form, init.method ?? 'POST', true)
+  return enviarMultipart<T>(path, form, init.method ?? 'POST', true, opcoes)
 }
 
 async function enviarMultipart<T>(
@@ -480,12 +777,19 @@ async function enviarMultipart<T>(
   form: FormData,
   metodo: string,
   podeRenovar: boolean,
+  opcoes: OpcoesRequest = {},
 ): Promise<T> {
-  const res = await buscar(`${BASE_URL}${path}`, {
-    method: metodo,
-    body: form,
-    credentials: 'include',
-  })
+  const res = await buscar(
+    `${BASE_URL}${path}`,
+    {
+      method: metodo,
+      body: form,
+      credentials: 'include',
+      signal: opcoes.signal,
+    },
+    // Upload de arte grande em rede lenta não pode morrer no prazo do JSON.
+    opcoes.timeoutMs ?? TIMEOUT_UPLOAD_MS,
+  )
 
   const body = await lerCorpo(res)
   if (!res.ok) {
@@ -497,7 +801,7 @@ async function enviarMultipart<T>(
         throw erroDeApi(body.message ?? 'Sessão expirada. Faça login novamente.', 401, body)
       }
       const renovacao = await renovarOuSair(true)
-      if (renovacao === 'ok') return enviarMultipart<T>(path, form, metodo, false)
+      if (renovacao === 'ok') return enviarMultipart<T>(path, form, metodo, false, opcoes)
       throw erroDeApi(mensagemDe401(renovacao, body.message), statusDe401(renovacao), body)
     }
     throw erroDeApi(body.message ?? `Erro ${res.status}`, res.status, body)
@@ -520,8 +824,13 @@ async function enviarMultipart<T>(
 export async function apiBlob(
   path: string,
   renovacoesRestantes = ORCAMENTO_RENOVACAO,
+  opcoes: OpcoesRequest = {},
 ): Promise<Blob> {
-  const res = await buscar(`${BASE_URL}${path}`, { method: 'GET', credentials: 'include' })
+  const res = await buscar(
+    `${BASE_URL}${path}`,
+    { method: 'GET', credentials: 'include', signal: opcoes.signal },
+    opcoes.timeoutMs ?? TIMEOUT_UPLOAD_MS,
+  )
 
   if (!res.ok) {
     // Só aqui o corpo é lido como texto: no caminho de erro ele é JSON.
@@ -540,7 +849,7 @@ export async function apiBlob(
       if (renovacoesRestantes > 0) {
         if (renovacoesRestantes < ORCAMENTO_RENOVACAO) esquecerRenovacao()
         const renovacao = await renovarOuSair(true)
-        if (renovacao === 'ok') return apiBlob(path, renovacoesRestantes - 1)
+        if (renovacao === 'ok') return apiBlob(path, renovacoesRestantes - 1, opcoes)
         throw erroDeApi(mensagemDe401(renovacao, body.message), statusDe401(renovacao), body)
       }
       irParaLogin()
@@ -582,11 +891,25 @@ function uploadComProgresso<T>(
   metodo: string,
   onProgress: (porcentagem: number) => void,
   podeRenovar = true,
+  opcoes: OpcoesRequest = {},
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open(metodo, `${BASE_URL}${path}`)
     xhr.withCredentials = true
+    // Prazo do XHR é nativo e dispara ontimeout; sem ele, servidor que
+    // aceita e nunca responde pendurava a barra de progresso para sempre.
+    xhr.timeout = opcoes.timeoutMs ?? TIMEOUT_UPLOAD_MS
+
+    const aoAbortar = () => xhr.abort()
+    if (opcoes.signal) {
+      if (opcoes.signal.aborted) {
+        reject(erroDeApi('Upload cancelado', 0, null, { codigo: 'CANCELADO' }))
+        return
+      }
+      opcoes.signal.addEventListener('abort', aoAbortar, { once: true })
+    }
+    const limpar = () => opcoes.signal?.removeEventListener('abort', aoAbortar)
 
     xhr.upload.onprogress = (e) => {
       // Sem lengthComputable não há total: emitir aqui daria NaN na barra.
@@ -595,6 +918,7 @@ function uploadComProgresso<T>(
     }
 
     xhr.onload = () => {
+      limpar()
       const body = lerTexto(xhr.responseText)
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(body as T)
@@ -613,7 +937,7 @@ function uploadComProgresso<T>(
           if (renovacao === 'ok') {
             // A barra volta a zero: é o preço de reenviar, e melhor que ver o
             // envio morrer com o arquivo já escolhido.
-            uploadComProgresso<T>(path, form, metodo, onProgress, false).then(resolve, reject)
+            uploadComProgresso<T>(path, form, metodo, onProgress, false, opcoes).then(resolve, reject)
             return
           }
           reject(erroDeApi(mensagemDe401(renovacao, body.message), statusDe401(renovacao), body))
@@ -625,9 +949,20 @@ function uploadComProgresso<T>(
 
     // Sem estes três a promessa ficaria pendurada quando a rede cai, o usuário
     // cancela ou o servidor não responde — e a UI travaria em "enviando".
-    xhr.onerror = () => reject(erroDeApi('Falha de rede durante o upload', 0, null))
-    xhr.onabort = () => reject(erroDeApi('Upload cancelado', 0, null))
-    xhr.ontimeout = () => reject(erroDeApi('Tempo esgotado durante o upload', 0, null))
+    xhr.onerror = () => {
+      limpar()
+      reject(erroDeApi('Falha de rede durante o upload', 0, null, { codigo: 'REDE' }))
+    }
+    xhr.onabort = () => {
+      limpar()
+      reject(erroDeApi('Upload cancelado', 0, null, { codigo: 'CANCELADO' }))
+    }
+    xhr.ontimeout = () => {
+      limpar()
+      reject(
+        erroDeApi('Tempo esgotado durante o upload', 0, null, { codigo: 'TIMEOUT' }),
+      )
+    }
 
     xhr.send(form)
   })
@@ -657,9 +992,17 @@ export async function getAll<T>(path: string, maxPages = 20): Promise<T[]> {
   const out: T[] = []
 
   for (let page = 1; page <= maxPages; page++) {
-    const res = await api.get<Paginated<T>>(
+    const bruto = await api.get<unknown>(
       `${path}${sep}page=${page}&limit=${MAX_PAGE_SIZE}`,
     )
+    const validado = respostaPaginadaSchema.safeParse(bruto)
+    if (!validado.success) {
+      throw erroDeRespostaInvalida(
+        'Recebemos uma lista em formato inesperado do servidor. Tente de novo em instantes.',
+        bruto,
+      )
+    }
+    const res = validado.data as Paginated<T>
     const rows = res.data ?? []
     out.push(...rows)
 

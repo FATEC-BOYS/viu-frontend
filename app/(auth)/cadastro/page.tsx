@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { Eye, EyeOff, Check, X, Mail, User, Shield } from "lucide-react";
 import { CaptchaTurnstile, captchaAtivo } from "@/components/auth/CaptchaTurnstile";
+import { proximoSeguro } from "@/lib/redirectSeguro";
 
 type Tipo = "DESIGNER" | "CLIENTE";
 
@@ -399,7 +400,9 @@ export default function CadastroPage() {
   const router = useRouter();
   // De onde a pessoa veio — uma arte compartilhada, quase sempre. Ver o
   // comentário no `router.replace` abaixo.
-  const proximo = useSearchParams().get("next");
+  // Só caminho interno atravessa: `next` externo aqui viraria open
+  // redirect no login, duas telas depois.
+  const proximo = proximoSeguro(useSearchParams().get("next"));
   const { signIn } = useAuth();
 
   const [step, setStep] = useState<number>(STEPS.ROLE);
@@ -470,9 +473,14 @@ export default function CadastroPage() {
       setMsg(null);
       setEmailJaTemConta(false);
 
+      // Conta nova nasce com o e-mail normalizado (aparado, minúsculas):
+      // o backend compara e-mail como texto exato, então gravar
+      // "Ana@Exemplo.com" criava uma conta que o login em minúsculas —
+      // o jeito que todo mundo digita — nunca encontrava.
+      const emailNormalizado = email.trim().toLowerCase();
       await api.post('/auth/register', {
         nome: nome.trim(),
-        email,
+        email: emailNormalizado,
         senha: password,
         tipo: tipo ?? 'DESIGNER',
         // O servidor grava versão, hash do texto, IP e user-agent a partir
@@ -495,7 +503,7 @@ export default function CadastroPage() {
        * a pessoa termina no dashboard sem ideia de como voltar.
        */
       router.replace(
-        `/verificar-email?email=${encodeURIComponent(email)}${proximo ? `&next=${encodeURIComponent(proximo)}` : ""}`,
+        `/verificar-email?email=${encodeURIComponent(emailNormalizado)}${proximo ? `&next=${encodeURIComponent(proximo)}` : ""}`,
       );
     } catch (err: any) {
       // Pelo `codigo`, não pela frase: a mensagem é copy e vai mudar.

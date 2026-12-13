@@ -51,13 +51,29 @@ describe("paraFeedbackItem — o endereço do áudio", () => {
   });
 
   /*
-   * Sem `arquivo_url` ainda se usa `arquivo` — não por ser bom, mas porque
-   * calar perderia a informação de que existe uma gravação. É o mesmo
-   * encadeamento de `arte.previewUrl ?? arte.arquivo`.
+   * Sem `arquivo_url` não há endereço tocável — e a chave crua não é um.
+   * O backend não devolve mais `arquivo` no payload público; se um dia
+   * voltar a vir, ele não pode virar `src` de novo.
    */
-  it("cai para a chave quando não vem URL assinada", () => {
+  it("sem URL assinada, não cai para a chave do bucket", () => {
     const fb = paraFeedbackItem(doBackend({ arquivo_url: null }));
-    expect(fb.arquivo).toBe("feedbacks/carte1/1760000000000_gravacao.webm");
+    expect(fb.arquivo).toBeNull();
+  });
+
+  it("payload público novo, sem `arquivo` e sem ids internos, converte igual", () => {
+    const fb = paraFeedbackItem({
+      id: "cfb1",
+      conteudo: "O azul do fundo ficou pesado",
+      tipo: "AUDIO",
+      arquivo_url: "https://r2.exemplo/audio.webm?X-Amz-Signature=abc",
+      transcricao: "O azul do fundo ficou pesado",
+      criadoEm: "2026-10-12T16:00:00.000Z",
+      autor: { nome: "João" },
+    });
+    expect(fb.arquivo).toBe("https://r2.exemplo/audio.webm?X-Amz-Signature=abc");
+    expect(fb.autor_nome).toBe("João");
+    expect(fb.autor_id).toBeNull();
+    expect(fb.autor_email).toBeNull();
   });
 
   it("comentário de texto não ganha endereço nenhum", () => {
