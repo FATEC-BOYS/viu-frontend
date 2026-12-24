@@ -1,11 +1,11 @@
 import type { Projeto } from "@/lib/projects";
 import { rotuloProjeto } from "@/lib/rotulos";
 
-export type StatusFiltro = "todos" | "EM_ANDAMENTO" | "CONCLUIDO" | "PAUSADO";
+export type StatusFiltro = "todos" | "RASCUNHO" | "EM_ANDAMENTO" | "CONCLUIDO" | "PAUSADO" | "CANCELADO";
 export type Mode = "cards" | "board" | "calendar";
 
 const MODES: Mode[] = ["cards", "board", "calendar"];
-const STATUS_FILTROS: StatusFiltro[] = ["todos", "EM_ANDAMENTO", "CONCLUIDO", "PAUSADO"];
+const STATUS_FILTROS: StatusFiltro[] = ["todos", "RASCUNHO", "EM_ANDAMENTO", "CONCLUIDO", "PAUSADO", "CANCELADO"];
 
 /** Lê um modo de visualização vindo da URL, ignorando valor desconhecido. */
 export function parseMode(valor: string | null, padrao: Mode = "cards"): Mode {

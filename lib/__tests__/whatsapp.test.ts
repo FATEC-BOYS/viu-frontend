@@ -91,6 +91,12 @@ describe('montarMensagem', () => {
   it('não deixa o texto quebrado quando o projeto vem sem nome', () => {
     expect(montarMensagem('   ', 'https://x.y/z')).toContain('*seu projeto*')
   })
+
+  it('avisa que ver é sem conta, mas comentar e aprovar exige entrar', () => {
+    const msg = montarMensagem('Rebrand', 'https://x.y/z')
+    expect(msg).toContain('sem conta')
+    expect(msg).toContain('entra na sua conta')
+  })
 })
 
 describe('telefoneLegivel', () => {

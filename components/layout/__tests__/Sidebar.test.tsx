@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { StrictMode } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { limparCacheSidebar } from '@/lib/sidebarRequestCache'
 import { Sidebar } from '../Sidebar'
 
@@ -49,6 +49,7 @@ function renderComo(tipo: 'DESIGNER' | 'CLIENTE' | 'ADMIN') {
 const link = (nome: RegExp) => screen.queryByRole('link', { name: nome })
 
 beforeEach(() => {
+  localStorage.clear()
   limparCacheSidebar()
   vi.clearAllMocks()
   vi.mocked(api.get).mockResolvedValue({ pagination: { total: 0 } } as never)
@@ -81,6 +82,8 @@ describe('CLIENTE', () => {
   it('vê só o que é dele', () => {
     renderComo('CLIENTE')
     expect(link(/dashboard/i)).toBeInTheDocument()
+    expect(link(/^convites$/i)).toHaveAttribute('href', '/convites')
+    expect(link(/^equipes$/i)).toHaveAttribute('href', '/equipes')
     expect(link(/notificações/i)).toBeInTheDocument()
     // Escopada por clienteId no backend; a página abre em `tipo: 'cliente'`.
     expect(link(/faturas/i)).not.toBeInTheDocument()
@@ -113,7 +116,6 @@ describe('CLIENTE', () => {
   it('não vê as telas que o backend recusa para ele', () => {
     renderComo('CLIENTE')
     for (const item of [
-      /equipes/i,
       /saques/i,
       /extrato/i,
       /disputas/i,
@@ -127,8 +129,9 @@ describe('CLIENTE', () => {
   })
 
   /**
-   * Eram 7 chamadas no mount para todo papel. O cliente só tem badge em
-   * Notificações — as outras seis eram desperdício, e algumas voltavam 403.
+   * Eram 7 chamadas no mount para todo papel. Via `api.get` o cliente só
+   * busca Notificações (convites vêm de `convitesApi`) — o resto era
+   * desperdício, e algumas voltavam 403.
    */
   it('busca só o contador que exibe', async () => {
     renderComo('CLIENTE')
@@ -178,11 +181,20 @@ describe('ADMIN', () => {
     expect(link(/visão geral/i)).toHaveAttribute('href', '/admin')
   })
 
-  /** Sem o rótulo explícito, "Saques" apareceria duas vezes sem distinção. */
-  it('distingue a moderação do financeiro do próprio designer', () => {
+  /** Moderação e saque próprio são telas diferentes, com rótulos diferentes. */
+  it('distingue a moderação do financeiro da própria conta', () => {
     renderComo('ADMIN')
-    expect(link(/saques a moderar/i)).toBeInTheDocument()
-    expect(link(/^saques$/i)).not.toBeInTheDocument()
+    expect(link(/saques a moderar/i)).toHaveAttribute('href', '/admin/saques')
+    expect(link(/^saques$/i)).toHaveAttribute('href', '/saques')
+  })
+
+  it('tem o financeiro da própria conta no menu', () => {
+    renderComo('ADMIN')
+    expect(screen.getByText('Meu financeiro')).toBeInTheDocument()
+    expect(link(/^faturas$/i)).toHaveAttribute('href', '/faturas')
+    expect(link(/^extrato$/i)).toHaveAttribute('href', '/extrato')
+    expect(link(/^assinaturas$/i)).toHaveAttribute('href', '/assinaturas')
+    expect(link(/^planos$/i)).toHaveAttribute('href', '/planos')
   })
 })
 
@@ -221,9 +233,17 @@ describe('itens que dependem de conteúdo', () => {
     renderComo('DESIGNER')
 
     await waitFor(() => expect(bloqueado(/^artes$/i)).toBe(true))
-    for (const item of [/^prazos$/i, /^equipes$/i]) {
-      expect(bloqueado(item)).toBe(true)
-    }
+    expect(bloqueado(/^prazos$/i)).toBe(true)
+  })
+
+  /** É pelo convite que se entra no primeiro projeto — trancar é trancar a entrada. */
+  it('deixa Convites e Equipes livres mesmo sem projeto', async () => {
+    contaCom({ projetos: 0, artes: 0 })
+    renderComo('DESIGNER')
+
+    await waitFor(() => expect(bloqueado(/^artes$/i)).toBe(true))
+    expect(link(/^convites$/i)).toBeInTheDocument()
+    expect(link(/^equipes$/i)).toBeInTheDocument()
   })
 
   /** É por onde se começa — trancar seria trancar a saída. */
@@ -353,4 +373,27 @@ it.each([0, 429, 503])('não bloqueia o menu quando a consulta falha (%s)', asyn
   await new Promise(resolve => setTimeout(resolve, 0))
   expect(link(/^artes$/i)).toBeInTheDocument()
   expect(link(/^feedbacks$/i)).toBeInTheDocument()
+})
+
+describe('contadores que ninguém exibe', () => {
+  it('designer não busca tarefas nem projetos em andamento', async () => {
+    renderComo('DESIGNER')
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+    const rotas = vi.mocked(api.get).mock.calls.map(([rota]) => rota as string)
+    expect(rotas.some((r) => r.startsWith('/tarefas'))).toBe(false)
+    expect(rotas.some((r) => r.includes('status=EM_ANDAMENTO'))).toBe(false)
+  })
+})
+
+describe('seção recolhida com a barra recolhida', () => {
+  it('itens não somem quando não há botão de expandir a seção', () => {
+    const { container } = renderComo('DESIGNER')
+    // Recolhe a primeira seção colapsável (Pessoas): Equipes some.
+    fireEvent.click(screen.getAllByLabelText('Recolher seção')[0])
+    expect(container.querySelector('a[href="/equipes"]')).toBeNull()
+    // Recolhe a barra inteira: sem botão de expandir seção, os itens voltam.
+    // (Recolhida, o link é só ícone — por isso a busca é pelo href.)
+    fireEvent.click(screen.getByLabelText(/recolher navegação/i))
+    expect(container.querySelector('a[href="/equipes"]')).not.toBeNull()
+  })
 })

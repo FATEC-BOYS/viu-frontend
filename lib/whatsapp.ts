@@ -72,7 +72,7 @@ function urlDeRevisaoValida(url: string): boolean {
  */
 export function montarMensagem(projectName: string, reviewUrl: string): string {
   const nome = projectName.trim() || 'seu projeto'
-  return `Olá! 👋 O projeto *${nome}* está pronto para revisão.\n\nÉ só abrir o link, comentar direto na arte e aprovar quando estiver certo:\n${reviewUrl}`
+  return `Olá! 👋 O projeto *${nome}* está pronto para revisão.\n\nÉ só abrir o link para ver a arte:\n${reviewUrl}\n\nVocê vê sem conta; para comentar direto na arte e aprovar quando estiver certo, entra na sua conta.`
 }
 
 export function generateWhatsAppLink({

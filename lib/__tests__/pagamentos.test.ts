@@ -3,6 +3,7 @@ import {
   pagamentosApi,
   chaveDaTentativa,
   novaChaveIdempotencia,
+  STATUS_LABELS,
 } from '../pagamentos'
 
 const post = vi.fn()
@@ -73,5 +74,11 @@ describe('novaChaveIdempotencia', () => {
     expect(a).toMatch(UUID)
     expect(b).toMatch(UUID)
     expect(a).not.toBe(b)
+  })
+})
+
+describe('STATUS_LABELS', () => {
+  it('saque cancelado tem rótulo (o backend não usa REJEITADO para saque)', () => {
+    expect(STATUS_LABELS.CANCELADO).toBe('Cancelado')
   })
 })

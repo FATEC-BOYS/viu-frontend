@@ -29,11 +29,16 @@ const STATUS_SAQUE_CFG: Record<SaqueStatus, { label: string; icon: React.Element
   SOLICITADO: { label: 'Solicitado', icon: Clock, cls: 'text-amber-400 bg-amber-400/10' },
   PROCESSANDO: { label: 'Processando', icon: Loader2, cls: 'text-blue-400 bg-blue-400/10' },
   CONCLUIDO: { label: 'Concluído', icon: CheckCircle2, cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' },
-  REJEITADO: { label: 'Rejeitado', icon: XCircle, cls: 'text-red-400 bg-red-400/10' },
+  CANCELADO: { label: 'Cancelado', icon: XCircle, cls: 'text-red-400 bg-red-400/10' },
 }
 
 function StatusChip({ status }: { status: SaqueStatus }) {
-  const { label, icon: Icon, cls } = STATUS_SAQUE_CFG[status]
+  // Status novo vindo do backend não pode derrubar a tela: mostra o valor cru.
+  const { label, icon: Icon, cls } = STATUS_SAQUE_CFG[status] ?? {
+    label: status,
+    icon: AlertCircle,
+    cls: 'text-muted-foreground bg-muted',
+  }
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${cls}`}>
       <Icon className="h-3 w-3" />
