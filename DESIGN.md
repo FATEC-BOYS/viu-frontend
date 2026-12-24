@@ -15,7 +15,7 @@ com botão claro/escuro no topo.
 - Tema é a classe `.dark` do `next-themes` (convenção que já existia).
 - A mascote troca só por CSS (`dark:hidden` / `hidden dark:block` no átomo
   `Mascot`), sem JS e sem piscar na hidratação.
-- Poses em `public/mascote/{winkie,abigail}-{oi,coracao,festa,dormindo,arte}.webp`.
+- Poses em `public/{winkie,abigail}-{oi,coracao,festa,dormindo,arte}.webp`.
 
 ## Tokens (`app/globals.css`)
 

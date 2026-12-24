@@ -41,8 +41,8 @@ export default function Mascot({
       aria-label={decorative ? undefined : `Winkie ou Abigail, conforme o tema, ${ALT[pose]}`}
       aria-hidden={decorative || undefined}
     >
-      <Image {...comum} src={`/mascote/winkie-${pose}.webp`} alt="" className={cn(comum.className, "dark:hidden")} />
-      <Image {...comum} src={`/mascote/abigail-${pose}.webp`} alt="" className={cn(comum.className, "hidden dark:block")} />
+      <Image {...comum} src={`/winkie-${pose}.webp`} alt="" className={cn(comum.className, "dark:hidden")} />
+      <Image {...comum} src={`/abigail-${pose}.webp`} alt="" className={cn(comum.className, "hidden dark:block")} />
     </span>
   );
 }
