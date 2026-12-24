@@ -44,7 +44,7 @@ export default function MercadoPagoCard() {
   }, [])
 
   async function conectar() {
-    if (iniciandoRef.current) return
+    if (iniciandoRef.current || confirmando || desvinculandoRef.current) return
     iniciandoRef.current = true
     setIniciando(true)
     setAviso(null)
@@ -59,7 +59,7 @@ export default function MercadoPagoCard() {
   }
 
   async function desvincular() {
-    if (desvinculandoRef.current) return
+    if (desvinculandoRef.current || iniciandoRef.current) return
     desvinculandoRef.current = true
     setDesvinculando(true)
     setAviso(null)
@@ -97,7 +97,7 @@ export default function MercadoPagoCard() {
             <CheckCircle2 className="h-4 w-4" /> Conta de teste conectada
           </p>
         ) : (
-          <Button type="button" className="w-full gap-2" onClick={conectar} disabled={iniciando}>
+          <Button type="button" className="w-full gap-2" onClick={conectar} disabled={iniciando || confirmando || desvinculando}>
             {iniciando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
             {iniciando ? 'Conectando…' : 'Conectar Mercado Pago'}
           </Button>
