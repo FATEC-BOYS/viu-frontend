@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import CheckoutMercadoPagoTeste from "@/components/projetos/CheckoutMercadoPagoTeste";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -102,6 +103,7 @@ export default function ProjetoDoCliente({
           </Link>
         </Button>
       </header>
+      <CheckoutMercadoPagoTeste projetoId={projeto.id} />
 
       {decisoes === null && !erro && (
         <p className="py-6 text-sm text-muted-foreground">Carregando…</p>
