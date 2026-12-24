@@ -55,6 +55,12 @@ describe('filtros de projeto na URL', () => {
     expect(idaEVolta(cheio)).toEqual(cheio)
   })
 
+  it('aceita rascunho e cancelado, que a lista também tem', () => {
+    for (const status of ['RASCUNHO', 'CANCELADO'] as const) {
+      expect(idaEVolta({ ...PADRAO, status })).toEqual({ ...PADRAO, status })
+    }
+  })
+
   it('leva os três que a tela esquecia', () => {
     const q = queryDosFiltros({ ...PADRAO, prazo: '7', cliente: 'cli1', ordem: 'nome' })
     expect(q).toContain('prazo=7')

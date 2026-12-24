@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Calendar as CalendarIcon, ChevronsUpDown, Filter, Search, Users } from "lucide-react";
 import { ChipOption, ChipPopover } from "@/components/filtros/ChipDeFiltro";
-import { orderLabel, StatusFiltro } from "./types";
+import { orderLabel, statusLabel, StatusFiltro } from "./types";
 
 /*
  * Os chips moraram aqui até a tela de Artes precisar dos mesmos. Agora são de
@@ -41,10 +41,10 @@ export default function FilterChips({
       </div>
 
       {/* Status */}
-      <ChipPopover label="Status" valor={statusFilter === "todos" ? null : statusFilter} icon={<Filter className="h-4 w-4" />}>
+      <ChipPopover label="Status" valor={statusFilter === "todos" ? null : statusLabel(statusFilter)} icon={<Filter className="h-4 w-4" />}>
         <div className="grid grid-cols-1 gap-2">
-          {(["todos", "EM_ANDAMENTO", "CONCLUIDO", "PAUSADO"] as StatusFiltro[]).map((s) => (
-            <ChipOption key={s} selected={statusFilter === s} onClick={() => setStatusFilter(s)} label={s === "todos" ? "Todos" : s} />
+          {(["todos", "RASCUNHO", "EM_ANDAMENTO", "CONCLUIDO", "PAUSADO", "CANCELADO"] as StatusFiltro[]).map((s) => (
+            <ChipOption key={s} selected={statusFilter === s} onClick={() => setStatusFilter(s)} label={s === "todos" ? "Todos" : statusLabel(s)} />
           ))}
         </div>
       </ChipPopover>

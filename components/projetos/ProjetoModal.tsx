@@ -377,7 +377,7 @@ export default function ProjetoModal({ open, onOpenChange, initial, onSubmit }: 
                 Termos de Uso
               </a>{' '}
               e a{' '}
-              <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="underline text-foreground hover:text-primary">
+              <a href="/termos" target="_blank" rel="noopener noreferrer" className="underline text-foreground hover:text-primary">
                 Política de Privacidade
               </a>
               . Confirmo que as informações do projeto estão corretas.
