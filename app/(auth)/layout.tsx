@@ -34,7 +34,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main className="paper-grid relative flex flex-1 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_12%_12%,color-mix(in_srgb,var(--lilac)_45%,transparent),transparent_34%),radial-gradient(circle_at_88%_82%,color-mix(in_srgb,var(--pink)_42%,transparent),transparent_36%)] px-4 py-10">
         <Sparkle className="absolute left-[8%] top-14 size-5 rotate-12 opacity-70" />
         <Sparkle className="absolute bottom-16 right-[10%] size-4 -rotate-12 opacity-60" />
-        <div className="relative z-10 w-full">{children}</div>
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl justify-center">{children}</div>
       </main>
 
       <CookieConsent />

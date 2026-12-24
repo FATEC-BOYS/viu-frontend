@@ -12,6 +12,8 @@ import {
   CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
 } from "@/components/ui/card";
 import StitchedCard from "@/components/atoms/StitchedCard";
+import Mascot from "@/components/atoms/Mascot";
+import Sparkle from "@/components/atoms/Sparkle";
 import StitchedInput from "@/components/atoms/StitchedInput";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -525,9 +527,22 @@ export default function CadastroPage() {
   }
 
   return (
-    <div className="w-full max-w-xl">
+    <div className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-[2rem] shadow-card lg:grid-cols-2">
+      <section className="relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-lilac-soft to-pink-soft px-8 py-8 text-center lg:py-14">
+        <Sparkle className="absolute left-8 top-8 size-5 rotate-12 opacity-70" />
+        <Sparkle className="absolute bottom-10 right-10 size-4 -rotate-12 opacity-60" />
+        <Mascot pose="oi" size={140} decorative />
+        <h2 className="mt-4 font-display text-3xl font-semibold text-ink">Oi! Que bom te ver ♡</h2>
+        <p className="mt-2 max-w-xs font-semibold text-muted-foreground">
+          Conta nova, arte aprovada sem caos no WhatsApp.
+        </p>
+        <p className="mt-6 hidden max-w-xs text-sm leading-relaxed text-muted-foreground lg:block">
+          Projetos, clientes e entregas em um só lugar — do primeiro rascunho ao aceite com data e hora.
+        </p>
+      </section>
+
       <form onSubmit={handleSubmit} className="w-full">
-        <StitchedCard washi>
+        <StitchedCard className="h-full w-full rounded-none shadow-none">
           <CardHeader className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>

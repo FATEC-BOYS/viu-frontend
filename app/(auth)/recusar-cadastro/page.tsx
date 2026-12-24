@@ -144,7 +144,7 @@ function Moldura({
   children: React.ReactNode
 }) {
   return (
-    <div className="w-full max-w-md">
+    <div className="mx-auto w-full max-w-md">
       <StitchedCard washi className="mx-auto w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-xl">{titulo}</CardTitle>
