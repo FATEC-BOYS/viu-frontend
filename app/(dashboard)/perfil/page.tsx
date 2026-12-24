@@ -27,6 +27,7 @@ import { motion } from 'framer-motion'
 import { pagamentosApi, type Vigencia, SaldoInfo } from '@/lib/pagamentos'
 import { situacaoDaAssinatura } from '@/lib/assinatura'
 import DadosFiscaisCard from '@/components/perfil/DadosFiscaisCard'
+import MercadoPagoCard from '@/components/perfil/MercadoPagoCard'
 
 interface UsuarioPerfil {
   id: string
@@ -88,7 +89,7 @@ async function fetchTotal(path: string): Promise<number> {
 }
 
 export default function PerfilPage() {
-  const { updateUser } = useAuth()
+  const { updateUser, user } = useAuth()
   const [usuario, setUsuario] = useState<UsuarioPerfil | null>(null)
   const [estatisticas, setEstatisticas] = useState<EstatisticasUsuario | null>(null)
   const [loading, setLoading] = useState(true)
@@ -447,6 +448,10 @@ export default function PerfilPage() {
               </CardContent>
             </Card>
           </motion.div>
+          )}
+
+          {usuario.tipo === 'DESIGNER' && user?.tipo === 'DESIGNER' && !user.impersonacao && (
+            <MercadoPagoCard key={usuario.id} />
           )}
 
           {/* --- saldo designer card --- */}
