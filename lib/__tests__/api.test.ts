@@ -85,6 +85,22 @@ describe('api — respostas de erro', () => {
     })
   })
 
+  it('503 de armazenamento mantém a frase do backend, não a genérica', async () => {
+    fetchMock.mockResolvedValueOnce(
+      resposta(503, {
+        message:
+          'O arquivo não chegou ao armazenamento. Tente de novo em instantes — se continuar, o problema é nosso, não do seu arquivo.',
+        codigo: 'ARMAZENAMENTO_INDISPONIVEL',
+      }),
+    )
+
+    await expect(api.post('/artes/upload', {})).rejects.toMatchObject({
+      status: 503,
+      message: expect.stringContaining('não chegou ao armazenamento'),
+      codigoServidor: 'ARMAZENAMENTO_INDISPONIVEL',
+    })
+  })
+
   it('erro sem mensagem vira frase acionável, nunca "Erro 404"', async () => {
     fetchMock.mockResolvedValueOnce(resposta(404, {}))
 
