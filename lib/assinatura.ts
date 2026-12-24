@@ -70,16 +70,26 @@ export function situacaoDaAssinatura(v: Vigencia): Situacao {
   }
 
   const status = v.assinatura?.status
-  if (!status) {
-    /*
-     * Sem linha assinada a pessoa está no Gratuito — não "sem plano". Era o
-     * que a tela dizia, e o resto do sistema já discordava: a taxa da fatura e
-     * o teto de recursos vinham do Gratuito desde sempre.
-     */
+  const planoAssinado = v.assinatura?.plano
+  /*
+   * No Gratuito, com ou sem linha.
+   *
+   * Sem linha assinada a pessoa está no Gratuito — não "sem plano". Era o
+   * que a tela dizia, e o resto do sistema já discordava: a taxa da fatura e
+   * o teto de recursos vinham do Gratuito desde sempre.
+   *
+   * Com linha também: o cadastro cria a assinatura do Gratuito como ATIVA,
+   * e ler só o status oferecia "Cancelar assinatura" para ele — cancelar o
+   * piso da conta, como se fosse uma contratação. O que distingue é o
+   * preço do plano assinado, não a existência da linha.
+   */
+  if (!status || (status === 'ATIVA' && planoAssinado?.precoMensal === 0)) {
     return {
       rotulo: 'Ativa',
       classe: CLASSE_ASSINATURA.ATIVA,
-      detalhe: null,
+      detalhe:
+        'Sem cobrança recorrente: o Gratuito é o plano base da sua conta. ' +
+        'Para subir de plano, é só fazer upgrade — não precisa cancelar nada antes.',
       // Não há o que cancelar no Gratuito: ele é o piso, não uma contratação.
       podeCancelar: false,
     }
@@ -90,10 +100,14 @@ export function situacaoDaAssinatura(v: Vigencia): Situacao {
     classe: CLASSE_ASSINATURA[status] ?? CLASSE_ASSINATURA.EXPIRADA,
     detalhe:
       status === 'PENDENTE'
-        ? 'O checkout ainda não foi concluído. Termine para ativar o plano.'
+        ? `Checkout do plano ${planoAssinado?.nome ?? 'pago'} ainda não concluído. ` +
+          'Você continua no Gratuito até o pagamento ser confirmado; ' +
+          'conclua o checkout para ativar, ou cancele para desistir.'
         : status === 'PAUSADA'
           ? 'A cobrança recorrente parou. Revise o pagamento para continuar no plano.'
           : null,
-    podeCancelar: status === 'ATIVA' || status === 'PAUSADA',
+    // PENDENTE cancela também: é a saída de quem abriu o checkout do
+    // upgrade e desistiu — sem ela, o pendente barrava qualquer plano novo.
+    podeCancelar: status === 'ATIVA' || status === 'PAUSADA' || status === 'PENDENTE',
   }
 }
