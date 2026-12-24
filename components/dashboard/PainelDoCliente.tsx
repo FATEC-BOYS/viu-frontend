@@ -154,7 +154,7 @@ export default function PainelDoCliente({
   usuarioId: string | null
 }) {
   const { user } = useAuth()
-  const financeiro = podeVerFinanceiro(user?.tipo)
+  const financeiro = podeVerFinanceiro(user)
   const [projetos, setProjetos] = useState<ProjetoDoCliente[]>([])
   const [faturas, setFaturas] = useState<Fatura[]>([])
   const [carregando, setCarregando] = useState(true)

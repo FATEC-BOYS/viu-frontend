@@ -318,7 +318,7 @@ export default function PainelDoDesigner() {
 
   // financial data — separate effect, non-blocking
   useEffect(() => {
-    if (authLoading || !podeVerFinanceiro(user?.tipo)) return
+    if (authLoading || !podeVerFinanceiro(user)) return
     const tipo = isDesigner ? 'designer' : 'cliente'
     setErroFinanceiro(false)
     Promise.allSettled([
@@ -334,7 +334,7 @@ export default function PainelDoDesigner() {
       }
       if (saldoRes.status === 'fulfilled' && saldoRes.value) setSaldo(saldoRes.value.data)
     }).catch(console.error)
-  }, [authLoading, isDesigner, user?.tipo])
+  }, [authLoading, isDesigner, user?.tipo, user?.financeiroApenasAdmin])
 
   const displayName = user?.nome ?? (user as any)?.email?.split('@')[0] ?? 'você'
 

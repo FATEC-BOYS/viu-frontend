@@ -58,7 +58,7 @@ export default function ProjetoTabs({
         rótulos se espremam em três linhas antes disso.
       */}
       <nav ref={trilhaRef} className="flex items-center gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TABS.filter(t => t.key !== "billing" || podeVerFinanceiro(user?.tipo)).map((t) => (
+        {TABS.filter(t => t.key !== "billing" || podeVerFinanceiro(user)).map((t) => (
           <button
             key={t.key}
             data-ativa={current === t.key}

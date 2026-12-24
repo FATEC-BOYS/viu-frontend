@@ -62,7 +62,7 @@ export default function PrazosPage() {
           getAll<any>('/projetos'),
           getAll<any>('/tarefas?status=PENDENTE'),
           getAll<any>('/tarefas?status=EM_ANDAMENTO'),
-          podeVerFinanceiro(user?.tipo) ? pagamentosApi
+          podeVerFinanceiro(user) ? pagamentosApi
             .getFaturas(ehDesigner ? 'designer' : 'cliente')
             .then((r) => r.data ?? [])
             .catch(() => []) : Promise.resolve([]),
@@ -114,7 +114,7 @@ export default function PrazosPage() {
     return () => {
       vivo = false;
     };
-  }, [usuarioId, ehDesigner]);
+  }, [usuarioId, ehDesigner, user?.financeiroApenasAdmin]);
 
   /** Os dias que têm alguma coisa — é o que o calendário marca. */
   const diasComItem = useMemo(() => itens.map(diaDo), [itens]);

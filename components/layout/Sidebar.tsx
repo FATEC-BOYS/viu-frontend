@@ -20,6 +20,7 @@ import { consultarSidebar } from '@/lib/sidebarRequestCache';
 import { api } from '@/lib/api';
 import { convitesApi, convitesEquipeApi } from '@/lib/convites';
 import { useAuth } from '@/contexts/AuthContext';
+import { podeVerFinanceiro } from '@/lib/financeiro';
 import Logo from '@/components/atoms/Logo';
 import Mascot from '@/components/atoms/Mascot';
 import Sparkle from '@/components/atoms/Sparkle';
@@ -126,6 +127,9 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
   const { user } = useAuth();
   const ehAdmin = user?.tipo === 'ADMIN';
   const ehCliente = user?.tipo === 'CLIENTE';
+  // Piloto financeiro: a flag vem do servidor na sessão. Ausente (carregando,
+  // cache, back antigo) = só ADM, sem piscar menu financeiro para ninguém.
+  const financeiroVisivel = podeVerFinanceiro(user);
 
   const toggleCollapsed = useCallback(() => setCollapsed(!collapsadaSalva), [collapsadaSalva, setCollapsed]);
 
@@ -329,6 +333,17 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
 
           ],
         },
+        // Com o piloto desligado, o cliente ganha as telas do lado dele do
+        // financeiro: as faturas que ele paga e as disputas. Saques, extrato,
+        // assinatura e planos são da conta do designer — não entram aqui.
+        ...(financeiroVisivel ? [{
+          title: 'Financeiro',
+          collapsible: true,
+          items: [
+            { title: 'Faturas', href: '/faturas', icon: Receipt },
+            { title: 'Disputas', href: '/disputas', icon: Scale },
+          ],
+        }] : []),
         {
           title: 'Conta',
           collapsible: true,
@@ -373,6 +388,22 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           { title: 'Equipes', href: '/equipes', icon: Users2 },
         ],
       },
+      // A seção Financeiro do designer só existe com o piloto desligado
+      // (flag do servidor). No piloto ela era uma seção morta — o ADM tem
+      // menu próprio e designer/cliente nunca a viam — e saiu no #190;
+      // agora ela volta condicionada à flag, não ao papel.
+      ...(financeiroVisivel ? [{
+        title: 'Financeiro',
+        collapsible: true,
+        items: [
+          { title: 'Faturas', href: '/faturas', icon: Receipt, precisa: 'projeto' as const },
+          { title: 'Saques', href: '/saques', icon: ArrowDownToLine, precisa: 'projeto' as const },
+          { title: 'Extrato', href: '/extrato', icon: Receipt, precisa: 'projeto' as const },
+          { title: 'Disputas', href: '/disputas', icon: Scale, precisa: 'projeto' as const },
+          { title: 'Assinatura', href: '/assinaturas', icon: Wallet },
+          { title: 'Planos', href: '/planos', icon: CreditCard },
+        ],
+      }] : []),
       {
         title: 'Conta',
         collapsible: true,
@@ -386,6 +417,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
   }, [
     ehAdmin,
     ehCliente,
+    financeiroVisivel,
     contadores.feedbacksPendentes,
     contadores.notificacoesNaoLidas,
     contadores.convitesPendentes
