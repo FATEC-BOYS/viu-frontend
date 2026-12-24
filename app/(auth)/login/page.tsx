@@ -135,7 +135,7 @@ function LoginContent() {
 
   if (step === '2fa') {
     return (
-      <div className="w-full max-w-md">
+      <div className="mx-auto w-full max-w-md">
         <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="space-y-2 text-center">
             <Mascot pose="coracao" size={110} decorative className="mx-auto" />

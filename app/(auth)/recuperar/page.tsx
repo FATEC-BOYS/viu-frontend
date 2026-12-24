@@ -57,7 +57,7 @@ function RecuperarPageConteudo() {
 
   if (sent) {
     return (
-      <div className="w-full max-w-md">
+      <div className="mx-auto w-full max-w-md">
         <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-2">
@@ -80,7 +80,7 @@ function RecuperarPageConteudo() {
   }
 
   return (
-    <div className="w-full max-w-md">
+    <div className="mx-auto w-full max-w-md">
       <StitchedCard washi className="mx-auto w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Esqueci minha senha</CardTitle>
