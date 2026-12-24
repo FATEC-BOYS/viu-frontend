@@ -2,7 +2,8 @@
 
 import Thumb from "@/components/layout/Thumb";
 import { formatarDia } from '@/lib/diaDeCalendario';
-import { Button } from "@/components/ui/button";
+import StickerButton from "@/components/atoms/StickerButton";
+import EmptyState from "@/components/molecules/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -61,7 +62,7 @@ export default function AprovacaoPanel({
         e aqui ela vem por construção.
       */}
       {items.length > 0 && (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="stitched relative divide-y divide-dashed rounded-[var(--radius)] border bg-card shadow-card">
           {items.map((it) => {
             const pendentes = it.aprovadores.filter((a) => a.status === "PENDENTE");
             const rejeitados = it.aprovadores.filter((a) => a.status === "REJEITADO").length;
@@ -82,32 +83,24 @@ export default function AprovacaoPanel({
               <li key={it.aprovacaoId} className="flex items-center gap-3 px-3 py-3">
                 {/* Ver ArtesDenseList: `<Image>` cru derruba a página em host não
                     declarado; `Thumb` transforma a falha em ícone. */}
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-muted">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-canvas shadow-sticker-sm ring-2 ring-white dark:ring-white/20">
                   <Thumb src={it.previewUrl} alt={it.arteNome} sizes="48px" iconClassName="h-4 w-4" />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-medium">{it.arteNome}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="truncate font-display font-semibold">{it.arteNome}</span>
                     {/*
                       Contornado, não preenchido. O verde sólido disputava o
                       destaque com "Solicitar aprovação", que é a ação da aba —
                       e um estado não compete com uma ação.
                     */}
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "shrink-0 rounded-full text-[11px] font-normal",
-                        aprovado && "border-emerald-600/30 text-emerald-700 dark:text-emerald-400",
-                        rejeitados > 0 && "border-destructive/30 text-destructive",
-                      )}
-                    >
-                      {aprovado ? "Aprovada" : rejeitados > 0 ? "Ajustes pedidos" : "Pendente"}
+                    <Badge variant={aprovado ? "pink" : rejeitados > 0 ? "butter" : "lilac"} className="shrink-0">
+                      {aprovado ? "Aprovada ♡" : rejeitados > 0 ? "Ajustes pedidos" : "Pendente"}
                     </Badge>
+                    <Badge variant="lilac" className="shrink-0">v{it.versaoAtual}</Badge>
                   </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    v{it.versaoAtual} · {recado}
-                  </p>
+                  <p className="truncate text-xs font-semibold text-muted-foreground">{recado}</p>
                 </div>
 
                 {/* O botão antes dos avatares, e não depois, para os avatares
@@ -115,9 +108,9 @@ export default function AprovacaoPanel({
                     último, a linha sem pendência empurrava o seu avatar para a
                     borda e as duas listas não se alinhavam. */}
                 {pendentes.length > 0 && (
-                  <Button
+                  <StickerButton
                     size="sm"
-                    variant="outline"
+                    tone="ghost"
                     onClick={() => onLembrar(it.aprovacaoId)}
                     className="shrink-0 gap-1"
                   >
@@ -125,7 +118,7 @@ export default function AprovacaoPanel({
                     {/* "Lembrar" sozinho lê como "lembrar-se de algo".
                         Quem clica aqui está cobrando outra pessoa. */}
                     Enviar lembrete
-                  </Button>
+                  </StickerButton>
                 )}
 
                 <PilhaDeAprovadores aprovadores={it.aprovadores} />
@@ -146,11 +139,12 @@ export default function AprovacaoPanel({
         as duas coisas, então elas não têm como divergir.
       */}
       {!items.length && (
-        <p className="py-6 text-sm text-muted-foreground">
-          {acoes
-            ? 'Nenhuma arte em aprovação. Solicite a aprovação de uma arte para o cliente decidir.'
-            : 'Nenhuma arte em aprovação. Quando o designer pedir uma decisão, ela aparece aqui.'}
-        </p>
+        <EmptyState
+          title="Nenhuma arte em aprovação."
+          description={acoes
+            ? "Solicite a aprovação de uma arte para o cliente decidir. ♡"
+            : "Quando o designer pedir uma decisão, ela aparece aqui. ♡"}
+        />
       )}
     </div>
   );
@@ -170,9 +164,9 @@ function PilhaDeAprovadores({ aprovadores }: { aprovadores: AprovadorChip[] }) {
   }
 
   const ANEL: Record<AprovadorChip["status"], string> = {
-    APROVADO: "ring-emerald-600",
-    REJEITADO: "ring-destructive",
-    PENDENTE: "ring-border",
+    APROVADO: "ring-pink",
+    REJEITADO: "ring-butter",
+    PENDENTE: "ring-lilac",
   };
   const DITO: Record<AprovadorChip["status"], string> = {
     APROVADO: "aprovou",

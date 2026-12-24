@@ -6,6 +6,8 @@ import { ChevronRight } from 'lucide-react'
 import { getAll } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Miniatura } from '@/components/dashboard/pecasDoCartao'
+import Mascot from '@/components/atoms/Mascot'
+import Sparkle from '@/components/atoms/Sparkle'
 
 /**
  * O que está esperando uma decisão SUA.
@@ -109,7 +111,7 @@ export default function AguardandoVoce({
 
   if (!carregou) return null
   if (erro) return (
-    <section role="alert" className="rounded-xl border bg-card p-4">
+    <section role="alert" className="stitched rounded-[var(--radius)] border border-border bg-card p-4 shadow-card">
       <p className="text-sm">Não foi possível carregar as peças aguardando sua revisão.</p>
       <Button variant="outline" size="sm" className="mt-2" onClick={carregar}>
         Tentar novamente
@@ -121,10 +123,10 @@ export default function AguardandoVoce({
   const maisAntiga = Math.max(...itens.map((i) => diasDesde(i.criadoEm)))
 
   return (
-    <section className="overflow-hidden rounded-xl border border-primary/25 bg-card">
-      <header className="flex items-baseline justify-between gap-3 border-b px-4 py-3 sm:px-5">
-        <h2 className="text-sm font-semibold tracking-tight">Aguardando você</h2>
-        <p className="shrink-0 text-xs text-muted-foreground">
+    <section className="stitched overflow-hidden rounded-[var(--radius)] border border-pink bg-card shadow-card">
+      <header className="flex items-center justify-between gap-3 border-b-2 border-dashed border-stitch bg-pink-soft/60 px-4 py-3 sm:px-5">
+        <h2 className="flex items-center gap-1.5 font-display text-base font-semibold"><Sparkle className="size-4" /> Aguardando você</h2>
+        <p className="shrink-0 rounded-full bg-card px-2.5 py-1 text-[11px] font-extrabold text-muted-foreground shadow-sticker-sm">
           {itens.length === 1 ? '1 peça' : `${itens.length} peças`}
           {maisAntiga > 0 ? ` · a mais antiga ${espera(maisAntiga)}` : ''}
         </p>
@@ -135,7 +137,7 @@ export default function AguardandoVoce({
           <li key={item.id}>
             <Link
               href={item.arteId ? `/viewer/arte/${item.arteId}` : '#'}
-              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:gap-4 sm:px-5"
+              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-pink-soft/60 sm:gap-4 sm:px-5"
             >
               {/* 64px, igual no celular e no desktop.
                   
@@ -143,14 +145,14 @@ export default function AguardandoVoce({
                   boiando no meio de um vão — o oposto da densidade que a gente
                   foi buscar. 64px ainda identifica a peça, e é o visualizador,
                   a um toque daqui, que existe para olhar de perto. */}
-              <div className="w-16 shrink-0 overflow-hidden rounded-md border">
+              <div className="w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-sticker-outline shadow-sticker-sm">
                 <Miniatura src={item.previewUrl} nome={item.arteNome} proporcao="aspect-square" />
               </div>
 
               {/* Célula de duas linhas: identidade em cima, contexto embaixo.
                   Dobra a informação sem dobrar a altura da linha. */}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
+                <p className="truncate text-sm font-bold">
                   {item.arteNome}
                   {item.versao ? (
                     <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">
@@ -182,7 +184,7 @@ export default function AguardandoVoce({
 
       {/* A frase que diz o que a lista significa. É escrita, não CSS — e é o
           que separa uma tabela de um painel que explica a si mesmo. */}
-      <p className="border-t px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
+      <p className="flex items-center gap-2 border-t-2 border-dashed border-stitch px-4 py-2.5 text-xs font-semibold text-muted-foreground sm:px-5"><Mascot pose="coracao" size={34} decorative className="shrink-0" />
         Abrir a peça é onde dá para olhar de perto, comentar e decidir. Nada aqui anda sem você.
       </p>
     </section>

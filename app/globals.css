@@ -6,8 +6,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Tcholinha: Nunito no corpo, Fredoka nos títulos. Inter e Bricolage
+     continuam carregadas como fallback (ver app/layout.tsx). */
+  --font-sans: var(--font-nunito), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fredoka), var(--font-bricolage), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --color-border: var(--border);
@@ -22,6 +24,35 @@
   --color-pastel-menta: var(--pastel-menta);
   --color-pastel-pessego: var(--pastel-pessego);
   --color-pastel-algodao: var(--pastel-algodao);
+  --color-pastel-azul: var(--pastel-azul);
+
+  /* Marca tcholinha (protótipo aprovado em 2026-12-24). Os nomes em inglês
+     espelham o protótipo para a substituição tela a tela ser mecânica. */
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-lilac-deep: var(--lilac-deep);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-pink-deep: var(--pink-deep);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-mint-deep: var(--mint-deep);
+  --color-butter: var(--butter);
+  --color-butter-soft: var(--butter-soft);
+  --color-butter-deep: var(--butter-deep);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-spark: var(--spark);
+  --color-stitch: var(--stitch);
+  --color-washi: var(--washi);
+  --color-sticker-outline: var(--sticker-outline);
+
+  --shadow-sticker: var(--shadow-sticker);
+  --shadow-sticker-sm: var(--shadow-sticker-sm);
+  --shadow-card: var(--shadow-card);
   --color-canvas: var(--canvas);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -61,10 +92,12 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 10px);
+  --radius-md: calc(var(--radius) - 6px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 14px);
 }
 
 /*
@@ -81,129 +114,164 @@
  *    No escuro o laranja vivo já passava (7,2:1) e foi mantido.
  */
 
+/*
+ * Tokens tcholinha — fonte da verdade: protótipo aprovado pela Alessandra
+ * em 2026-12-24 (viu-gui-tcholinha.html). Claro = Winkie, escuro = Abigail.
+ *
+ * Os tokens semânticos do shadcn (--background, --card, --primary…) apontam
+ * para a paleta nova, então as telas existentes re-vestem sozinhas. Os tokens
+ * de marca (--lilac, --pink, --mint…) são para os átomos/moléculas novos.
+ *
+ * Regra que não muda: --canvas é neutro (croma zero) nos dois temas. É onde a
+ * arte do cliente é julgada; cor ao redor contamina a percepção da peça.
+ * O chrome pode ser fofo, o canvas é calmo.
+ */
 :root {
-  --radius: 0.625rem;
+  --radius: 1.625rem; /* 26px, o raio do card no protótipo */
 
-  /* Superfícies — fundo levemente quente, card branco, muted como terceiro degrau */
-  --background: oklch(0.975 0.005 95);
-  --foreground: oklch(0.18 0.01 270);
+  /* Marca */
+  --ink: #5b4370;
+  --ink-soft: #8a739e;
+  --paper: #fffafc;
+  --lilac: #cdbcf2;
+  --lilac-soft: #efe8ff;
+  --lilac-deep: #9b7ed9;
+  --pink: #ffb7d5;
+  --pink-soft: #ffe4f0;
+  --pink-deep: #ff7eb6;
+  --mint: #a9e7cf;
+  --mint-soft: #e2f7ee;
+  --mint-deep: #4fc79b;
+  --butter: #ffe29a;
+  --butter-soft: #fff3d6;
+  --butter-deep: #f5b93f;
+  --sky: #b3ddff;
+  --sky-soft: #e6f3ff;
+  --spark: var(--pink-deep);
+  --stitch: #d9c6f2;
+  --washi: rgb(255 183 213 / 55%);
+  --sticker-outline: #ffffff;
+  --shadow-sticker: 0 0 0 3.5px var(--sticker-outline), 0 8px 20px rgb(155 126 217 / 35%);
+  --shadow-sticker-sm: 0 0 0 2.5px var(--sticker-outline), 0 4px 10px rgb(155 126 217 / 28%);
+  --shadow-card: 0 10px 30px rgb(155 126 217 / 16%);
 
-  --card: oklch(1 0 0);
-  --card-foreground: var(--foreground);
+  /* Semânticos (shadcn) sobre a paleta */
+  --background: #fdf6fb;
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  /* Rosa aprofundado o bastante para texto branco e links (AA); o rosa vivo
+     do protótipo (#ff7eb6) fica em --pink-deep/--spark, para preenchimento. */
+  --primary: #b93a76;
+  --primary-foreground: #ffffff;
+  --secondary: var(--lilac-soft);
+  --secondary-foreground: var(--ink);
+  --muted: var(--lilac-soft);
+  --muted-foreground: #7a6391;
+  --accent: var(--pink-soft);
+  --accent-foreground: var(--ink);
+  --destructive: #c62f4d;
+  --border: #ecdff5;
+  --input: #e3d2f2;
+  --ring: var(--lilac-deep);
 
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
+  --chart-1: var(--pink-deep);
+  --chart-2: var(--mint-deep);
+  --chart-3: var(--butter-deep);
+  --chart-4: var(--lilac-deep);
+  --chart-5: #6db3e8;
 
-  /* #ce3f00 — laranja queimado: mesma família do anterior, legível sob texto claro */
-  --primary: oklch(0.57 0.19 40);
-  --primary-foreground: oklch(0.99 0.004 95);
-
-  --secondary: oklch(0.955 0.012 95);
-  --secondary-foreground: var(--foreground);
-
-  --muted: oklch(0.955 0.012 95);
-  --muted-foreground: oklch(0.47 0.015 265);   /* 6,8:1 sobre card */
-
-  --accent: oklch(0.955 0.006 95);
-  --accent-foreground: var(--foreground);
-
-  --destructive: oklch(0.58 0.20 27);          /* 4,7:1 com o texto branco que o Button usa */
-
-  --border: oklch(0.915 0.005 95);             /* mais leve: quem separa agora é a superfície */
-  --input: oklch(0.90 0.005 95);               /* campo precisa de um traço a mais que um card */
-  --ring: var(--primary);
-
-  /* Charts */
-  --chart-1: var(--primary);
-  --chart-2: oklch(0.58 0.13 190);
-  --chart-3: oklch(0.72 0.14 95);
-  --chart-4: oklch(0.64 0.16 290);
-  --chart-5: oklch(0.60 0.12 350);
-
-  /* Sidebar — acompanha o fundo, para o conteúdo em card ficar à frente dela */
-  --sidebar: var(--background);
-  --sidebar-foreground: var(--foreground);
+  --sidebar: #f7eefc;
+  --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--secondary);
-  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-accent: var(--pink-soft);
+  --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--border);
-  --sidebar-ring: var(--primary);
+  --sidebar-ring: var(--ring);
 
-  /* Os pastéis do guia, dessaturados o bastante para conviver com o laranja. */
-  --pastel-lavanda: oklch(0.85 0.055 295);
-  --pastel-menta:   oklch(0.88 0.055 165);
-  --pastel-pessego: oklch(0.89 0.055 55);
-  --pastel-algodao: oklch(0.87 0.055 5);
+  /* Aliases antigos, para as telas que já usam bg-pastel-* não quebrarem. */
+  --pastel-lavanda: var(--lilac);
+  --pastel-menta: var(--mint);
+  --pastel-pessego: var(--butter);
+  --pastel-algodao: var(--pink);
+  --pastel-azul: var(--sky);
 
-  /*
-   * O fundo onde a arte do cliente é julgada.
-   *
-   * Croma ZERO, e é o ponto todo: qualquer cor no fundo contamina a percepção
-   * da cor em cima dele. O creme do resto do VIU (`--background`, croma 0.005
-   * em 95°) joga calor sobre a peça do designer, e um vermelho parece mais
-   * alaranjado do que é. É por isso que Figma, Photoshop e prova de cor usam
-   * cinza neutro — não é estilo, é para o olho não ser enganado.
-   *
-   * A claridade fica no meio de propósito: arte com fundo branco precisa de um
-   * cinza escuro o bastante para ler como peça, e não como continuação da
-   * página.
-   */
-  --canvas: oklch(0.72 0 0);
+  /* Canvas da arte: neutro, croma zero. Não colorir. */
+  --canvas: #a4a4a4;
 }
 
 .dark {
-  --background: oklch(0.16 0.012 270);
-  --foreground: oklch(0.97 0.006 95);
+  /* Marca — Abigail: ameixa/marinho pastel-escuro, continua tcholinha. */
+  --ink: #f3e9ff;
+  --ink-soft: #c4aede;
+  --paper: #2b1d3f;
+  --lilac: #7a5fb0;
+  --lilac-soft: #3a2a57;
+  --lilac-deep: #b79ced;
+  --pink: #ff9ec7;
+  --pink-soft: #472a44;
+  --pink-deep: #ff7eb6;
+  --mint: #7fd8b8;
+  --mint-soft: #22443c;
+  --mint-deep: #4fc79b;
+  --butter: #ffd97a;
+  --butter-soft: #4a3a20;
+  --butter-deep: #f5b93f;
+  --sky: #8fc7f5;
+  --sky-soft: #263d57;
+  --spark: var(--pink);
+  --stitch: #5a4480;
+  --washi: rgb(255 158 199 / 35%);
+  --sticker-outline: #2b1d3f;
+  --shadow-sticker: 0 0 0 3.5px var(--sticker-outline), 0 8px 20px rgb(0 0 0 / 50%);
+  --shadow-sticker-sm: 0 0 0 2.5px var(--sticker-outline), 0 4px 10px rgb(0 0 0 / 45%);
+  --shadow-card: 0 10px 30px rgb(0 0 0 / 45%);
 
-  --card: oklch(0.215 0.012 270);
-  --card-foreground: var(--foreground);
+  --background: #211433;
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: #33234d;
+  --popover-foreground: var(--ink);
+  --primary: #ff9ec7;
+  --primary-foreground: #472a44;
+  --secondary: var(--lilac-soft);
+  --secondary-foreground: var(--ink);
+  --muted: var(--lilac-soft);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--pink-soft);
+  --accent-foreground: var(--ink);
+  --destructive: #ff8fa8;
+  --border: #4a3568;
+  --input: #5a4480;
+  --ring: var(--lilac-deep);
 
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
+  --chart-1: var(--pink);
+  --chart-2: var(--mint);
+  --chart-3: var(--butter);
+  --chart-4: var(--lilac-deep);
+  --chart-5: var(--sky);
 
-  --primary: oklch(0.78 0.22 35);              /* laranja vivo mantido: já dava 7,2:1 */
-  --primary-foreground: oklch(0.17 0.02 40);
-
-  --secondary: oklch(0.255 0.012 270);
-  --secondary-foreground: var(--foreground);
-
-  --muted: var(--secondary);
-  --muted-foreground: oklch(0.72 0.015 95);
-
-  --accent: var(--secondary);
-  --accent-foreground: var(--foreground);
-
-  --destructive: oklch(0.67 0.23 29);
-
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: var(--primary);
-
-  /* Charts */
-  --chart-1: var(--primary);
-  --chart-2: var(--foreground);
-  --chart-3: oklch(0.63 0.14 75);
-  --chart-4: oklch(0.52 0.06 95);
-  --chart-5: oklch(0.40 0.03 270);
-
-  /* Sidebar */
-  --canvas: oklch(0.26 0 0);
-  --sidebar: oklch(0.19 0.012 270);
-  --sidebar-foreground: var(--foreground);
+  --sidebar: #26183d;
+  --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--secondary);
-  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-accent: var(--pink-soft);
+  --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--border);
-  --sidebar-ring: var(--primary);
+  --sidebar-ring: var(--ring);
 
-  /* No escuro os mesmos matizes descem de luminosidade: pastel claro sobre
-     fundo escuro vira néon e rouba o olho da arte. */
-  --pastel-lavanda: oklch(0.58 0.06 295);
-  --pastel-menta:   oklch(0.58 0.06 165);
-  --pastel-pessego: oklch(0.60 0.06 55);
-  --pastel-algodao: oklch(0.58 0.06 5);
+  --pastel-lavanda: var(--lilac);
+  --pastel-menta: var(--mint);
+  --pastel-pessego: var(--butter);
+  --pastel-algodao: var(--pink);
+  --pastel-azul: var(--sky);
+
+  /* Canvas da arte no escuro: continua neutro. */
+  --canvas: #3a3a42;
 }
 
 @layer base {
@@ -215,13 +283,16 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image: radial-gradient(circle at 100% 0%, color-mix(in oklch, var(--primary) 5%, transparent), transparent 32rem), radial-gradient(circle at 0% 100%, color-mix(in oklch, var(--pastel-lavanda) 12%, transparent), transparent 28rem);
+    background-image: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--pink) 22%, transparent), transparent 32rem), radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--lilac) 26%, transparent), transparent 28rem);
+    font-family: var(--font-sans);
     text-rendering: optimizeLegibility;
     font-feature-settings: "cv11" 1, "ss01" 1;
   }
 
   h1, h2, h3 {
     text-wrap: balance;
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 
   ::placeholder {
@@ -236,7 +307,7 @@
   }
   [data-slot="card"] {
     isolation: isolate;
-    box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 4%, transparent), 0 12px 32px color-mix(in oklch, var(--foreground) 3%, transparent);
+    box-shadow: var(--shadow-card);
     transition: border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -276,7 +347,7 @@
 
   [data-slot="card"]:has(button:hover, a:hover) {
     border-color: color-mix(in oklch, var(--primary) 22%, var(--border));
-    box-shadow: 0 2px 4px color-mix(in oklch, var(--foreground) 5%, transparent), 0 18px 40px color-mix(in oklch, var(--primary) 8%, transparent);
+    box-shadow: var(--shadow-card);
   }
 
   button:not(:disabled), a, [role="button"] {
@@ -522,4 +593,48 @@ main > header + * {
 }
 @media (hover: hover) and (pointer: fine) {
   .so-no-toque { display: none; }
+}
+
+/* ==========================================================================
+   Utilitários tcholinha (átomos usam; telas novas também podem)
+   ========================================================================== */
+
+/* Costura tracejada por dentro do card, como adesivo de planner. */
+.stitched {
+  position: relative;
+}
+.stitched::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 7px;
+  border: 1.5px dashed var(--stitch);
+  border-radius: calc(var(--radius) - 7px);
+}
+
+/* Fita washi: listras diagonais translúcidas. */
+.washi {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--washi) 0 8px,
+    color-mix(in srgb, var(--washi) 45%, transparent) 8px 16px
+  );
+  box-shadow: 0 2px 6px rgb(91 67 112 / 14%);
+}
+
+/* Papel quadriculado do caderno (fundos de vitrine/estado vazio). */
+.paper-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--lilac) 32%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--lilac) 32%, transparent) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+/* Barra de progresso rosa listrada, como no protótipo. */
+.progress-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--pink-deep) 0 10px,
+    var(--pink) 10px 20px
+  );
 }

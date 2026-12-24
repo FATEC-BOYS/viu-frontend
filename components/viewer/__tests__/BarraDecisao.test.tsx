@@ -31,7 +31,7 @@ describe('BarraDecisao', () => {
     decidir.mockResolvedValue({ ok: true })
     montar()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Aprovar' }))
+    await userEvent.click(screen.getByRole('button', { name: /Amei, aprovado/ }))
 
     await waitFor(() => expect(decidir).toHaveBeenCalledWith('APROVADO', undefined))
   })
@@ -40,10 +40,10 @@ describe('BarraDecisao', () => {
     decidir.mockResolvedValue({ ok: true })
     montar()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Pedir ajustes' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir um ajuste' }))
     expect(screen.getByRole('button', { name: 'Enviar pedido' })).toBeDisabled()
 
-    await userEvent.type(screen.getByPlaceholderText('O que precisa mudar?'), 'a fonte ficou ilegível')
+    await userEvent.type(screen.getByPlaceholderText(/O que precisa mudar/), 'a fonte ficou ilegível')
     await userEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
 
     await waitFor(() =>
@@ -56,7 +56,7 @@ describe('BarraDecisao', () => {
     decidir.mockResolvedValue({ ok: false, erro: 'Diga o que precisa mudar para recusar esta versão.' })
     montar()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Aprovar' }))
+    await userEvent.click(screen.getByRole('button', { name: /Amei, aprovado/ }))
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Diga o que precisa mudar para recusar esta versão.'),

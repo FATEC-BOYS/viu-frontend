@@ -1,30 +1,41 @@
 'use client'
 
 import { Check, Mic } from 'lucide-react'
+import StatusPill from '@/components/atoms/StatusPill'
+import WashiTape from '@/components/atoms/WashiTape'
 
 /**
- * O momento que define o produto: um comentário preso a um ponto exato da arte.
+ * O momento que define o produto, agora como página de caderno: argolas na
+ * lateral, washi colando o topo, arte sobre canvas NEUTRO (chrome fofo,
+ * canvas calmo) com pinos-adesivo de comentário e a coluna de feedbacks
+ * em balõezinhos costurados.
  *
- * Antes isto era uma caixa cinza com dois pontos laranjas e barras no lugar do
- * texto — deliberadamente abstrato, para "não envelhecer". O preço foi alto:
- * quem chega no site não descobre o que o VIU faz. Numa landing page de um
- * produto visual, a demonstração é o argumento; forma cinza não argumenta.
- *
- * O conteúdo é fictício e assumidamente exemplo — nome de cliente inventado,
- * frase de revisão como as que aparecem no produto. É o que toda vitrine de
- * software faz, e é honesto desde que ninguém apresente isso como dado real.
+ * Conteúdo fictício e assumidamente exemplo — nome inventado, frase de
+ * revisão como as do produto. Honesto desde que ninguém apresente como real.
  */
-
 const ALTURAS_ONDA = [7, 12, 9, 16, 11, 18, 8, 14, 10, 6, 13, 9, 15, 8]
 
 function Pino({ numero, className }: { numero: number; className: string }) {
   return (
     <span
       aria-hidden
-      className={`absolute grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground ring-4 ring-primary/20 ${className}`}
+      className={`absolute grid size-7 place-items-center rounded-full bg-pink-deep text-[11px] font-bold text-white shadow-sticker-sm ring-[3px] ring-white ${className}`}
     >
       {numero}
     </span>
+  )
+}
+
+function Argolas() {
+  return (
+    <div aria-hidden className="absolute inset-y-6 left-2 z-10 flex flex-col justify-between">
+      {Array.from({ length: 7 }).map((_, i) => (
+        <span
+          key={i}
+          className="block h-3.5 w-7 rounded-full border-[3px] border-lilac-deep/50 bg-transparent shadow-sm"
+        />
+      ))}
+    </div>
   )
 }
 
@@ -33,33 +44,36 @@ export default function ProductFrame() {
     <div
       role="img"
       aria-label="Ilustração da interface do VIU: uma arte com dois pontos comentados, a coluna de feedbacks ao lado com um comentário de texto, um áudio e a arte aprovada."
-      className="overflow-hidden rounded-[1.25rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_28px_80px_-34px_rgba(0,0,0,0.42)] ring-1 ring-foreground/[0.03]"
+      className="stitched relative overflow-visible rounded-[1.75rem] bg-card shadow-card"
     >
-      <div aria-hidden className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
-        <span className="size-2 rounded-full bg-foreground/10" />
-        <span className="size-2 rounded-full bg-foreground/10" />
-        <span className="size-2 rounded-full bg-foreground/10" />
-        <span className="ml-2 truncate text-[11px] text-muted-foreground">
+      <WashiTape className="-top-3 left-16" />
+      <Argolas />
+
+      <div aria-hidden className="flex items-center gap-2 border-b-2 border-dashed border-stitch/50 py-3 pl-14 pr-4">
+        <span className="size-2.5 rounded-full bg-pink" />
+        <span className="size-2.5 rounded-full bg-butter" />
+        <span className="size-2.5 rounded-full bg-mint" />
+        <span className="ml-2 truncate text-[11px] font-bold text-muted-foreground">
           Identidade Visual — TechStart · Logo v2
         </span>
+        <StatusPill status="aguardando" className="ml-auto hidden shrink-0 sm:inline-flex" />
       </div>
 
-      <div className="grid sm:grid-cols-[1fr_260px]">
-        {/* Área da arte: um cartaz qualquer, sugerido por formas. A arte real de
-            quem usa entra aqui, e por isso o entorno é neutro. */}
-        <div className="relative bg-muted/40 p-5 sm:p-6">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-border/70 bg-background">
+      <div className="grid pl-8 sm:grid-cols-[1fr_250px]">
+        {/* Área da arte sobre canvas neutro: cor saturada não encosta. */}
+        <div className="relative bg-canvas/25 p-5 sm:p-6">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-canvas shadow-inner">
             <div aria-hidden className="flex h-full flex-col justify-between p-6">
               <div className="space-y-2.5">
-                <span className="block h-2.5 w-14 rounded-full bg-foreground/10" />
-                <span className="block h-7 w-3/5 rounded-md bg-foreground/[0.14]" />
-                <span className="block h-7 w-2/5 rounded-md bg-foreground/[0.09]" />
+                <span className="block h-2.5 w-14 rounded-full bg-white/50" />
+                <span className="block h-7 w-3/5 rounded-md bg-white/70" />
+                <span className="block h-7 w-2/5 rounded-md bg-white/45" />
               </div>
               <div className="flex items-end justify-between">
-                <span className="size-12 rounded-lg bg-primary/15" />
+                <span className="size-12 rounded-xl bg-white/55" />
                 <div className="space-y-1.5">
-                  <span className="block h-1.5 w-24 rounded-full bg-foreground/8" />
-                  <span className="block h-1.5 w-16 rounded-full bg-foreground/8" />
+                  <span className="block h-1.5 w-24 rounded-full bg-white/40" />
+                  <span className="block h-1.5 w-16 rounded-full bg-white/40" />
                 </div>
               </div>
             </div>
@@ -69,44 +83,34 @@ export default function ProductFrame() {
         </div>
 
         {/* Coluna de feedbacks */}
-        <div className="space-y-3.5 border-t border-border/60 p-4 sm:border-l sm:border-t-0">
+        <div className="space-y-3.5 border-t-2 border-dashed border-stitch/50 p-4 sm:border-l-2 sm:border-t-0">
           <div className="flex gap-2.5">
-            <span
-              aria-hidden
-              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-pastel-lavanda text-[9px] font-semibold text-foreground/70"
-            >
+            <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-lilac-soft text-[9px] font-bold text-ink ring-2 ring-white">
               JS
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium">
+            <div className="min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-lilac-soft/60 px-3 py-2">
+              <p className="text-[11px] font-bold">
                 João Santos <span className="font-normal text-muted-foreground">· ponto 1</span>
               </p>
-              <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
                 A fonte está perfeita, mas o ícone poderia ser um pouco maior.
               </p>
             </div>
           </div>
 
           <div className="flex gap-2.5">
-            <span
-              aria-hidden
-              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-pastel-pessego text-[9px] font-semibold text-foreground/70"
-            >
+            <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-butter-soft text-[9px] font-bold text-ink ring-2 ring-white">
               JS
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium">
+            <div className="min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-butter-soft/60 px-3 py-2">
+              <p className="text-[11px] font-bold">
                 João Santos <span className="font-normal text-muted-foreground">· ponto 2</span>
               </p>
-              <span className="mt-1 flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/60 px-2 py-1.5">
-                <Mic aria-hidden className="size-3 shrink-0 text-primary" />
+              <span className="mt-1 flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1.5">
+                <Mic aria-hidden className="size-3 shrink-0 text-pink-deep" />
                 <span aria-hidden className="flex items-end gap-[2px]">
                   {ALTURAS_ONDA.map((h, i) => (
-                    <span
-                      key={i}
-                      style={{ height: `${h}px` }}
-                      className="w-[2px] rounded-full bg-primary/45"
-                    />
+                    <span key={i} style={{ height: `${h}px` }} className="w-[2px] rounded-full bg-pink-deep/50" />
                   ))}
                 </span>
                 <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">0:14</span>
@@ -114,15 +118,12 @@ export default function ProductFrame() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-pastel-menta/25 px-2.5 py-2">
-            <span
-              aria-hidden
-              className="grid size-5 shrink-0 place-items-center rounded-full bg-pastel-menta"
-            >
-              <Check className="size-3 text-foreground/70" />
+          <div className="flex items-center gap-2 rounded-2xl bg-mint-soft px-3 py-2.5">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-mint-deep ring-2 ring-white">
+              <Check className="size-3.5 text-white" />
             </span>
             <p className="text-[11px] leading-snug">
-              <span className="font-medium">Aprovada</span>{' '}
+              <span className="font-bold">Aprovada ♡</span>{' '}
               <span className="text-muted-foreground">por João Santos, 10/09</span>
             </p>
           </div>

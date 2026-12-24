@@ -12,6 +12,9 @@ import { pagamentosApi, type Fatura, formatReais } from '@/lib/pagamentos'
 import AguardandoVoce from '@/components/dashboard/AguardandoVoce'
 import { ChevronRight } from 'lucide-react'
 import { Pilula } from '@/components/dashboard/pecasDoCartao'
+import Mascot from '@/components/atoms/Mascot'
+import Sparkle from '@/components/atoms/Sparkle'
+import StickerButton from '@/components/atoms/StickerButton'
 import { rotuloProjeto } from '@/lib/rotulos'
 
 /**
@@ -76,8 +79,9 @@ function prazoEmPalavras(prazo: string | null): string | null {
 /** Nada pendente não é erro nem vazio — é a boa notícia do dia. */
 function FilaVazia({ temProjeto }: { temProjeto: boolean }) {
   return (
-    <section className="rounded-xl border border-dashed bg-card/60 px-4 py-8 text-center sm:px-5">
-      <p className="text-sm font-medium">Nada esperando por você agora ✶</p>
+    <section className="paper-grid stitched rounded-[var(--radius)] border border-border bg-mint-soft/50 px-4 py-8 text-center sm:px-5">
+      <Mascot pose="dormindo" size={110} decorative className="mx-auto" />
+      <p className="mt-1 font-display text-lg font-semibold">Nada esperando por você agora ♡</p>
       <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
         {temProjeto
           ? 'Quando o designer mandar uma peça para sua revisão, ela aparece aqui em cima.'
@@ -102,9 +106,9 @@ function FilaVazia({ temProjeto }: { temProjeto: boolean }) {
  */
 function ListaDeProjetos({ projetos }: { projetos: ProjetoDoCliente[] }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <header className="flex items-baseline justify-between gap-3 border-b px-4 py-3 sm:px-5">
-        <h2 className="text-sm font-semibold tracking-tight">Seus projetos</h2>
+    <section className="stitched overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-card">
+      <header className="flex items-center justify-between gap-3 border-b-2 border-dashed border-stitch px-4 py-3 sm:px-5">
+        <h2 className="flex items-center gap-1.5 font-display text-base font-semibold"><Sparkle className="size-4" /> Seus projetos</h2>
         <p className="shrink-0 text-xs text-muted-foreground">
           {projetos.length === 1 ? '1 projeto' : `${projetos.length} projetos`}
         </p>
@@ -117,7 +121,7 @@ function ListaDeProjetos({ projetos }: { projetos: ProjetoDoCliente[] }) {
             <li key={p.id}>
               <Link
                 href={`/projetos/${p.id}`}
-                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5"
+                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-lilac-soft/60 sm:px-5"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{p.nome}</p>
@@ -209,11 +213,14 @@ export default function PainelDoCliente({
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Oi, {nome}</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          {carregando ? 'Carregando seus trabalhos…' : 'O que precisa de você está logo abaixo.'}
-        </p>
+      <header className="flex items-center gap-4">
+        <Mascot pose="oi" size={84} decorative className="hidden shrink-0 sm:block" />
+        <div>
+          <h1 className="font-display text-3xl font-semibold">Oi, {nome} ♡</h1>
+          <p className="mt-0.5 text-sm font-semibold text-muted-foreground">
+            {carregando ? 'Carregando seus trabalhos…' : 'O que precisa de você está logo abaixo.'}
+          </p>
+        </div>
       </header>
 
       <AguardandoVoce
@@ -230,7 +237,7 @@ export default function PainelDoCliente({
           O valor é o herói, com legenda embaixo: quem abre quer saber QUANTO,
           e a frase em volta só atrapalhava a leitura do número. */}
 <AdminOnly>      {faturas.length > 0 && (
-        <section className="rounded-xl border bg-card px-4 py-4 sm:px-5">
+        <section className="stitched rounded-[var(--radius)] border border-border bg-card px-4 py-4 shadow-card sm:px-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold tracking-tight">A pagar</h2>
@@ -241,9 +248,9 @@ export default function PainelDoCliente({
                 {faturas.length === 1 ? '1 fatura em aberto' : `${faturas.length} faturas em aberto`}
               </p>
             </div>
-            <Button asChild size="sm" variant="outline">
+            <StickerButton asChild tone="ghost" size="sm">
               <Link href="/faturas">Ver faturas</Link>
-            </Button>
+            </StickerButton>
           </div>
         </section>
       )}</AdminOnly>

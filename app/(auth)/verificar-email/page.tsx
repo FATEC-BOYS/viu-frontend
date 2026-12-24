@@ -5,10 +5,12 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import StickerButton from '@/components/atoms/StickerButton';
+import StitchedCard from '@/components/atoms/StitchedCard';
+import StitchedInput from '@/components/atoms/StitchedInput';
 import {
-  Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
+  CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MailCheck, MailX, Loader2, Mail } from 'lucide-react'
 import { proximoSeguro } from '@/lib/redirectSeguro'
@@ -85,7 +87,7 @@ function VerificarEmailContent() {
   if (status === 'verifying') {
     return (
       <div className="w-full max-w-md">
-        <Card className="w-full max-w-md">
+        <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-2">
               <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
@@ -93,7 +95,7 @@ function VerificarEmailContent() {
             <CardTitle className="text-2xl">Verificando...</CardTitle>
             <CardDescription>Aguarde enquanto confirmamos seu e-mail.</CardDescription>
           </CardHeader>
-        </Card>
+        </StitchedCard>
       </div>
     )
   }
@@ -102,7 +104,7 @@ function VerificarEmailContent() {
   if (status === 'success') {
     return (
       <div className="w-full max-w-md">
-        <Card className="w-full max-w-md">
+        <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-2">
               <MailCheck className="h-10 w-10 text-primary" />
@@ -117,7 +119,7 @@ function VerificarEmailContent() {
               <Link href={urlDeLogin}>Fazer login</Link>
             </Button>
           </CardFooter>
-        </Card>
+        </StitchedCard>
       </div>
     )
   }
@@ -126,7 +128,7 @@ function VerificarEmailContent() {
   if (status === 'error') {
     return (
       <div className="w-full max-w-md">
-        <Card className="w-full max-w-md">
+        <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-2">
               <MailX className="h-10 w-10 text-destructive" />
@@ -143,7 +145,7 @@ function VerificarEmailContent() {
               <form onSubmit={handleResend} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Seu e-mail</Label>
-                  <Input
+                  <StitchedInput
                     id="email"
                     type="email"
                     placeholder="seu@email.com"
@@ -156,9 +158,9 @@ function VerificarEmailContent() {
                 {resendError && (
                   <p className="text-sm text-center text-destructive" aria-live="polite">{resendError}</p>
                 )}
-                <Button type="submit" className="w-full" disabled={resending}>
+                <StickerButton tone="mint" type="submit" className="w-full" disabled={resending}>
                   {resending ? 'Enviando...' : 'Reenviar link de verificação'}
-                </Button>
+                </StickerButton>
               </form>
             )}
           </CardContent>
@@ -167,7 +169,7 @@ function VerificarEmailContent() {
               Voltar para o login
             </Link>
           </CardFooter>
-        </Card>
+        </StitchedCard>
       </div>
     )
   }
@@ -175,7 +177,7 @@ function VerificarEmailContent() {
   // Sem token — mostrado após o cadastro
   return (
     <div className="w-full max-w-md">
-      <Card className="w-full max-w-md">
+      <StitchedCard washi className="mx-auto w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
             <Mail className="h-10 w-10 text-primary" />
@@ -205,7 +207,7 @@ function VerificarEmailContent() {
             <form onSubmit={handleResend} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Não recebeu? Reenviar para:</Label>
-                <Input
+                <StitchedInput
                   id="email"
                   type="email"
                   placeholder="seu@email.com"
@@ -229,7 +231,7 @@ function VerificarEmailContent() {
             Já verificou? Fazer login
           </Link>
         </CardFooter>
-      </Card>
+      </StitchedCard>
     </div>
   )
 }

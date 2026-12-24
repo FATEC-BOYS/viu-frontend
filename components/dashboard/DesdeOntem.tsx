@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import Sparkle from '@/components/atoms/Sparkle'
+import StitchedCard from '@/components/atoms/StitchedCard'
 
 /**
  * O que aconteceu enquanto você não estava.
@@ -27,11 +29,11 @@ export type Evento = {
 function Linha({ evento }: { evento: Evento }) {
   return (
     <span className="flex items-start gap-3">
-      <span className="w-[42px] shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+      <span className="w-[52px] shrink-0 rounded-full bg-butter-soft px-2 py-0.5 text-center text-[11px] font-extrabold tabular-nums text-[#7a5510] dark:text-butter">
         {evento.hora}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{evento.titulo}</span>
+        <span className="block truncate text-sm font-bold">{evento.titulo}</span>
         {evento.apoio && (
           <span className="block truncate text-xs text-muted-foreground">{evento.apoio}</span>
         )}
@@ -48,20 +50,20 @@ export default function DesdeOntem({
   proximoPasso?: ProximoPasso
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+    <StitchedCard className="gap-3 px-5 py-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-          Desde ontem
+        <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+          <Sparkle className="size-4" /> Desde ontem
         </h2>
         {eventos.length > 0 && (
-          <span className="text-xs text-muted-foreground">
+          <span className="rounded-full bg-sky-soft px-2.5 py-1 text-[11px] font-extrabold text-[#245a86] dark:text-sky">
             {eventos.length === 1 ? '1 coisa' : `${eventos.length} coisas`}
           </span>
         )}
       </div>
 
       {eventos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm font-semibold text-muted-foreground">
           {proximoPasso === 'arte'
             ? 'Assim que a primeira arte subir, tudo que acontecer com ela aparece aqui.'
             : proximoPasso === 'link'
@@ -75,7 +77,7 @@ export default function DesdeOntem({
               {evento.href ? (
                 <Link
                   href={evento.href}
-                  className="block rounded-md py-2.5 transition-colors hover:bg-muted/50"
+                  className="block rounded-2xl px-2 py-2.5 transition-colors hover:bg-sky-soft/70"
                 >
                   <Linha evento={evento} />
                 </Link>
@@ -91,6 +93,6 @@ export default function DesdeOntem({
           ))}
         </ul>
       )}
-    </section>
+    </StitchedCard>
   )
 }

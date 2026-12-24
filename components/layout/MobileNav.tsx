@@ -6,6 +6,7 @@ import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Sidebar } from '@/components/layout/Sidebar'
+import Logo from '@/components/atoms/Logo'
 
 /**
  * Navegação do celular.
@@ -30,9 +31,9 @@ export function MobileNav() {
   return (
     <>
       <Button
-        variant="ghost"
+        variant="sticker-ghost"
         size="icon"
-        className="md:hidden"
+        className="rounded-full md:hidden"
         onClick={() => setAberto(true)}
         aria-label="Abrir menu de navegação"
         aria-expanded={aberto}
@@ -40,8 +41,10 @@ export function MobileNav() {
         <Menu className="h-5 w-5" />
       </Button>
 
+      <span className="md:hidden"><Logo width={58} /></span>
+
       <Sheet open={aberto} onOpenChange={setAberto}>
-        <SheetContent side="left" className="w-[17rem] p-0">
+        <SheetContent side="left" className="w-[18rem] bg-sidebar p-0">
           <Sidebar semColapso />
         </SheetContent>
       </Sheet>

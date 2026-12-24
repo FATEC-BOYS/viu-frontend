@@ -7,10 +7,12 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 
 import { Button } from "@/components/ui/button";
+import StickerButton from "@/components/atoms/StickerButton";
 import {
-  Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
+  CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import StitchedCard from "@/components/atoms/StitchedCard";
+import StitchedInput from "@/components/atoms/StitchedInput";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -153,7 +155,7 @@ function EmailInput({
       <Label htmlFor={id}>E-mail</Label>
       <div className="relative">
         <Mail className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
+        <StitchedInput
           id={id}
           type="email"
           className="pl-8"
@@ -186,7 +188,7 @@ function NomeInput({
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>Nome</Label>
-      <Input
+      <StitchedInput
         id={id}
         type="text"
         value={value}
@@ -252,7 +254,7 @@ function PasswordInputs({
       <div className="space-y-2">
         <Label htmlFor="cadastro-senha">Senha</Label>
         <div className="relative">
-          <Input
+          <StitchedInput
             id="cadastro-senha"
             type={show ? "text" : "password"}
             value={password}
@@ -315,7 +317,7 @@ function PasswordInputs({
       <div className="space-y-2">
         <Label htmlFor="cadastro-confirmar-senha">Confirmar senha</Label>
         <div className="relative">
-          <Input
+          <StitchedInput
             id="cadastro-confirmar-senha"
             type={show2 ? "text" : "password"}
             value={confirm}
@@ -390,9 +392,9 @@ function Stepper({
       <Button type="button" variant="ghost" onClick={onBack} disabled={!canBack || submitting}>
         Voltar
       </Button>
-      <Button type={isLastStep ? "submit" : "button"} onClick={isLastStep ? undefined : onNext} disabled={!canNext || submitting}>
+      <StickerButton tone="pink" type={isLastStep ? "submit" : "button"} onClick={isLastStep ? undefined : onNext} disabled={!canNext || submitting}>
         {isLastStep ? (submitting ? "Criando…" : "Criar conta") : "Continuar"}
-      </Button>
+      </StickerButton>
     </div>
   );
 }
@@ -525,7 +527,7 @@ export default function CadastroPage() {
   return (
     <div className="w-full max-w-xl">
       <form onSubmit={handleSubmit} className="w-full">
-        <Card className="rounded-xl border bg-card">
+        <StitchedCard washi>
           <CardHeader className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -650,7 +652,7 @@ export default function CadastroPage() {
               </Link>
             </p>
           </CardFooter>
-        </Card>
+        </StitchedCard>
       </form>
     </div>
   );

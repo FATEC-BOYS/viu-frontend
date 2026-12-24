@@ -20,22 +20,23 @@ function renderSemana(aprovacoes: number, historico: number[]) {
 describe('EstaSemana', () => {
   it('não pinta de menta uma semana de zero aprovações', () => {
     const container = renderSemana(0, [0, 0, 0, 0])
-    expect(container.querySelector('[class*="bg-pastel-menta"]')).toBeNull()
+    expect(container.querySelector('[class*="bg-mint-soft"]')).toBeNull()
   })
 
   it('pinta quando há o que comemorar', () => {
     const container = renderSemana(3, [0, 1, 2, 3])
-    expect(container.querySelector('[class*="bg-pastel-menta"]')).not.toBeNull()
+    expect(container.querySelector('[class*="bg-mint-soft"]')).not.toBeNull()
   })
 
   it('esconde a linha do tempo quando ela seria uma reta de zeros', () => {
-    const container = renderSemana(0, [0, 0, 0, 0])
-    expect(container.querySelector('svg')).toBeNull()
+    renderSemana(0, [0, 0, 0, 0])
+    // A faísca do título é svg decorativo; a linha do tempo é a imagem com nome.
+    expect(screen.queryByRole('img', { name: /Aprovações por semana/ })).toBeNull()
   })
 
   it('mas mostra a linha quando o zero tem com o que se comparar', () => {
-    const container = renderSemana(0, [3, 2, 1, 0])
-    expect(container.querySelector('svg')).not.toBeNull()
+    renderSemana(0, [3, 2, 1, 0])
+    expect(screen.getByRole('img', { name: /Aprovações por semana/ })).toBeInTheDocument()
     // E o recado nomeia a queda, em vez de só marcar zero.
     expect(screen.getByText(/semana passada teve/i)).toBeInTheDocument()
   })

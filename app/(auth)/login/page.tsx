@@ -3,14 +3,17 @@
 import { useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui/button';
+import Mascot from '@/components/atoms/Mascot';
+import Sparkle from '@/components/atoms/Sparkle';
+import StickerButton from '@/components/atoms/StickerButton';
+import StitchedCard from '@/components/atoms/StitchedCard';
+import StitchedInput from '@/components/atoms/StitchedInput';
 import {
-  Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
+  CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
-import { ArrowRight, Check, Eye, EyeOff, FolderKanban, LockKeyhole, Palette, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { loginSchema, validarCampos } from '@/lib/schemas';
 import { destinoInternoSeguro, proximoSeguro } from '@/lib/redirectSeguro';
 
@@ -133,12 +136,10 @@ function LoginContent() {
   if (step === '2fa') {
     return (
       <div className="w-full max-w-md">
-        <Card className="w-full max-w-md">
+        <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="space-y-2 text-center">
-            <div className="flex justify-center mb-2">
-              <ShieldCheck className="h-10 w-10 text-primary" />
-            </div>
-            <CardTitle className="text-2xl">Verificação em dois fatores</CardTitle>
+            <Mascot pose="coracao" size={110} decorative className="mx-auto" />
+            <CardTitle className="font-display text-2xl font-semibold">Verificação em dois fatores</CardTitle>
             <CardDescription>
               Digite o código de 6 dígitos do seu aplicativo autenticador (ou um código de backup).
             </CardDescription>
@@ -147,7 +148,7 @@ function LoginContent() {
             <form onSubmit={handle2FA} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="code">Código</Label>
-                <Input
+                <StitchedInput
                   id="code"
                   type="text"
                   inputMode="numeric"
@@ -165,9 +166,9 @@ function LoginContent() {
               {msg && (
                 <p className="text-sm text-center text-destructive" aria-live="polite">{msg}</p>
               )}
-              <Button type="submit" className="w-full" disabled={sending || code.length < 6}>
+              <StickerButton tone="mint" type="submit" className="w-full" disabled={sending || code.length < 6}>
                 {sending ? 'Verificando...' : 'Verificar'}
-              </Button>
+              </StickerButton>
             </form>
           </CardContent>
           <CardFooter className="justify-center">
@@ -179,88 +180,36 @@ function LoginContent() {
               Voltar para o login
             </button>
           </CardFooter>
-        </Card>
+        </StitchedCard>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl items-center gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
-      <section className="relative hidden min-h-[470px] overflow-hidden rounded-[2rem] border border-white/70 bg-white/35 p-9 shadow-2xl shadow-primary/10 backdrop-blur-2xl lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="absolute -right-20 -top-20 size-64 rounded-full bg-pastel-lavanda/60 blur-2xl" />
-        <div aria-hidden className="absolute -bottom-24 -left-16 size-72 rounded-full bg-pastel-pessego/70 blur-2xl" />
-        <div className="relative">
-          <div className="mb-10 flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-foreground text-background shadow-lg">
-              <Sparkles data-icon="inline-start" />
-            </div>
-            <span className="font-display text-xl font-semibold tracking-tight">Seu estúdio, mais leve.</span>
-          </div>
-          <p className="max-w-md text-sm font-semibold uppercase tracking-[0.18em] text-primary">Bem-vindo ao VIU</p>
-          <h2 className="mt-4 max-w-lg font-display text-5xl font-semibold leading-[1.02] tracking-[-0.05em] text-foreground">
-            Ideias bonitas também merecem organização.
-          </h2>
-          <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
-            Centralize projetos, clientes e entregas em um espaço feito para o seu ritmo criativo.
-          </p>
-        </div>
-        <div className="relative grid grid-cols-3 gap-3">
-          {[
-            { icon: FolderKanban, value: 'Projetos', label: 'em um só lugar' },
-            { icon: UsersRound, value: 'Clientes', label: 'mais próximos' },
-            { icon: Palette, value: 'Criação', label: 'sem ruído' },
-          ].map(({ icon: Icon, value, label }) => (
-            <div key={value} className="rounded-2xl border border-white/80 bg-white/55 p-4 shadow-sm backdrop-blur-xl">
-              <Icon className="mb-7 text-primary" aria-hidden />
-              <p className="text-sm font-semibold text-foreground">{value}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{label}</p>
-            </div>
-          ))}
-        </div>
+    <div className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-[2rem] shadow-card lg:grid-cols-2">
+      <section className="relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-lilac-soft to-pink-soft px-8 py-10 text-center lg:py-14">
+        <Sparkle className="absolute left-8 top-8 size-5 rotate-12 opacity-70" />
+        <Sparkle className="absolute bottom-10 right-10 size-4 -rotate-12 opacity-60" />
+        <Mascot pose="oi" size={190} decorative />
+        <h2 className="mt-4 font-display text-3xl font-semibold text-ink">Oi de novo! ♡</h2>
+        <p className="mt-2 max-w-xs font-semibold text-muted-foreground">
+          Suas artes tavam com saudade.
+        </p>
+        <p className="mt-6 max-w-xs text-sm leading-relaxed text-muted-foreground">
+          Projetos, clientes e entregas em um só lugar — do primeiro rascunho ao aceite com data e hora.
+        </p>
       </section>
 
-      <div className="w-full max-w-md lg:justify-self-end">
-      <div className="mb-6 flex items-center gap-3 text-sm text-muted-foreground">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-pastel-pessego text-primary">
-          <Sparkles data-icon="inline-start" />
-        </div>
-        <div>
-          <p className="font-medium text-foreground">Seu espaço criativo</p>
-          <p>Projetos, clientes e ideias em um só lugar.</p>
-        </div>
-      </div>
-      <Card className="w-full max-w-md overflow-hidden border-white/75 bg-white/70 shadow-2xl shadow-primary/10 backdrop-blur-2xl">
-        <div className="flex items-center justify-between border-b border-white/70 bg-white/45 px-6 py-3 backdrop-blur-xl">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Acesso seguro</span>
-          <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-            <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" />
-            VIU protegido
-          </span>
-        </div>
-        {/*
-          Aqui havia um "← Voltar" com `router.back()`, e um `<div>` invisível
-          ao lado só para equilibrar o flex.
-
-          Numa aba nova — link de e-mail, favorito, endereço digitado — não há
-          histórico para voltar: o botão levava a `about:blank`. Uma tela em
-          branco como saída de emergência é pior que saída nenhuma, porque
-          parece que funciona.
-
-          O caminho de volta agora é a marca no topo, no layout: existe sempre,
-          não depende de histórico, e diz de que site é esta página.
-        */}
+      <StitchedCard className="w-full rounded-none shadow-none">
         <CardHeader className="space-y-2">
-          <div className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <LockKeyhole data-icon="inline-start" />
-          </div>
-          <CardTitle className="font-display text-3xl tracking-tight">Bem-vindo de volta</CardTitle>
+          <CardTitle className="font-display text-3xl font-semibold">Bem-vindo de volta</CardTitle>
           <CardDescription className="text-[15px]">Entre para continuar de onde parou.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
-              <Input
+              <StitchedInput
                 id="email"
                 type="email"
                 autoComplete="email"
@@ -280,7 +229,7 @@ function LoginContent() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Senha</Label>
-              <Input
+              <StitchedInput
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
@@ -317,9 +266,9 @@ function LoginContent() {
                 </Link>
               </p>
             )}
-            <Button type="submit" className="group w-full" disabled={sending}>
+            <StickerButton tone="mint" type="submit" className="group w-full" disabled={sending}>
               {sending ? 'Entrando...' : <>Entrar <ArrowRight data-icon="inline-end" className="transition-transform group-hover:translate-x-0.5" /></>}
-            </Button>
+            </StickerButton>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -335,8 +284,7 @@ function LoginContent() {
             Criar conta
           </Link>
         </CardFooter>
-      </Card>
-      </div>
+      </StitchedCard>
     </div>
   );
 }

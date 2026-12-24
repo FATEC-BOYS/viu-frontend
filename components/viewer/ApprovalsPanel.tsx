@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Check, X, Clock } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import Mascot from '@/components/atoms/Mascot'
+import StickerButton from '@/components/atoms/StickerButton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Textarea } from '@/components/ui/textarea'
@@ -45,9 +46,9 @@ const ROTULO: Record<Aprovacao['status'], string> = {
 const ICONE = { PENDENTE: Clock, APROVADO: Check, REJEITADO: X }
 
 const TOM: Record<Aprovacao['status'], string> = {
-  PENDENTE: 'border-border bg-muted text-muted-foreground',
-  APROVADO: 'border-emerald-600/25 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
-  REJEITADO: 'border-destructive/25 bg-destructive/10 text-destructive',
+  PENDENTE: 'border-stitch bg-butter-soft text-ink',
+  APROVADO: 'border-stitch bg-mint-soft text-ink',
+  REJEITADO: 'border-stitch bg-pink-soft text-ink',
 }
 
 function iniciais(nome?: string | null) {
@@ -115,7 +116,7 @@ export default function ApprovalsPanel({ arteId, versaoAtual, somenteConsulta = 
        * arte, o modo de falhar era registrar a decisão na versão errada.
        */
       await decidirAprovacao(ap.id, decisao, comentario ?? null)
-      toast.success(decisao === 'APROVADO' ? 'Arte aprovada' : 'Pedido de ajuste enviado')
+      toast.success(decisao === 'APROVADO' ? '♡ Aprovado! Registramos aqui com data e hora.' : 'Pedido de ajuste enviado ♡')
       setPedindoAjuste(null)
       setMotivo('')
       await carregar()
@@ -132,8 +133,10 @@ export default function ApprovalsPanel({ arteId, versaoAtual, somenteConsulta = 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b px-4 py-3">
-        <h2 className="text-base font-semibold tracking-[-0.01em]">Aprovações</h2>
+      <div className="flex items-center gap-3 border-b-2 border-dashed border-stitch px-4 py-3">
+        <Mascot pose={pendentes === 0 && aprovacoes.length > 0 && !carregando ? 'festa' : 'coracao'} size={46} decorative />
+        <div className="min-w-0">
+        <h2 className="font-display text-lg font-semibold leading-tight">Aprovações ♡</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {erro ? 'Não foi possível consultar as decisões.' : carregando
             ? 'Carregando…'
@@ -143,15 +146,19 @@ export default function ApprovalsPanel({ arteId, versaoAtual, somenteConsulta = 
                 ? `${pendentes} aguardando decisão`
                 : 'Tudo decidido'}
         </p>
+        </div>
       </div>
 
       {erro && <ErroDeConsulta mensagem="Não foi possível carregar as aprovações." tentar={carregar} />}
       <ScrollArea className="flex-1">
         <div className="space-y-2 p-4">
           {!erro && !carregando && aprovacoes.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Quando o designer solicitar a aprovação desta arte, ela aparece aqui.
-            </p>
+            <div className="flex flex-col items-center gap-2 py-6 text-center">
+              <Mascot pose="dormindo" size={110} decorative />
+              <p className="text-sm text-muted-foreground">
+                Quando o designer solicitar a aprovação desta arte, ela aparece aqui.
+              </p>
+            </div>
           )}
 
           {(somenteConsulta ? atuais : aprovacoes).map((ap) => {
@@ -161,7 +168,7 @@ export default function ApprovalsPanel({ arteId, versaoAtual, somenteConsulta = 
             const minhaVez = !somenteConsulta && !erro && (versaoAtual === undefined || (ap.versaoNumero ?? 1) === versaoAtual) && ap.status === 'PENDENTE' && !!usuarioId && ap.aprovador?.id === usuarioId
 
             return (
-              <div key={ap.id} className="rounded-lg border p-3">
+              <div key={ap.id} className="rounded-[1.25rem] border-2 border-dashed border-stitch bg-card p-4 shadow-card">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <Avatar className="h-7 w-7">
@@ -208,20 +215,21 @@ export default function ApprovalsPanel({ arteId, versaoAtual, somenteConsulta = 
                       autoFocus
                       value={motivo}
                       onChange={(e) => setMotivo(e.target.value)}
-                      placeholder="O que precisa mudar?"
-                      className="min-h-20 text-sm"
+                      placeholder="O que precisa mudar? Conta pra gente ♡"
+                      className="min-h-20 rounded-[1.25rem] border-2 border-dashed border-stitch bg-background text-sm"
                     />
                     <div className="flex gap-2">
-                      <Button
-                        size="sm"
+                      <StickerButton
+                        tone="lilac"
+                        className="h-11 flex-1"
                         disabled={decidindo === ap.id || motivo.trim().length === 0}
                         onClick={() => decidir(ap, 'REJEITADO', motivo.trim())}
                       >
                         {decidindo === ap.id ? 'Enviando…' : 'Enviar pedido'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                      </StickerButton>
+                      <StickerButton
+                        tone="ghost"
+                        className="h-11"
                         disabled={decidindo === ap.id}
                         onClick={() => {
                           setPedindoAjuste(null)
@@ -229,31 +237,32 @@ export default function ApprovalsPanel({ arteId, versaoAtual, somenteConsulta = 
                         }}
                       >
                         Cancelar
-                      </Button>
+                      </StickerButton>
                     </div>
                   </div>
                 )}
 
                 {minhaVez && pedindoAjuste !== ap.id && (
                   <div className="mt-3 flex gap-2">
-                    <Button
-                      size="sm"
+                    <StickerButton
+                      tone="mint"
+                      className="h-11 flex-[1.25]"
                       disabled={decidindo === ap.id}
                       onClick={() => decidir(ap, 'APROVADO')}
                     >
-                      {decidindo === ap.id ? 'Enviando…' : 'Aprovar'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                      {decidindo === ap.id ? 'Enviando…' : '✓ Amei, aprovado!'}
+                    </StickerButton>
+                    <StickerButton
+                      tone="ghost"
+                      className="h-11 flex-1"
                       disabled={decidindo === ap.id}
                       onClick={() => {
                         setPedindoAjuste(ap.id)
                         setMotivo('')
                       }}
                     >
-                      Pedir ajustes
-                    </Button>
+                      Pedir um ajuste
+                    </StickerButton>
                   </div>
                 )}
               </div>

@@ -46,6 +46,9 @@ import { paraFeedbackItem, ehAudio, type FeedbackItem } from "./types";
 // em runtime, então não arrasta nada do módulo cliente junto.
 export type { FeedbackItem };
 import AudioCommentComposer, { useAudioCommentDraft } from "./AudioCommentComposer";
+import Mascot from "@/components/atoms/Mascot";
+import Sparkle from "@/components/atoms/Sparkle";
+import StickerButton from "@/components/atoms/StickerButton";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -739,7 +742,7 @@ export default function FeedbackViewer({
      mesa de trabalho o controle atrapalha o menos possível o que se olha. */
   const barra = (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
-      <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border bg-background/90 p-1 shadow-lg backdrop-blur">
+      <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border-2 border-dashed border-stitch bg-card/95 p-1 shadow-sticker-sm backdrop-blur">
         {/* Sem sessão o botão não fica cinza: ele sai. Marcar ponto na arte só
             serve para escrever, e escrever exige conta. */}
         {temSessao && (
@@ -813,14 +816,15 @@ export default function FeedbackViewer({
   const compositor = (
             <div className={!canComment ? "opacity-60 pointer-events-none" : ""}>
               {!audioAtivo && <Textarea
-                placeholder={readOnly ? "Comentários desabilitados" : "Escreva um comentário…"}
+                className="rounded-[1.25rem] border-2 border-dashed border-stitch bg-background"
+                placeholder={readOnly ? "Comentários desabilitados" : "Escreva um comentário… ♡"}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
               />}
               {aprovacoes && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   O comentário é enviado ao publicar. Para concluir a revisão,
-                  use a aba Aprovações e escolha Aprovar ou Pedir ajustes.
+                  use a aba Aprovações e escolha “Amei, aprovado!” ou “Pedir um ajuste”.
                 </p>
               )}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -832,31 +836,37 @@ export default function FeedbackViewer({
                       saída era um X no rodapé da trilha — que no celular é
                       gaveta fechada, e aí não havia saída nenhuma. */}
                   {pin && (
-                    <Button
-                      variant="ghost"
+                    <StickerButton
+                      tone="ghost"
                       size="sm"
                       onClick={() => { setPin(null); setComment(""); }}
                       disabled={sending !== "none" || audioAtivo}
                     >
                       Cancelar
-                    </Button>
+                    </StickerButton>
                   )}
-                  <Button
+                  <StickerButton
+                    tone="mint"
                     size={pin ? "sm" : "default"}
                     onClick={handleAddComment}
                     disabled={!canComment || !comment.trim() || sending !== "none" || audioAtivo}
                   >
                     {sending === "text" ? "Enviando..." : pin ? "Enviar" : "Enviar comentário"}
-                  </Button>
+                  </StickerButton>
                 </div>}
               </div>
             </div>
   );
 
   const porta = (
-              <div className="rounded-lg border border-dashed p-3 text-center">
-                <p className="text-sm text-muted-foreground">
-                  Comentar nesta arte precisa de conta.
+              <div className="rounded-[1.5rem] border-2 border-dashed border-stitch bg-lilac-soft/50 p-4 text-center">
+                <Mascot pose="oi" size={72} decorative className="mx-auto" />
+                <p className="mt-1 font-display text-base font-semibold">
+                  Você pode olhar a arte sem conta ♡
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Pra comentar e registrar sua decisão, precisa entrar — é rapidinho
+                  e você volta pra esta mesma arte.
                 </p>
                 {/*
                   Duas portas, não uma.
@@ -869,12 +879,12 @@ export default function FeedbackViewer({
                   funcionou; faltava oferecer.
                 */}
                 <div className="mt-2 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
-                  <Button asChild size="sm">
+                  <StickerButton asChild tone="lilac" className="h-11 flex-1">
                     <Link href={urlDeCadastro ?? "/cadastro"}>Criar conta</Link>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
+                  </StickerButton>
+                  <StickerButton asChild tone="ghost" className="h-11 flex-1">
                     <Link href={urlDeLogin ?? "/login"}>Já tenho conta</Link>
-                  </Button>
+                  </StickerButton>
                 </div>
               </div>
   );
@@ -1074,13 +1084,13 @@ export default function FeedbackViewer({
   const trilha = (
     <div className="flex h-full min-h-0 flex-col bg-card">
       {aprovacoes && (
-        <div className="flex shrink-0 gap-1 border-b p-2">
+        <div className="flex shrink-0 gap-1 border-b-2 border-dashed border-stitch bg-lilac-soft/50 p-2">
           {(["comentarios", "aprovacoes"] as const).map((aba) => (
             <button
               key={aba}
               onClick={() => setAbaTrilha(aba)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                abaTrilha === aba ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+              className={`rounded-full px-3.5 py-1.5 font-display text-sm font-semibold transition-colors ${
+                abaTrilha === aba ? "bg-card text-ink shadow-sticker-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {aba === "comentarios" ? "Comentários" : "Aprovações"}
@@ -1093,9 +1103,10 @@ export default function FeedbackViewer({
         <div className="min-h-0 flex-1 overflow-y-auto">{aprovacoes}</div>
       ) : (
         <>
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-              Comentários <span className="tabular-nums">({abertos})</span>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-dashed border-stitch px-3 py-2">
+            <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+              <Sparkle className="size-3.5" /> Comentários
+              <span className="rounded-full bg-pink-soft px-2 py-0.5 text-xs font-bold tabular-nums text-ink">{abertos}</span>
             </h2>
             <button
               onClick={() => setShowResolved(!showResolved)}
@@ -1125,9 +1136,9 @@ export default function FeedbackViewer({
                   <li
                     key={fb.id}
                     data-feedback-id={fb.id}
-                    className={`rounded-lg border p-3 transition-all duration-200 ${
-                      isActive ? "ring-2 ring-blue-400 shadow-md" : ""
-                    } ${isResolved ? "opacity-60 bg-muted/30" : ""}`}
+                    className={`rounded-[1.25rem] border-2 border-dashed border-stitch bg-card p-3.5 shadow-card transition-all duration-200 ${
+                      isActive ? "ring-2 ring-lilac-deep" : ""
+                    } ${isResolved ? "opacity-60" : ""}`}
                     onMouseEnter={() => fb.posicao_x != null ? setActiveFeedback(fb.id) : undefined}
                     onMouseLeave={() => setActiveFeedback(null)}
                     onClick={() => {
@@ -1144,7 +1155,7 @@ export default function FeedbackViewer({
                           {fb.autor_nome || fb.autor_email || "Anônimo"}
                         </span>
                         {fb.posicao_x != null && (
-                          <MessageCircle className="h-3 w-3 text-blue-500 shrink-0" />
+                          <MessageCircle className="h-3 w-3 text-lilac-deep shrink-0" />
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -1241,7 +1252,7 @@ export default function FeedbackViewer({
                     <div className="mt-2 flex items-center justify-between">
                       <Badge
                         variant={fb.status === "RESOLVIDO" ? "default" : "secondary"}
-                        className="text-[10px] uppercase"
+                        className="text-[10px] font-bold uppercase"
                       >
                         {rotuloFeedback(fb.status)}
                       </Badge>
@@ -1299,14 +1310,15 @@ export default function FeedbackViewer({
                 );
               })}
               {visibleFeedbacks.length === 0 && (
-                <li className="text-sm text-muted-foreground">
+                <li className="flex flex-col items-center gap-2 py-4 text-center text-sm text-muted-foreground">
+                  <Mascot pose="dormindo" size={88} decorative />
                   {showResolved ? "Nenhum comentário ainda." : "Nenhum comentário em aberto."}
                 </li>
               )}
             </ul>
           </div>
 
-          <div className="shrink-0 space-y-2 border-t p-3">
+          <div className="shrink-0 space-y-2 border-t-2 border-dashed border-stitch bg-card p-3">
             {!temSessao ? (
               porta
             ) : pin ? (
@@ -1331,19 +1343,19 @@ export default function FeedbackViewer({
       <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px]">
         {canvas}
 
-        <aside className="hidden min-h-0 border-l lg:flex lg:h-full lg:flex-col">{trilha}</aside>
+        <aside className="hidden min-h-0 border-l-2 border-dashed border-stitch lg:flex lg:h-full lg:flex-col">{trilha}</aside>
 
         {decisao}
 
         {/* A alça da gaveta, só no celular. */}
         <button
           onClick={() => setTrilhaAberta(true)}
-          className="flex shrink-0 items-center justify-between gap-2 border-t bg-card px-4 py-3 text-sm lg:hidden"
+          className="flex shrink-0 items-center justify-between gap-2 border-t-2 border-dashed border-stitch bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm lg:hidden"
         >
-          <span className="flex items-center gap-2 font-medium">
+          <span className="flex items-center gap-2 font-display text-base font-semibold">
             <MessageCircle className="h-4 w-4" />
             Comentários
-            <span className="tabular-nums text-muted-foreground">({abertos})</span>
+            <span className="rounded-full bg-pink-soft px-2 py-0.5 text-xs font-bold tabular-nums text-ink">{abertos}</span>
           </span>
           <span className="text-xs text-muted-foreground">
             {canComment ? "toque para escrever" : "toque para ler"}
@@ -1354,7 +1366,7 @@ export default function FeedbackViewer({
           {/* `DrawerContent` vem como `grid gap-4 p-6`: a grade dava uma faixa
               vazia acima do conteúdo e o respiro interno brigava com a trilha,
               que já tem o próprio espaçamento. Coluna flex e sem padding. */}
-          <DrawerContent className="flex h-[80dvh] flex-col gap-0 p-0 lg:hidden">
+          <DrawerContent className="flex h-[80dvh] flex-col gap-0 rounded-t-[2rem] border-t-2 border-dashed border-stitch p-0 lg:hidden">
             <DrawerTitle className="sr-only">Comentários da arte</DrawerTitle>
             <div className="min-h-0 flex-1 overflow-hidden">{trilha}</div>
           </DrawerContent>

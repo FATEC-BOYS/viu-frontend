@@ -1,7 +1,11 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
+import Mascot from '@/components/atoms/Mascot'
+import Sparkle from '@/components/atoms/Sparkle'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
 
 /**
  * A primeira pergunta de quem abre o VIU é "o que precisa de mim agora?".
@@ -102,16 +106,32 @@ export default function PainelDoDia({
   comTrilha?: boolean
 }) {
   const { titulo, detalhe, acao } = recadoDoDia(pendencia, nome)
+  const primeiroNome = nome.trim().split(/\s+/)[0] || nome
+  /* Saudação pela hora local, só depois de montar: no servidor não se sabe
+     o fuso de quem lê, e chutar faria a tela piscar "boa noite" de manhã. */
+  const [saudacao, setSaudacao] = useState('Oi')
+  useEffect(() => {
+    const h = new Date().getHours()
+    setSaudacao(h < 6 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite')
+  }, [])
+  const tudoEmDia = !pendencia.ajustes?.total && pendencia.feedbacks === 0 && pendencia.tarefas === 0
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{titulo}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{detalhe}</p>
+    <StitchedCard washi className="gap-0 px-5 py-5 sm:px-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Mascot pose={tudoEmDia ? 'festa' : 'oi'} size={104} decorative className="hidden shrink-0 sm:block" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-display text-sm font-semibold text-primary">
+            <Sparkle className="size-3.5" />
+            {saudacao}, {primeiroNome} ♡
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-3xl">{titulo}</h1>
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">{detalhe}</p>
+        </div>
+        <StickerButton asChild tone={comTrilha ? 'ghost' : 'mint'} size="lg" className="shrink-0">
+          <Link href={acao.href}>{acao.label}</Link>
+        </StickerButton>
       </div>
-      <Button asChild variant={comTrilha ? 'outline' : 'default'} className="shrink-0">
-        <Link href={acao.href}>{acao.label}</Link>
-      </Button>
-    </section>
+    </StitchedCard>
   )
 }

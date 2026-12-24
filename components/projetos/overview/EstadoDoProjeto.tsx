@@ -1,6 +1,8 @@
 "use client";
 
 import CTAContextual, { type EstadoCTA } from "./CTAContextual";
+import Mascot, { type MascotPose } from "@/components/atoms/Mascot";
+import StitchedCard from "@/components/atoms/StitchedCard";
 
 /**
  * A primeira coisa que a Visão Geral precisa responder é "em que pé está
@@ -76,16 +78,24 @@ export default function EstadoDoProjeto({
   onAction?: () => void;
 }) {
   const { titulo, detalhe } = frasePara(resumo);
+  const pose: MascotPose =
+    resumo.artesTotal === 0 ? "dormindo"
+    : resumo.artesRejeitadas > 0 ? "arte"
+    : resumo.artesPendentes > 0 ? "coracao"
+    : "festa";
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <p className="text-lg font-semibold leading-tight">{titulo}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{detalhe}</p>
+    <StitchedCard washi className="flex flex-col gap-4 p-5 pt-7 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-4">
+        <Mascot pose={pose} size={88} decorative className="hidden shrink-0 sm:block" />
+        <div className="min-w-0">
+          <p className="font-display text-xl font-semibold leading-tight">{titulo}</p>
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">{detalhe}</p>
+        </div>
       </div>
       {/* A ação sobe para o topo: é o que a pessoa veio fazer — quando é ela
           quem faz. Sem `onAction`, fica só a informação. */}
       {onAction && <CTAContextual estado={estado} onClick={onAction} className="shrink-0" />}
-    </div>
+    </StitchedCard>
   );
 }

@@ -17,11 +17,11 @@ export default function DashboardLayout({
       <div className="hidden shrink-0 md:flex">
         <Sidebar />
       </div>
-      <main className="relative flex min-w-0 flex-1 flex-col overflow-auto bg-[radial-gradient(circle_at_top_right,color-mix(in_oklch,var(--primary)_5%,transparent),transparent_34rem)]">
+      <main className="relative flex min-w-0 flex-1 flex-col overflow-auto">
         {/* Acima de tudo, inclusive da barra superior: é o primeiro fato que a
             pessoa precisa saber ao olhar a tela. */}
         <FaixaImpersonacao />
-        <header className="sticky top-0 z-20 flex min-h-16 items-center gap-3 border-b border-border/70 bg-background/85 px-4 py-3 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center gap-3 border-b-2 border-dashed border-stitch bg-background/85 px-4 py-3 backdrop-blur-xl sm:px-6">
           <MobileNav />
           <div className="ml-auto flex items-center gap-2">
             <BuscaGlobal />

@@ -74,7 +74,7 @@ export default function ArtesToolbar({
           placeholder="Buscar por nome, autor ou vibe…"
           value={filters.search ?? ""}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
-          className="pl-9"
+          className="rounded-full border-dashed pl-9 font-semibold shadow-sticker-sm"
         />
         {activeCount > 0 && (
           <button
@@ -94,15 +94,15 @@ export default function ArtesToolbar({
           */}
         {(tiposDisponiveis?.length ?? 0) > 0 && (
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Tipo:</span>
+          <span className="text-xs font-bold text-muted-foreground">Tipo:</span>
           <div className="flex flex-wrap gap-1">
             {(tiposDisponiveis ?? []).map((t) => {
               const active = filters.tipo?.includes(t);
               return (
                 <Badge
                   key={t}
-                  variant={active ? "default" : "outline"}
-                  className={cn("cursor-pointer rounded-full", active && "bg-primary text-primary-foreground")}
+                  variant={active ? "pink" : "lilac"}
+                  className={cn("cursor-pointer", !active && "opacity-60 hover:opacity-100")}
                   onClick={() => toggleArray("tipo", t)}
                 >
                   {t}
@@ -115,7 +115,7 @@ export default function ArtesToolbar({
 
         {/* Status */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Status:</span>
+          <span className="text-xs font-bold text-muted-foreground">Status:</span>
           <div className="flex flex-wrap gap-1">
             {statusOptions.map((s) => {
               const active = filters.status?.includes(s);
@@ -127,8 +127,8 @@ export default function ArtesToolbar({
               return (
                 <Badge
                   key={s}
-                  variant={active ? "default" : "outline"}
-                  className={cn("cursor-pointer rounded-full")}
+                  variant={active ? "pink" : "lilac"}
+                  className={cn("cursor-pointer", !active && "opacity-60 hover:opacity-100")}
                   onClick={() => toggleArray("status", s)}
                 >
                   {label}
@@ -146,7 +146,7 @@ export default function ArtesToolbar({
                 Autor
                 <ChevronsUpDown className="h-4 w-4" />
                 {filters.autorIds?.length ? (
-                  <span className="text-xs text-muted-foreground">({filters.autorIds.length})</span>
+                  <span className="text-xs font-bold text-muted-foreground">({filters.autorIds.length})</span>
                 ) : null}
               </Button>
             </PopoverTrigger>
@@ -157,8 +157,8 @@ export default function ArtesToolbar({
                   return (
                     <Badge
                       key={a.id}
-                      variant={active ? "default" : "outline"}
-                      className="cursor-pointer rounded-full"
+                      variant={active ? "pink" : "lilac"}
+                      className={cn("cursor-pointer", !active && "opacity-60 hover:opacity-100")}
                       onClick={() => toggleArray("autorIds", a.id)}
                       title={a.nome}
                     >
@@ -184,15 +184,15 @@ export default function ArtesToolbar({
         {/* Tags (opcional) */}
         {tagsDisponiveis && tagsDisponiveis.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Tags:</span>
+            <span className="text-xs font-bold text-muted-foreground">Tags:</span>
             <div className="flex flex-wrap gap-1">
               {tagsDisponiveis.map((t) => {
                 const active = filters.tags?.includes(t);
                 return (
                   <Badge
                     key={t}
-                    variant={active ? "default" : "outline"}
-                    className="cursor-pointer rounded-full"
+                    variant={active ? "pink" : "lilac"}
+                    className={cn("cursor-pointer", !active && "opacity-60 hover:opacity-100")}
                     onClick={() => toggleArray("tags", t)}
                   >
                     #{t}

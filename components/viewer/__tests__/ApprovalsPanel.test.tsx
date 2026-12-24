@@ -87,8 +87,8 @@ describe('quem pode decidir', () => {
 
     render(<ApprovalsPanel {...props} />)
 
-    expect(await screen.findByRole('button', { name: 'Aprovar' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Pedir ajustes' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Amei, aprovado/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pedir um ajuste' })).toBeInTheDocument()
   })
 
   /**
@@ -103,10 +103,10 @@ describe('quem pode decidir', () => {
 
     render(<ApprovalsPanel {...props} />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Pedir ajustes' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pedir um ajuste' }))
     expect(screen.getByRole('button', { name: 'Enviar pedido' })).toBeDisabled()
 
-    await userEvent.type(screen.getByPlaceholderText('O que precisa mudar?'), 'o azul saiu errado')
+    await userEvent.type(screen.getByPlaceholderText(/O que precisa mudar/), 'o azul saiu errado')
     expect(screen.getByRole('button', { name: 'Enviar pedido' })).toBeEnabled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))

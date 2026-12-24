@@ -47,7 +47,7 @@ export default function ProjetoTabs({
 
   return (
     <div
-      className={cn("sticky z-40 border-b bg-background/80 backdrop-blur", className)}
+      className={cn("sticky z-40 rounded-full border bg-card/90 shadow-sticker-sm backdrop-blur", className)}
       style={{ top }}
     >
       {/*
@@ -57,7 +57,7 @@ export default function ProjetoTabs({
         própria trilha rolar; `whitespace-nowrap` + `shrink-0` impedem que os
         rótulos se espremam em três linhas antes disso.
       */}
-      <nav ref={trilhaRef} className="flex items-center gap-1 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav ref={trilhaRef} className="flex items-center gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.filter(t => t.key !== "billing" || podeVerFinanceiro(user?.tipo)).map((t) => (
           <button
             key={t.key}
@@ -65,10 +65,10 @@ export default function ProjetoTabs({
             aria-current={current === t.key ? "page" : undefined}
             onClick={() => onChange(t.key)}
             className={cn(
-              "shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm transition-colors",
+              "shrink-0 whitespace-nowrap rounded-full px-4 py-2 font-display text-sm font-semibold transition-all",
               current === t.key
-                ? "bg-primary text-primary-foreground"
-                : "hover:bg-muted text-muted-foreground"
+                ? "bg-pink text-[#7a2d52] shadow-sticker-sm dark:text-[#5c1f3d]"
+                : "text-muted-foreground hover:bg-lilac-soft hover:text-ink"
             )}
           >
             {t.label}

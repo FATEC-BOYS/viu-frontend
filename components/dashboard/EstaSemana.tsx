@@ -2,6 +2,8 @@
 import AdminOnly from '@/components/layout/AdminOnly';
 
 import Link from 'next/link'
+import Sparkle from '@/components/atoms/Sparkle'
+import StitchedCard from '@/components/atoms/StitchedCard'
 
 /**
  * O que você já entregou, e o que vem.
@@ -90,9 +92,9 @@ export default function EstaSemana({ resumo }: { resumo: SemanaResumo }) {
   const { aprovacoes, historico, aReceberCentavos, proximaFatura } = resumo
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-      <h2 className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-        Esta semana
+    <StitchedCard className="gap-3 px-5 py-4">
+      <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+        <Sparkle className="size-4" /> Esta semana
       </h2>
 
       {/*
@@ -104,8 +106,8 @@ export default function EstaSemana({ resumo }: { resumo: SemanaResumo }) {
         a única faixa da tela que devolve alguma coisa; celebrar o zero gasta
         justamente a cor que faz a semana boa valer.
       */}
-      <div className={aprovacoes > 0 ? 'rounded-lg bg-pastel-menta/40 p-3.5' : ''}>
-        <p className="font-display text-3xl font-extrabold leading-none tracking-[-0.035em] tabular-nums">
+      <div className={aprovacoes > 0 ? 'rounded-[var(--radius)] border-2 border-dashed border-stitch bg-mint-soft p-4' : ''}>
+        <p className="font-display text-4xl font-semibold leading-none tabular-nums">
           {aprovacoes}
         </p>
         <p className="mt-1 text-pretty text-xs text-muted-foreground">
@@ -136,6 +138,6 @@ export default function EstaSemana({ resumo }: { resumo: SemanaResumo }) {
           'Nenhuma fatura em aberto.'
         )}
       </p></AdminOnly>
-    </section>
+    </StitchedCard>
   )
 }

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
+import Sparkle from '@/components/atoms/Sparkle'
+import StitchedCard from '@/components/atoms/StitchedCard'
 
 /**
  * Onde a volta trava.
@@ -50,9 +52,9 @@ function Etapa({
         <span className="text-sm">{rotulo}</span>
         <span className="font-mono text-sm tabular-nums">{valor}</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-3 w-full overflow-hidden rounded-full bg-lilac-soft shadow-[inset_0_1px_3px_rgb(91_67_112/18%)]">
         <div
-          className={destaque ? 'h-full rounded-full bg-amber-500' : 'h-full rounded-full bg-primary/60'}
+          className={destaque ? 'progress-stripe h-full rounded-full bg-butter-deep' : 'progress-stripe h-full rounded-full bg-pink-deep'}
           style={{ width: `${Math.max(0, Math.min(100, largura))}%` }}
         />
       </div>
@@ -104,9 +106,9 @@ export default function FunilDoLink() {
   const indiceDaMaiorQueda = maiorQueda > 0 ? quedas.indexOf(maiorQueda) : -1
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-      <h2 className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-        O caminho do link
+    <StitchedCard className="gap-3 px-5 py-4">
+      <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+        <Sparkle className="size-4" /> O caminho do link
       </h2>
 
       <ul className="flex flex-col gap-2.5">
@@ -155,6 +157,6 @@ export default function FunilDoLink() {
           Nenhuma decisão fechada ainda — sem isso não dá para dizer quanto tempo leva.
         </p>
       )}
-    </section>
+    </StitchedCard>
   )
 }

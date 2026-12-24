@@ -1,7 +1,9 @@
 "use client";
 
 import type { ProximoPasso } from "@/lib/projects";
-import { Button } from "@/components/ui/button";
+import StickerButton from "@/components/atoms/StickerButton";
+import Mascot from "@/components/atoms/Mascot";
+import Sparkle from "@/components/atoms/Sparkle";
 
 export default function ProximosPassos({
   passos,
@@ -22,19 +24,22 @@ export default function ProximosPassos({
      frase, e ficava do mesmo tamanho do quadro de tarefas ao lado. */
   if (!passos?.length) {
     return (
-      <p className="py-4 text-sm text-muted-foreground">
-        Nada esperando por você neste projeto.
-      </p>
+      <div className="flex items-center gap-3 py-2">
+        <Mascot pose="dormindo" size={56} decorative />
+        <p className="text-sm font-semibold text-muted-foreground">
+          Nada esperando por você neste projeto. ♡
+        </p>
+      </div>
     );
   }
 
   return (
     <div>
-      <h3 className="pb-1 text-sm font-semibold">Próximos passos</h3>
+      <h3 className="flex items-center gap-1.5 pb-1 font-display text-base font-semibold"><Sparkle className="size-4 text-spark" /> Próximos passos</h3>
 
       {/* A borda é de quem agrupa as duas colunas, uma vez só. Aqui havia um
           Card dentro da grade, ao lado de outro Card cheio de Cards. */}
-      <ul className="divide-y">
+      <ul className="divide-y divide-dashed">
         {passos.map((p, i) => (
           <li key={i} className="flex items-center gap-3 py-2.5">
             {/*
@@ -53,9 +58,9 @@ export default function ProximosPassos({
               )}
             </div>
             {onAction && (
-              <Button size="sm" variant="outline" className="shrink-0" onClick={() => onAction(p)}>
+              <StickerButton size="sm" tone="ghost" className="shrink-0" onClick={() => onAction(p)}>
                 Resolver
-              </Button>
+              </StickerButton>
             )}
           </li>
         ))}

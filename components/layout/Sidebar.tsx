@@ -20,6 +20,10 @@ import { consultarSidebar } from '@/lib/sidebarRequestCache';
 import { api } from '@/lib/api';
 import { convitesApi, convitesEquipeApi } from '@/lib/convites';
 import { useAuth } from '@/contexts/AuthContext';
+import Logo from '@/components/atoms/Logo';
+import Mascot from '@/components/atoms/Mascot';
+import Sparkle from '@/components/atoms/Sparkle';
+import TemaMascoteToggle from '@/components/viewer/TemaMascoteToggle';
 
 import {
   Tooltip,
@@ -90,7 +94,7 @@ interface NavSection {
 function renderBadge(value: MaybeNumber) {
   if (typeof value !== 'number' || value <= 0) return null;
   return (
-    <Badge variant="secondary" className="h-5 min-w-[20px] text-xs px-1.5">
+    <Badge variant="pink" className="h-5 min-w-[20px] px-1.5 text-[11px]">
       {value > 99 ? '99+' : value}
     </Badge>
   );
@@ -429,22 +433,23 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
     <TooltipProvider delayDuration={50}>
       <div
         className={cn(
-          "group/sidebar flex h-full flex-col border-r border-border/70 bg-sidebar/80 backdrop-blur-xl transition-[width] duration-300 ease-out shadow-[8px_0_30px_-24px_color-mix(in_oklch,var(--foreground)_28%,transparent)]",
-          semColapso ? "w-full border-r-0" : collapsed ? "w-16" : "w-64"
+          "group/sidebar relative flex h-full flex-col overflow-hidden border-r-2 border-dashed border-stitch bg-sidebar transition-[width] duration-300 ease-out",
+          semColapso ? "w-full border-r-0" : collapsed ? "w-[4.5rem]" : "w-72"
         )}
         aria-label="Barra lateral de navegação"
       >
         {/* Header */}
-        <div className={cn("flex items-center justify-between p-3", collapsed && "justify-center")}>
+        <div className={cn("flex items-center justify-between px-4 pb-1 pt-4", collapsed && "justify-center px-2")}>
           <div className={cn("flex items-center gap-2", collapsed && "hidden")}>
-            <div className="h-8 w-8 rounded-md bg-primary/10 flex items-center justify-center">
-              <User className="h-4 w-4 text-primary" />
-            </div>
             <div>
-              <h2 className="text-sm font-semibold leading-none">VIU</h2>
-              <p className="text-xs text-muted-foreground">{ehAdmin ? 'Administração do VIU' : 'Revisão de design'}</p>
+              <Logo width={76} />
+              <p className="mt-1 flex items-center gap-1 text-xs font-bold text-muted-foreground">
+                <Sparkle className="size-3" />
+                {ehAdmin ? 'Administração do VIU' : 'Revisão de design'}
+              </p>
             </div>
           </div>
+          {collapsed && <Sparkle className="size-5" />}
 
           {!semColapso && (
             <Tooltip>
@@ -467,7 +472,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           )}
         </div>
 
-        <Separator className="my-2" />
+        <Separator className="my-3 bg-stitch/60" />
 
         {/*
           Navegação — `min-h-0` junto do `flex-1`.
@@ -484,7 +489,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           e CONTA inteiros, e o cartão da própria pessoa, ficavam fora da tela
           sem nenhum jeito de chegar lá.
         */}
-        <ScrollArea className="min-h-0 flex-1 px-2">
+        <ScrollArea className="min-h-0 flex-1 basis-0 overflow-hidden px-2">
           <nav className="space-y-5">
             {navigationSections.map((section) => {
               const isCollapsedSection = sectionsCollapsed[section.title];
@@ -497,7 +502,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
                     collapsed && "justify-center"
                   )}>
                     {!collapsed && (
-                      <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                      <h3 className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">
                         {section.title}
                       </h3>
                     )}
@@ -540,7 +545,19 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           </nav>
         </ScrollArea>
 
-        {/* Rodapé */}
+        {/* Rodapé: mascote, tema e conta. Admin fica sem mascote (DESIGN.md:
+            financeiro/admin é só token). */}
+        {!ehAdmin && !collapsed && (
+          <div className="stitched relative mx-3 mb-3 rounded-[var(--radius)] border border-border bg-pink-soft/70 px-3 pb-3 pt-2 text-center">
+            <Mascot pose="festa" size={72} decorative className="mx-auto" />
+            <p className="font-display text-sm font-semibold leading-snug">
+              Mandou a arte. <span className="text-primary">Viu?</span> Aprovou. ♡
+            </p>
+          </div>
+        )}
+        <div className={cn("px-3 pb-2", collapsed && "flex justify-center px-1")}>
+          <TemaMascoteToggle compacto={collapsed} className={collapsed ? "h-9 w-9 px-0" : "h-9 w-full text-xs"} />
+        </div>
         <SidebarUser collapsed={collapsed} />
       </div>
     </TooltipProvider>
@@ -581,12 +598,22 @@ function NavItemRow({
   const Icon = item.icon;
 
   const classe = cn(
-    "group/item relative flex items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 outline-none",
+    "group/item relative flex items-center rounded-full px-2.5 py-1.5 text-sm font-bold transition-all duration-200 outline-none",
     bloqueio
       ? "cursor-not-allowed text-muted-foreground/60"
-      : "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
-    active && !bloqueio ? "bg-primary/10 text-foreground shadow-sm ring-1 ring-primary/15" : !bloqueio && "text-muted-foreground",
+      : "hover:-rotate-[0.5deg] hover:bg-pink-soft hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+    active && !bloqueio
+      ? "bg-pink-soft text-foreground shadow-sticker-sm ring-1 ring-pink"
+      : !bloqueio && "text-muted-foreground",
     item.disabled && "pointer-events-none opacity-50",
+  );
+  /* Ícone-adesivo: pastilha pastel com contorno branco, tom gira pelo href
+     para a mesma tela ter sempre a mesma cor. */
+  const tons = ["bg-pink-soft text-primary", "bg-lilac-soft text-[#46307a] dark:text-lilac", "bg-mint-soft text-[#166b4d] dark:text-mint", "bg-butter-soft text-[#7a5510] dark:text-butter", "bg-sky-soft text-[#245a86] dark:text-sky"];
+  const tom = tons[[...item.href].reduce((n, c) => n + c.charCodeAt(0), 0) % tons.length];
+  const chip = cn(
+    "grid size-8 shrink-0 place-items-center rounded-full shadow-sticker-sm",
+    active ? "bg-pink text-[#7a2d52] dark:text-[#5c1f3d]" : tom,
   );
 
   /**
@@ -603,7 +630,7 @@ function NavItemRow({
           * O cadeado fica pequeno e no canto para não apagar o ícone da tela,
           * que é o que identifica o item.
           */}
-        <span className={cn("relative", collapsed ? "mx-auto" : "mr-3")}>
+        <span className={cn(chip, "relative opacity-70", collapsed ? "mx-auto" : "mr-2.5")}>
           <Icon className="h-4 w-4" />
           {collapsed && (
             <Lock className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full bg-background" aria-hidden />
@@ -634,15 +661,9 @@ function NavItemRow({
       className={classe}
       aria-current={active ? 'page' : undefined}
     >
-      <span
-        className={cn(
-          "absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r",
-          active ? "bg-primary" : "bg-transparent"
-        )}
-        aria-hidden
-      />
-
-      <Icon className={cn("h-4 w-4 transition-colors", active ? "text-primary" : "", collapsed ? "mx-auto" : "mr-3")} />
+      <span className={cn(chip, collapsed ? "mx-auto" : "mr-2.5")} aria-hidden>
+        <Icon className="h-4 w-4" />
+      </span>
 
       {!collapsed && (
         <div className="ml-1 flex w-full items-center justify-between">
@@ -695,22 +716,22 @@ function SidebarUser({ collapsed }: { collapsed: boolean }) {
     : { rotulo: null, Icone: User };
 
   return (
-    <div className="border-t p-2">
+    <div className="border-t-2 border-dashed border-stitch p-3">
       <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
         <div
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-lilac-soft shadow-sticker-sm"
           title={papel.rotulo ? `${nome} — conta de ${papel.rotulo.toLowerCase()}` : nome}
         >
-          <papel.Icone className="h-4 w-4 text-primary" />
+          <papel.Icone className="h-4 w-4 text-lilac-deep" />
         </div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
             {papel.rotulo && (
-              <p className="font-mono text-[10px] uppercase tracking-[0.09em] text-muted-foreground">
+              <p className="font-display text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">
                 {papel.rotulo}
               </p>
             )}
-            <p className="truncate text-sm font-medium leading-tight">{nome}</p>
+            <p className="truncate font-display text-sm font-semibold leading-tight">{nome}</p>
             <p className="truncate text-xs text-muted-foreground">{email}</p>
           </div>
         )}

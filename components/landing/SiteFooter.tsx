@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import Logo from '@/components/atoms/Logo'
+import Mascot from '@/components/atoms/Mascot'
 import { useAuth } from '@/contexts/AuthContext'
 
 /**
@@ -32,13 +34,13 @@ export default function SiteFooter() {
       ]
 
   return (
-    <footer className="border-t border-border/60 px-6 py-14">
+    <footer className="border-t-2 border-dashed border-stitch/50 bg-lilac-soft/30 px-6 py-14">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-10 sm:flex-row sm:justify-between">
           <div className="max-w-xs">
-            <div className="flex items-center gap-2.5">
-              <span aria-hidden className="size-5 rounded bg-primary" />
-              <span className="font-semibold tracking-[-0.02em]">VIU</span>
+            <div className="flex items-end gap-3">
+              <Logo width={76} />
+              <Mascot pose="oi" size={52} decorative />
             </div>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Revisão e aprovação de design, do primeiro rascunho ao aceite formal.
@@ -47,7 +49,7 @@ export default function SiteFooter() {
 
           <div className="flex gap-16">
             <nav aria-label="Produto">
-              <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <h2 className="font-display text-sm font-semibold text-ink">
                 Produto
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm">
@@ -62,7 +64,7 @@ export default function SiteFooter() {
             </nav>
 
             <nav aria-label="Conta">
-              <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <h2 className="font-display text-sm font-semibold text-ink">
                 Conta
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm">
@@ -78,7 +80,7 @@ export default function SiteFooter() {
           </div>
         </div>
 
-        <p className="mt-14 border-t border-border/60 pt-8 text-sm text-muted-foreground">
+        <p className="mt-14 border-t-2 border-dashed border-stitch/50 pt-8 text-sm text-muted-foreground">
           © {new Date().getFullYear()} VIU. Todos os direitos reservados.
         </p>
       </div>

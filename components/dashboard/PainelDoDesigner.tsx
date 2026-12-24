@@ -2,9 +2,9 @@
 import { podeVerFinanceiro } from '@/lib/financeiro';
 import AdminOnly from '@/components/layout/AdminOnly';
 
-import { Card, CardContent } from '@/components/ui/card'
+import { CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { FolderOpen, Receipt, Wallet, AlertCircle, ArrowRight, CreditCard } from 'lucide-react'
+import { Receipt, Wallet, AlertCircle, ArrowRight, CreditCard } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
@@ -21,6 +21,11 @@ import ParadoNoCliente, { type ItemParado } from '@/components/dashboard/ParadoN
 import FunilDoLink from '@/components/dashboard/FunilDoLink'
 import DesdeOntem, { type Evento } from '@/components/dashboard/DesdeOntem'
 import EstaSemana, { type SemanaResumo } from '@/components/dashboard/EstaSemana'
+import EmptyState from '@/components/molecules/EmptyState'
+import ProjectCard from '@/components/molecules/ProjectCard'
+import Sparkle from '@/components/atoms/Sparkle'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
 
 
 type Projeto = {
@@ -98,10 +103,10 @@ function FinanceiroCard({
         : null
 
   return (
-    <Card className="gap-0 py-0">
+    <StitchedCard className="gap-0 py-0">
       <CardContent className="flex flex-col gap-3 p-4">
-        <h2 className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-          <Wallet className="size-3.5" />
+        <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+          <Wallet className="size-4" />
           Financeiro
         </h2>
         {/* assinatura alert */}
@@ -204,7 +209,7 @@ function FinanceiroCard({
           </Button>
         </div>
       </CardContent>
-    </Card>
+    </StitchedCard>
   )
 }
 
@@ -367,7 +372,7 @@ export default function PainelDoDesigner() {
     )
 
   if (erro) return (
-    <section role="alert" className="rounded-xl border bg-card p-5">
+    <section role="alert" className="stitched rounded-[var(--radius)] border border-border bg-card p-5 shadow-card">
       <h1 className="font-semibold">Não foi possível carregar seu painel</h1>
       <p className="mt-1 text-sm text-muted-foreground">Suas pendências não puderam ser verificadas. Tente novamente.</p>
       <Button className="mt-3" onClick={() => void carregar()}>Tentar novamente</Button>
@@ -535,6 +540,22 @@ export default function PainelDoDesigner() {
   const proximoPasso: 'arte' | 'link' | null =
     !contextoCarregado ? null : !temArte ? 'arte' : links.length === 0 ? 'link' : null
 
+  /* Progresso honesto dos cards: artes distintas aprovadas por projeto. */
+  const aprovadasPorProjeto = new Map<string, Set<string>>()
+  const projetosAguardando = new Set<string>()
+  for (const a of aprovacoes) {
+    const projetoId = a.arte?.projetoId ?? a.arte?.projeto?.id
+    if (!projetoId || !a.arte?.id) continue
+    if (a.status === 'APROVADO') {
+      if (!aprovadasPorProjeto.has(projetoId)) aprovadasPorProjeto.set(projetoId, new Set())
+      aprovadasPorProjeto.get(projetoId)!.add(a.arte.id)
+    }
+    if (a.status === 'PENDENTE' && a.versaoNumero != null && a.versaoNumero === a.arte?.versao) {
+      projetosAguardando.add(projetoId)
+    }
+  }
+  const aprovadasContadas = new Map([...aprovadasPorProjeto].map(([id, artes]) => [id, artes.size]))
+
   const prazoProximo = proximosPrazos[0]
     ? { nome: proximosPrazos[0].nome, dias: diasAte(proximosPrazos[0].prazo as string) }
     : null
@@ -553,9 +574,11 @@ export default function PainelDoDesigner() {
           Dashboard na tela, ele competiria com o recado do dia. */}
       {mostrarTrilha && !temProjeto && (
         <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Vamos começar ✶</h1>
-          <p className="text-sm text-muted-foreground">
-            Oi, {displayName}! Complete os passos abaixo e desbloqueie sua primeira entrega.
+          <h1 className="flex items-center gap-2 font-display text-2xl font-semibold sm:text-3xl">
+            Vamos começar <Sparkle className="size-5" />
+          </h1>
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">
+            Oi, {displayName}! Complete os passos abaixo e desbloqueie sua primeira entrega. ♡
           </p>
         </div>
       )}
@@ -586,25 +609,31 @@ export default function PainelDoDesigner() {
           />
 
           {/*
-            A linha de números saiu daqui.
-            
-            Ela ficava entre o recado do dia e a fila, e repetia os dois: o
-            recado já diz "3 feedbacks esperando você" e a fila lista os três,
-            um a um. A mesma pendência era anunciada três vezes antes de a
-            pessoa poder tocar em qualquer uma — e a linha ficava no meio do
-            caminho entre a manchete e o que ela resume.
-            
-            Os outros dois números (projetos ativos, total de artes) não são
-            trabalho de hoje: "Seus projetos" logo abaixo lista os projetos, e
-            o total de artes é estatística, não fila.
+            Os números voltaram a pedido da Alessandra (protótipo tcholinha
+            aprovado em 2026-12-24): quatro adesivos pastel com dado real —
+            projetos ativos, artes aguardando decisão, aprovações da semana
+            e comentários em aberto. Compactos, sem competir com a fila.
           */}
-          {/*
-            * Duas linhas, e a ordem é a da urgência: em cima o que se faz
-            * agora — a sua fila, e ao lado o que não está na sua mão. Embaixo
-            * o contexto, que se lê e não se responde.
-            */}
-          {/* `items-start`: sem isso a coluna da direita estica para acompanhar
-              a fila, e duas linhas paradas viram uma caixa de meia tela vazia. */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { valor: metricas.projetosAtivos, rotulo: metricas.projetosAtivos === 1 ? 'projeto ativo' : 'projetos ativos', face: '♡', fundo: 'bg-pink-soft' },
+              { valor: itensParados.length, rotulo: 'aguardando cliente', face: '✦', fundo: 'bg-lilac-soft' },
+              { valor: resumoSemana.aprovacoes, rotulo: 'aprovadas na semana', face: '✓', fundo: 'bg-mint-soft' },
+              { valor: metricas.feedbacksRecentes, rotulo: metricas.feedbacksRecentes === 1 ? 'comentário em aberto' : 'comentários em aberto', face: '☀', fundo: 'bg-butter-soft' },
+            ].map((stat) => (
+              <div
+                key={stat.rotulo}
+                className={`stitched relative rounded-[var(--radius)] border border-border px-4 py-3 ${stat.fundo}`}
+              >
+                <span aria-hidden className="absolute right-3 top-2.5 grid size-6 place-items-center rounded-full bg-card/80 text-xs font-extrabold shadow-sticker-sm">
+                  {stat.face}
+                </span>
+                <p className="font-display text-3xl font-semibold leading-none tabular-nums">{stat.valor}</p>
+                <p className="mt-1 text-xs font-extrabold text-muted-foreground">{stat.rotulo}</p>
+              </div>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
             <FilaDoDia itens={fila} proximoPasso={proximoPasso} />
             <ParadoNoCliente itens={itensParados} proximoPasso={proximoPasso} />
@@ -615,73 +644,71 @@ export default function PainelDoDesigner() {
             {!erroFinanceiro && <EstaSemana resumo={resumoSemana} />}
           </div>
 
-          {/* Contexto, como as duas faixas acima: diz onde a volta trava, não
-              o que fazer hoje. Some sozinho para quem ainda não compartilhou
-              nada e para o cliente, que recebe 403. */}
           <FunilDoLink />
 
-          {/* "Seus projetos" sai da primeira linha e desce inteiro: é
-              navegação, não coisa a fazer hoje. */}
-          <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-                  Seus projetos
-                </h2>
-                <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
-                  <Link href="/projetos?novo=1">Novo projeto</Link>
-                </Button>
-              </div>
+          {/* "Seus projetos" em grade de adesivos, como o protótipo. O
+              progresso é honesto: artes aprovadas sobre o total de artes do
+              projeto; sem arte, sem barra inventada. */}
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+                <Sparkle className="size-4" /> Seus projetos
+              </h2>
+              <StickerButton asChild tone="lilac" size="sm">
+                <Link href="/projetos?novo=1">+ Novo projeto</Link>
+              </StickerButton>
+            </div>
 
-              {projetosEmAndamento.length === 0 ? (
-                <div className="flex items-center gap-3 rounded-lg border border-dashed bg-pastel-lavanda/15 p-4">
-                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-pastel-lavanda">
-                    <FolderOpen className="size-4 text-foreground/70" />
+            {projetosEmAndamento.length === 0 ? (
+              <EmptyState
+                title="Nenhum projeto em andamento"
+                description="É por onde o trabalho entra no VIU. Que tal começar um?"
+                actionLabel="+ Novo projeto"
+                actionHref="/projetos?novo=1"
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {projetosEmAndamento.slice(0, 5).map((projeto, i) => {
+                  const totalArtes = projeto._count?.artes ?? 0
+                  const aprovadas = aprovadasContadas.get(projeto.id) ?? 0
+                  const souCliente = Boolean(projeto.clienteId && projeto.clienteId === user?.id)
+                  const quem = souCliente
+                    ? projeto.designer?.nome
+                      ? `com ${projeto.designer.nome} · você é o cliente`
+                      : 'sem designer definido · você é o cliente'
+                    : projeto.cliente?.nome || 'Sem cliente'
+                  return (
+                    <ProjectCard
+                      key={projeto.id}
+                      washi={i === 0}
+                      title={projeto.nome}
+                      client={quem}
+                      status={projetosAguardando.has(projeto.id) ? 'aguardando' : 'fazendo'}
+                      progress={totalArtes > 0 ? Math.round((aprovadas / totalArtes) * 100) : undefined}
+                      progressLabel={
+                        totalArtes > 0
+                          ? `${aprovadas} de ${totalArtes} ${totalArtes === 1 ? 'arte aprovada' : 'artes aprovadas'}`
+                          : undefined
+                      }
+                      detail={totalArtes > 0 ? undefined : 'Nenhuma arte neste projeto ainda.'}
+                      deadline={projeto.prazo ? `entrega ${formatarDia(projeto.prazo)}` : undefined}
+                      href={`/projetos/${projeto.id}`}
+                    />
+                  )
+                })}
+                <Link
+                  href="/projetos?novo=1"
+                  className="grid min-h-40 place-items-center rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/40 px-4 py-6 text-center transition-colors hover:bg-pink-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span>
+                    <span aria-hidden className="mx-auto mb-2 grid size-11 place-items-center rounded-full bg-pink text-2xl font-extrabold text-[#7a2d52] shadow-sticker-sm dark:text-[#5c1f3d]">+</span>
+                    <span className="block font-display text-base font-semibold">Novo projeto</span>
+                    <span className="block text-xs font-bold text-muted-foreground">começa com um nome e uma arte</span>
                   </span>
-                  <div>
-                    <p className="text-sm font-medium">Nenhum projeto em andamento</p>
-                    <p className="text-xs text-muted-foreground">
-                      É por onde o trabalho entra no VIU.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <ul className="flex flex-col">
-                  {projetosEmAndamento.slice(0, 5).map(projeto => (
-                    <li key={projeto.id} className="border-b last:border-b-0">
-                      <Link
-                        href={`/projetos/${projeto.id}`}
-                        className="block rounded-md py-2.5 transition-colors hover:bg-muted/50"
-                      >
-                        <span className="block truncate text-sm font-medium">
-                          {projeto.nome}
-                          {/* Quando a pessoa é o CLIENTE deste projeto, dizer
-                              isso. Sem a etiqueta a linha ficava "Marca do
-                              estúdio da Ana — Ana Silva": ela listada como
-                              cliente de si mesma, na própria fila de trabalho. */}
-                          {projeto.clienteId && projeto.clienteId === user?.id ? (
-                            <span className="ml-2 rounded-full border border-border bg-muted px-2 py-0.5 align-middle text-[10px] font-medium text-muted-foreground">
-                              você é o cliente
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {projeto.clienteId && projeto.clienteId === user?.id
-                            ? projeto.designer?.nome
-                              ? `com ${projeto.designer.nome}`
-                              : 'sem designer definido'
-                            : projeto.cliente?.nome || 'Sem cliente'}{' '}
-                          · {projeto._count?.artes ?? 0}{' '}
-                          {(projeto._count?.artes ?? 0) === 1 ? 'arte' : 'artes'}
-                          {projeto.prazo
-                            ? ` · entrega ${formatarDia(projeto.prazo)}`
-                            : ''}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-          </div>
+                </Link>
+              </div>
+            )}
+          </section>
 
 <AdminOnly>          {erroFinanceiro ? <p role="alert" className="rounded-xl border p-4 text-sm">Não foi possível carregar o financeiro. <Link className="underline" href="/faturas">Consultar faturas</Link></p> : <FinanceiroCard
             isDesigner={isDesigner}
