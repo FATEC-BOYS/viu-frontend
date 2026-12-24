@@ -36,3 +36,8 @@ export async function iniciarConexaoMarketplace(): Promise<string> {
   const resposta = await api.post<unknown>(base + '/conectar')
   return urlAutorizacaoSegura(inicioSchema.parse(resposta).data.url)
 }
+
+export async function desvincularMarketplace(): Promise<StatusMarketplace> {
+  const resposta = await api.post<unknown>(base + '/desvincular')
+  return statusSchema.parse(resposta).data
+}

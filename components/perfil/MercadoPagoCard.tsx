@@ -4,12 +4,15 @@ import { useEffect, useState, useRef } from 'react'
 import { Wallet, Loader2, CheckCircle2, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { obterStatusMarketplace, iniciarConexaoMarketplace, type StatusMarketplace } from '@/lib/mercadoPagoMarketplace'
+import { obterStatusMarketplace, iniciarConexaoMarketplace, desvincularMarketplace, type StatusMarketplace } from '@/lib/mercadoPagoMarketplace'
 
 export default function MercadoPagoCard() {
   const [status, setStatus] = useState<StatusMarketplace | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [iniciando, setIniciando] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
+  const [desvinculando, setDesvinculando] = useState(false)
+  const desvinculandoRef = useRef(false)
   const iniciandoRef = useRef(false)
   const retorno = useRef<string | null>(null)
 
@@ -55,6 +58,25 @@ export default function MercadoPagoCard() {
     }
   }
 
+  async function desvincular() {
+    if (desvinculandoRef.current) return
+    desvinculandoRef.current = true
+    setDesvinculando(true)
+    setAviso(null)
+    try {
+      const dados = await desvincularMarketplace()
+      if (dados.conectado || !dados.disponivel || dados.modoTeste !== true) throw new Error('Status inesperado')
+      setStatus(dados)
+      setConfirmando(false)
+      setAviso('Conta desvinculada do VIU. Para revogar a autorização no provedor, acesse sua conta Mercado Pago.')
+    } catch {
+      setAviso('Não foi possível confirmar a desvinculação. Tente novamente.')
+    } finally {
+      desvinculandoRef.current = false
+      setDesvinculando(false)
+    }
+  }
+
   // Piloto: não mostra o botão se o serviço não confirmar modo de teste.
   if (!status?.disponivel || status.modoTeste !== true) return null
 
@@ -79,6 +101,19 @@ export default function MercadoPagoCard() {
             {iniciando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
             {iniciando ? 'Conectando…' : 'Conectar Mercado Pago'}
           </Button>
+        )}
+        {(status.conectado || status.expiraEm) && (
+          confirmando ? (
+            <div className="space-y-2">
+              <p className="text-sm">Remover o vínculo e as credenciais salvas no VIU? Para conectar novamente, será preciso autorizar a conta.</p>
+              <Button type="button" variant="destructive" disabled={desvinculando} onClick={desvincular}>
+                {desvinculando ? 'Desvinculando…' : 'Confirmar desvinculação'}
+              </Button>
+              <Button type="button" variant="ghost" disabled={desvinculando} onClick={() => setConfirmando(false)}>Cancelar</Button>
+            </div>
+          ) : (
+            <Button type="button" variant="outline" disabled={iniciando} onClick={() => setConfirmando(true)}>Desvincular Mercado Pago</Button>
+          )
         )}
         {aviso && <p className="text-sm text-muted-foreground" role="status">{aviso}</p>}
       </CardContent>
