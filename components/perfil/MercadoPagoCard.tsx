@@ -3,7 +3,9 @@
 import { useEffect, useState, useRef } from 'react'
 import { Wallet, Loader2, CheckCircle2, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import StickerButton from '@/components/atoms/StickerButton'
 import { obterStatusMarketplace, iniciarConexaoMarketplace, desvincularMarketplace, type StatusMarketplace } from '@/lib/mercadoPagoMarketplace'
 
 export default function MercadoPagoCard() {
@@ -81,10 +83,12 @@ export default function MercadoPagoCard() {
   if (!status?.disponivel || status.modoTeste !== true) return null
 
   return (
-    <Card>
+    <StitchedCard className="lg:col-span-7">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Wallet className="h-4 w-4" />
+        <CardTitle className="flex items-center gap-2.5 font-display text-lg sm:text-xl">
+          <span className="grid size-9 place-items-center rounded-full bg-sky-soft shadow-sticker-sm">
+            <Wallet className="h-4.5 w-4.5" />
+          </span>
           Mercado Pago
         </CardTitle>
       </CardHeader>
@@ -93,14 +97,14 @@ export default function MercadoPagoCard() {
           Conecte sua conta de teste para preparar o recebimento direto dos projetos. Ainda não há cobranças reais.
         </p>
         {status.conectado ? (
-          <p className="flex items-center gap-2 text-sm font-medium text-emerald-600 dark:text-emerald-400" role="status">
+          <p className="inline-flex items-center gap-2 rounded-full bg-mint-soft px-3 py-1 text-sm font-bold shadow-sticker-sm" role="status">
             <CheckCircle2 className="h-4 w-4" /> Conta de teste conectada
           </p>
         ) : (
-          <Button type="button" className="w-full gap-2" onClick={conectar} disabled={iniciando || confirmando || desvinculando}>
+          <StickerButton type="button" tone="mint" className="w-full gap-2 sm:w-auto" onClick={conectar} disabled={iniciando || confirmando || desvinculando}>
             {iniciando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
             {iniciando ? 'Conectando…' : 'Conectar Mercado Pago'}
-          </Button>
+          </StickerButton>
         )}
         {(status.conectado || status.expiraEm) && (
           confirmando ? (
@@ -112,11 +116,11 @@ export default function MercadoPagoCard() {
               <Button type="button" variant="ghost" disabled={desvinculando} onClick={() => setConfirmando(false)}>Cancelar</Button>
             </div>
           ) : (
-            <Button type="button" variant="outline" disabled={iniciando} onClick={() => setConfirmando(true)}>Desvincular Mercado Pago</Button>
+            <StickerButton type="button" tone="ghost" disabled={iniciando} onClick={() => setConfirmando(true)}>Desvincular Mercado Pago</StickerButton>
           )
         )}
         {aviso && <p className="text-sm text-muted-foreground" role="status">{aviso}</p>}
       </CardContent>
-    </Card>
+    </StitchedCard>
   )
 }

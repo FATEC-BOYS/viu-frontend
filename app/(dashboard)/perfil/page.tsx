@@ -7,15 +7,14 @@ import { useState, useEffect, useRef } from 'react'
 import { LucideIcon } from 'lucide-react'
 import { api, apiUpload } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
-import {
-  Card, CardContent, CardHeader, CardTitle,
-} from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
+import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Separator } from '@/components/ui/separator'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedInput from '@/components/atoms/StitchedInput'
+import Mascot from '@/components/atoms/Mascot'
+import Sparkle from '@/components/atoms/Sparkle'
 import {
   User as UserIcon, Calendar, Edit, Save, X, Loader2,
   Lock, Download, Palette, UserRound,
@@ -51,25 +50,22 @@ interface EstatisticasUsuario {
   tarefasConcluidas: number
 }
 
-function StatCard({ title, value, subtitle, icon: Icon }: {
+function StatCard({ title, value, subtitle, icon: Icon, tom }: {
   title: string
   value: number
   subtitle: string
   icon: LucideIcon
+  tom: string
 }) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <p className="text-2xl font-bold">{value}</p>
-            <p className="text-xs text-muted-foreground">{subtitle}</p>
-          </div>
-          <Icon className="h-8 w-8 text-muted-foreground" />
-        </div>
-      </CardContent>
-    </Card>
+    <div className={`rounded-[var(--radius)] border-2 border-dashed border-stitch p-3.5 ${tom}`}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{title}</p>
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </div>
+      <p className="mt-1 font-display text-3xl font-semibold leading-none">{value}</p>
+      <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{subtitle}</p>
+    </div>
   )
 }
 
@@ -231,10 +227,15 @@ export default function PerfilPage() {
   const isDesigner = usuario.tipo === 'DESIGNER'
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Meu perfil</h1>
+    <FadeIn className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+      {/* Cabeçalho com a mascote do tema: Winkie no claro, Abigail no escuro. */}
+      <div className="flex flex-wrap items-center gap-4">
+        <Mascot pose="oi" size={72} decorative className="hidden shrink-0 sm:block" />
+        <div className="min-w-0 flex-1">
+          <h1 className="flex items-center gap-2 font-display text-3xl font-semibold tracking-tight">
+            Meu perfil
+            <Sparkle className="size-5" />
+          </h1>
           <p className="text-sm text-muted-foreground">Atualize sua foto, seu nome e seus dados de contato.</p>
         </div>
         {/*
@@ -245,165 +246,173 @@ export default function PerfilPage() {
           cadastro. O tipo decide o que aparece no menu e de que lado das
           faturas a conta está, então vale dizer por extenso.
         */}
-        <Badge variant="secondary" className="gap-2">
-          {isDesigner ? <Palette className="h-3 w-3" /> : <UserRound className="h-3 w-3" />}
+        <span className="inline-flex items-center gap-2 rounded-full border-2 border-dashed border-stitch bg-lilac-soft px-3.5 py-1.5 text-sm font-bold shadow-sticker-sm">
+          {isDesigner ? <Palette className="h-4 w-4" /> : <UserRound className="h-4 w-4" />}
           {usuario.tipo === 'ADMIN' ? 'Conta de administração' : isDesigner ? 'Conta de designer' : 'Conta de cliente'}
-        </Badge>
+        </span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <UserIcon className="h-5 w-5" />
-                  Informações Pessoais
-                </CardTitle>
-                {!editMode ? (
-                  <Button variant="outline" size="sm" onClick={() => setEditMode(true)}>
-                    <Edit className="h-4 w-4 mr-2" />
-                    Editar
-                  </Button>
-                ) : (
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={handleCancel}><X className="h-4 w-4" /></Button>
-                    <Button size="sm" onClick={handleSave} disabled={saving}>
-                      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                    </Button>
-                  </div>
+      {/*
+        Grade 7/5 alternada em vez de coluna estreita + pilha à direita:
+        designer fecha em dados(7)+stats(5) / Mercado Pago(7)+segurança(5),
+        sem o deserto embaixo do card pessoal. O `dense` deixa o card de
+        segurança (5) subir ao lado do que estiver na linha, em qualquer
+        combinação de perfil — cliente sem financeiro ganha segurança larga.
+      */}
+      <div className="grid items-start gap-5 [grid-auto-flow:dense] lg:grid-cols-12">
+        <StitchedCard washi className="lg:col-span-7">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="flex items-center gap-2.5 font-display text-lg sm:text-xl">
+                <span className="grid size-9 place-items-center rounded-full bg-pink-soft shadow-sticker-sm">
+                  <UserIcon className="h-4.5 w-4.5" />
+                </span>
+                Informações Pessoais
+              </CardTitle>
+              {!editMode ? (
+                <StickerButton tone="lilac" size="sm" onClick={() => setEditMode(true)}>
+                  <Edit className="mr-1.5 h-4 w-4" />
+                  Editar
+                </StickerButton>
+              ) : (
+                <div className="flex gap-2">
+                  <StickerButton tone="ghost" size="sm" onClick={handleCancel} aria-label="Cancelar edição">
+                    <X className="h-4 w-4" />
+                  </StickerButton>
+                  <StickerButton tone="mint" size="sm" onClick={handleSave} disabled={saving} aria-label="Salvar alterações">
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  </StickerButton>
+                </div>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex flex-wrap items-center gap-5">
+              {/*
+                O véu escuro com a câmera só aparecia no hover. Quem entra
+                pelo celular tocava num alvo invisível — o botão cobre o
+                avatar inteiro, então trocar a foto funcionava por acidente,
+                sem nada na tela dizendo que dava. Cobrir o avatar de preto
+                o tempo todo no toque também não serve: some a foto que a
+                pessoa veio conferir.
+
+                Então o véu continua sendo coisa de cursor, e no toque quem
+                avisa é um selo de câmera no canto, sempre visível.
+              */}
+              <div className="relative group/avatar">
+                <Avatar className="h-24 w-24 shadow-sticker-sm ring-4 ring-pink-soft">
+                  <AvatarImage src={avatarPreview ?? usuario.avatar ?? undefined} alt={usuario.nome} />
+                  <AvatarFallback className="bg-lilac-soft font-display text-2xl font-semibold">{getInitials(usuario.nome)}</AvatarFallback>
+                </Avatar>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={avatarUploading}
+                  className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover/avatar:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed"
+                  aria-label="Alterar foto de perfil"
+                >
+                  {avatarUploading
+                    ? <Loader2 className="h-6 w-6 animate-spin text-white" />
+                    : <Camera className="h-6 w-6 text-white" />}
+                </button>
+                <span
+                  aria-hidden
+                  className="so-no-toque pointer-events-none absolute bottom-0 right-0 size-7 place-items-center rounded-full border-2 border-background bg-secondary text-foreground/70"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </span>
+                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden" onChange={handleAvatarChange} />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <h2 className="font-display text-2xl font-semibold leading-tight">{usuario.nome}</h2>
+                <p className="truncate text-muted-foreground">{usuario.email}</p>
+                {usuario.criadoEm && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-butter-soft px-2.5 py-0.5 text-xs font-bold">
+                    <Calendar className="h-3 w-3" />
+                    Membro desde {formatDate(usuario.criadoEm)}
+                  </span>
                 )}
               </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center gap-6">
-                {/*
-                  O véu escuro com a câmera só aparecia no hover. Quem entra
-                  pelo celular tocava num alvo invisível — o botão cobre o
-                  avatar inteiro, então trocar a foto funcionava por acidente,
-                  sem nada na tela dizendo que dava. Cobrir o avatar de preto
-                  o tempo todo no toque também não serve: some a foto que a
-                  pessoa veio conferir.
+            </div>
 
-                  Então o véu continua sendo coisa de cursor, e no toque quem
-                  avisa é um selo de câmera no canto, sempre visível.
-                */}
-                <div className="relative group/avatar">
-                  <Avatar className="w-24 h-24">
-                    <AvatarImage src={avatarPreview ?? usuario.avatar ?? undefined} alt={usuario.nome} />
-                    <AvatarFallback className="text-lg font-semibold">{getInitials(usuario.nome)}</AvatarFallback>
-                  </Avatar>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={avatarUploading}
-                    className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover/avatar:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed"
-                    aria-label="Alterar foto de perfil"
-                  >
-                    {avatarUploading
-                      ? <Loader2 className="h-6 w-6 text-white animate-spin" />
-                      : <Camera className="h-6 w-6 text-white" />}
-                  </button>
-                  <span
-                    aria-hidden
-                    className="so-no-toque pointer-events-none absolute bottom-0 right-0 size-7 place-items-center rounded-full border-2 border-background bg-secondary text-foreground/70"
-                  >
-                    <Camera className="h-3.5 w-3.5" />
+            <div aria-hidden className="border-t-2 border-dashed border-stitch" />
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="nome">Nome Completo</Label>
+                <StitchedInput id="nome" value={formData.nome}
+                  onChange={e => setFormData(p => ({ ...p, nome: e.target.value }))}
+                  disabled={!editMode} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">E-mail</Label>
+                <StitchedInput id="email" type="email" value={formData.email} disabled aria-describedby="email-ajuda" />
+                <p id="email-ajuda" className="text-xs text-muted-foreground">
+                  O e-mail da conta não muda por aqui.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="telefone">Telefone</Label>
+                <StitchedInput id="telefone" value={formData.telefone}
+                  onChange={e => setFormData(p => ({ ...p, telefone: e.target.value }))}
+                  disabled={!editMode} placeholder="(11) 99999-9999" />
+              </div>
+              <div className="space-y-2">
+                <Label>Status da Conta</Label>
+                <div>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold shadow-sticker-sm ${usuario.ativo ? 'bg-mint-soft' : 'bg-butter-soft'}`}>
+                    <span aria-hidden className={`size-2 rounded-full ${usuario.ativo ? 'bg-mint-deep' : 'bg-butter-deep'}`} />
+                    {usuario.ativo ? 'Ativa' : 'Inativa'}
                   </span>
-                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif"
-                    className="hidden" onChange={handleAvatarChange} />
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-xl font-semibold">{usuario.nome}</h2>
-                  <p className="text-muted-foreground">{usuario.email}</p>
-                  {usuario.criadoEm && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      Membro desde {formatDate(usuario.criadoEm)}
-                    </div>
-                  )}
                 </div>
               </div>
+            </div>
+          </CardContent>
+        </StitchedCard>
 
-              <Separator />
-              {error && <p className="text-sm text-destructive">{error}</p>}
-
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="nome">Nome Completo</Label>
-                  <Input id="nome" value={formData.nome}
-                    onChange={e => setFormData(p => ({ ...p, nome: e.target.value }))}
-                    disabled={!editMode} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">E-mail</Label>
-                  <Input id="email" type="email" value={formData.email} disabled aria-describedby="email-ajuda" />
-                  <p id="email-ajuda" className="text-xs text-muted-foreground">
-                    O e-mail da conta não muda por aqui.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="telefone">Telefone</Label>
-                  <Input id="telefone" value={formData.telefone}
-                    onChange={e => setFormData(p => ({ ...p, telefone: e.target.value }))}
-                    disabled={!editMode} placeholder="(11) 99999-9999" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Status da Conta</Label>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={usuario.ativo ? 'default' : 'secondary'}>
-                      {usuario.ativo ? 'Ativa' : 'Inativa'}
-                    </Badge>
-                  </div>
-                </div>
+        {estatisticas && (
+          <StitchedCard className="lg:col-span-5">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2.5 font-display text-lg sm:text-xl">
+                <span className="grid size-9 place-items-center rounded-full bg-lilac-soft shadow-sticker-sm">
+                  <BarChart3 className="h-4.5 w-4.5" />
+                </span>
+                Minhas Estatísticas
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-3">
+                <StatCard title="Projetos" value={estatisticas.totalProjetos}
+                  subtitle={`${estatisticas.projetosAtivos} em andamento • ${estatisticas.projetosConcluidos} concluídos`}
+                  icon={Award} tom="bg-pink-soft" />
+                <StatCard title="Artes" value={estatisticas.totalArtes}
+                  subtitle={`${estatisticas.artesAprovadas} aprovadas`} icon={CheckCircle2} tom="bg-mint-soft" />
+                <StatCard title="Tarefas" value={estatisticas.totalTarefas}
+                  subtitle={`${estatisticas.tarefasConcluidas} concluídas`} icon={Clock} tom="bg-butter-soft" />
               </div>
             </CardContent>
-          </Card>
+          </StitchedCard>
+        )}
 
-          {/* Logo depois de "Informações Pessoais": dado fiscal é identidade,
-              só que a identidade que uma cobrança precisa. */}
-          <AdminOnly><DadosFiscaisCard /></AdminOnly>
+        {/*
+          Assinatura é do designer, e só dele.
 
-        </div>
-
-        <div className="space-y-6">
-          {estatisticas && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5" />
-                  Minhas Estatísticas
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-4">
-                  <StatCard title="Projetos" value={estatisticas.totalProjetos}
-                    subtitle={`${estatisticas.projetosAtivos} em andamento • ${estatisticas.projetosConcluidos} concluídos`}
-                    icon={Award} />
-                  <StatCard title="Artes" value={estatisticas.totalArtes}
-                    subtitle={`${estatisticas.artesAprovadas} aprovadas`} icon={CheckCircle2} />
-                  <StatCard title="Tarefas" value={estatisticas.totalTarefas}
-                    subtitle={`${estatisticas.tarefasConcluidas} concluídas`} icon={Clock} />
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/*
-            Assinatura é do designer, e só dele.
-
-            Este cartão não tinha guarda nenhuma — ao lado de um cartão de
-            Saldo que já usava `isDesigner`. O cliente via "Nenhuma assinatura
-            ativa" no próprio perfil e um botão "Ver planos" que o levava à
-            tela onde o designer paga o VIU. O menu do cliente exclui Planos e
-            Assinatura de propósito; era por aqui que voltavam.
-          */}
-          {podeVerFinanceiro(usuario.tipo) && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-            <Card>
+          Este cartão não tinha guarda nenhuma — ao lado de um cartão de
+          Saldo que já usava `isDesigner`. O cliente via "Nenhuma assinatura
+          ativa" no próprio perfil e um botão "Ver planos" que o levava à
+          tela onde o designer paga o VIU. O menu do cliente exclui Planos e
+          Assinatura de propósito; era por aqui que voltavam.
+        */}
+        {podeVerFinanceiro(usuario.tipo) && (
+          <motion.div className="lg:col-span-5" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+            <StitchedCard>
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <CreditCard className="h-4 w-4" />
+                <CardTitle className="flex items-center gap-2.5 font-display text-lg">
+                  <span className="grid size-9 place-items-center rounded-full bg-lilac-soft shadow-sticker-sm">
+                    <CreditCard className="h-4.5 w-4.5" />
+                  </span>
                   Assinatura
                 </CardTitle>
               </CardHeader>
@@ -418,21 +427,21 @@ export default function PerfilPage() {
                      para carregar, não afirmar que a pessoa não tem plano. */
                   <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">Não foi possível carregar seu plano.</p>
-                    <Button asChild size="sm" className="w-full">
+                    <StickerButton asChild size="sm" className="w-full">
                       <Link href="/planos">Ver planos</Link>
-                    </Button>
+                    </StickerButton>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-medium">{assinatura.plano.nome}</p>
+                      <p className="font-display text-base font-semibold">{assinatura.plano.nome}</p>
                       {situacao && (
                         <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${situacao.classe}`}>
                           {situacao.rotulo}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {assinatura.plano.precoMensal === 0
                         ? 'Grátis'
                         : `${assinatura.plano.precoMensalFormatado}/mês`}
@@ -440,85 +449,98 @@ export default function PerfilPage() {
                     {situacao?.detalhe && (
                       <p className="text-xs text-muted-foreground">{situacao.detalhe}</p>
                     )}
-                    <Button asChild size="sm" variant="outline" className="w-full gap-1">
+                    <StickerButton asChild tone="ghost" size="sm" className="w-full gap-1">
                       <Link href="/assinaturas">Gerenciar <ArrowRight className="h-3 w-3" /></Link>
-                    </Button>
+                    </StickerButton>
                   </div>
                 )}
               </CardContent>
-            </Card>
+            </StitchedCard>
           </motion.div>
-          )}
+        )}
 
-          {usuario.tipo === 'DESIGNER' && user?.tipo === 'DESIGNER' && !user.impersonacao && (
-            <MercadoPagoCard key={usuario.id} />
-          )}
-
-          {/* --- saldo designer card --- */}
-          {podeVerFinanceiro(usuario.tipo) && (
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
-              <Card className="border-primary/20 bg-primary/5">
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Wallet className="h-4 w-4 text-primary" />
-                    Saldo
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {!saldo ? (
-                    <div className="flex justify-center py-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        {/* --- saldo designer card --- */}
+        {podeVerFinanceiro(usuario.tipo) && (
+          <motion.div className="lg:col-span-7" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
+            <StitchedCard className="bg-mint-soft/40">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2.5 font-display text-lg">
+                  <span className="grid size-9 place-items-center rounded-full bg-mint-soft shadow-sticker-sm">
+                    <Wallet className="h-4.5 w-4.5" />
+                  </span>
+                  Saldo
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {!saldo ? (
+                  <div className="flex justify-center py-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Disponível</p>
+                      <p className="font-display text-3xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {saldo.saldoFormatado}
+                      </p>
                     </div>
-                  ) : (
-                    <div className="space-y-2">
+                    <div className="flex gap-6 text-xs text-muted-foreground">
                       <div>
-                        <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Disponível</p>
-                        <p className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 dark:text-emerald-400">
-                          {saldo.saldoFormatado}
-                        </p>
+                        <p className="text-[10px] uppercase tracking-wide">Recebido</p>
+                        <p className="text-sm font-bold text-foreground">{saldo.totalRecebidoFormatado}</p>
                       </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                        <div>
-                          <p className="uppercase tracking-wide text-[10px]">Recebido</p>
-                          <p className="font-medium text-foreground">{saldo.totalRecebidoFormatado}</p>
-                        </div>
-                        <div>
-                          <p className="uppercase tracking-wide text-[10px]">Sacado</p>
-                          <p className="font-medium text-foreground">{saldo.totalSacadoFormatado}</p>
-                        </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wide">Sacado</p>
+                        <p className="text-sm font-bold text-foreground">{saldo.totalSacadoFormatado}</p>
                       </div>
-                      <Button asChild size="sm" className="w-full gap-1">
-                        <Link href="/saques">
-                          <ArrowDownToLine className="h-3.5 w-3.5" />
-                          Sacar
-                        </Link>
-                      </Button>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </motion.div>
-          )}
+                    <StickerButton asChild tone="mint" size="sm" className="ml-auto gap-1">
+                      <Link href="/saques">
+                        <ArrowDownToLine className="h-3.5 w-3.5" />
+                        Sacar
+                      </Link>
+                    </StickerButton>
+                  </div>
+                )}
+              </CardContent>
+            </StitchedCard>
+          </motion.div>
+        )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Lock className="h-5 w-5" />
-                Segurança
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button variant="outline" className="w-full justify-start" asChild>
-                <a href="/recuperar"><Lock className="h-4 w-4 mr-2" />Alterar senha</a>
-              </Button>
-              <Button variant="outline" className="w-full justify-start" disabled>
-                <Download className="h-4 w-4 mr-2" />
+        {usuario.tipo === 'DESIGNER' && user?.tipo === 'DESIGNER' && !user.impersonacao && (
+          <MercadoPagoCard key={usuario.id} />
+        )}
+
+        <StitchedCard className={usuario.tipo === 'CLIENTE' ? 'lg:col-span-12' : 'lg:col-span-5'}>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2.5 font-display text-lg sm:text-xl">
+              <span className="grid size-9 place-items-center rounded-full bg-butter-soft shadow-sticker-sm">
+                <Lock className="h-4.5 w-4.5" />
+              </span>
+              Segurança
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className={`grid gap-3 ${usuario.tipo === 'CLIENTE' ? 'sm:grid-cols-2' : ''}`}>
+              <StickerButton tone="ghost" className="w-full justify-start" asChild>
+                <a href="/recuperar"><Lock className="mr-2 h-4 w-4" />Alterar senha</a>
+              </StickerButton>
+              <StickerButton tone="ghost" className="w-full justify-start" disabled>
+                <Download className="mr-2 h-4 w-4" />
                 Exportar dados
-                <span className="ml-auto text-xs text-muted-foreground">em breve</span>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+                <span className="ml-auto rounded-full bg-butter-soft px-2 py-0.5 text-xs font-bold">em breve</span>
+              </StickerButton>
+            </div>
+          </CardContent>
+        </StitchedCard>
+
+        {/* Dado fiscal é identidade, só que a identidade que uma cobrança
+            precisa — fecha a grade ao lado da segurança no perfil admin. */}
+        <AdminOnly>
+          <div className="lg:col-span-7">
+            <DadosFiscaisCard />
+          </div>
+        </AdminOnly>
       </div>
     </FadeIn>
   )
