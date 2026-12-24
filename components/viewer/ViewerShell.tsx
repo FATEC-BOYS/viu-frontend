@@ -13,6 +13,9 @@ import BarraDecisao from "@/components/viewer/BarraDecisao";
 import { useMinhaDecisao } from "@/components/viewer/hooks/useMinhaDecisao";
 import { rotuloArte } from "@/lib/rotulos";
 import { SeloLicencaCompacto, type Licenca } from "@/components/licenca/SeloLicenca";
+import Logo from "@/components/atoms/Logo";
+import Mascot from "@/components/atoms/Mascot";
+import TemaMascoteToggle from "@/components/viewer/TemaMascoteToggle";
 
 /**
  * A mesa onde o cliente olha a arte.
@@ -48,6 +51,8 @@ type Arte = {
 
 type Props = {
   historica?: boolean;
+  /** Chegou pelo link compartilhado: é o cliente, recebe a saudação. */
+  viaLink?: boolean;
   arte: Arte;
   initialFeedbacks: any[];
   onFeedbacksChange?: (feedbacks: any[]) => void;
@@ -65,6 +70,7 @@ type Props = {
 export default function ViewerShell({
   arte,
   historica = false,
+  viaLink = false,
   initialFeedbacks,
   onFeedbacksChange,
   readOnly,
@@ -182,56 +188,75 @@ export default function ViewerShell({
      * aparelho em que o cliente abre o link.
      */
     <main className="flex h-full flex-col overflow-hidden bg-background">
-      {/* A faixa de cima: uma linha, não um banner. */}
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5">
-        <h1 className="flex min-w-0 items-baseline gap-2 text-sm font-semibold tracking-tight">
-          <span className="truncate">{arte.nome}</span>
-          <span className="shrink-0 font-mono text-xs font-normal text-muted-foreground">
-            v{arte.versao}
-          </span>
-        </h1>
+      {/* A faixa de cima: logo, saudação e mascote — chrome fofo, sem
+          encostar na arte. No celular ela encolhe, mas a mascote fica:
+          é ela quem recebe o cliente do outro lado do link. */}
+      <header className="flex shrink-0 items-center gap-2.5 border-b-2 border-dashed border-stitch bg-card px-3 py-2 sm:gap-3 sm:px-4">
+        <Logo width={52} className="hidden shrink-0 min-[420px]:block" />
+        <Mascot
+          pose={statusAtual === "APROVADO" ? "festa" : statusAtual === "REJEITADO" ? "arte" : "coracao"}
+          size={48}
+          decorative
+          className="shrink-0"
+        />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-base font-semibold leading-tight sm:text-lg">
+            {viaLink ? "Oi! Viu sua arte? ♡" : arte.nome}
+          </h1>
+          <p className="truncate text-xs text-muted-foreground">
+            {viaLink
+              ? `${arte.nome} · v${arte.versao} — olha com calma: aprovou ou quer um ajustezinho?`
+              : `v${arte.versao}`}
+          </p>
+        </div>
 
         {statusLabel && (
-          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+          <span className="hidden shrink-0 rounded-full border-2 border-dashed border-stitch bg-lilac-soft px-2.5 py-0.5 text-[11px] font-semibold text-ink sm:inline-block">
             {statusLabel}
           </span>
         )}
 
-        {/* Na faixa e não sobre a arte: o selo informa quem for usar a peça,
-            sem tapar o que a pessoa veio ver.
-
-            `contexto="publico"` porque esta tela É o link compartilhado, e
-            link é encaminhado. A frase aqui responde "dá para usar?" e para
-            aí — sem data de quitação e sem dizer que houve estorno, que é
-            conversa entre designer e cliente. */}
         {erroDecisao && <ErroDeConsulta mensagem="Não foi possível consultar sua aprovação." tentar={recarregar} />}
         <AdminOnly><SeloLicencaCompacto licenca={licenca} contexto="publico" /></AdminOnly>
 
-        {/*
-          Quem chega pelo link e não tem sessão via "Entre na sua conta para
-          comentar" — uma FRASE, sem link, com o botão de comentar desabilitado
-          ao lado. Beco sem saída: a tela pedia uma coisa e não dizia por onde.
-
-          Agora é porta, e volta para esta mesma arte depois do login. Sem o
-          `next`, entrar jogava a pessoa no dashboard e ela perdia o link que
-          tinha recebido — que é o único endereço que ela tem.
-        */}
         {podeGerenciar && (
-          <Link href={`/artes?arte=${encodeURIComponent(arte.id)}`} className="text-xs font-medium underline underline-offset-2">
+          <Link href={`/artes?arte=${encodeURIComponent(arte.id)}`} className="hidden shrink-0 text-xs font-semibold underline underline-offset-2 sm:inline">
             Nova versão e aprovação
           </Link>
         )}
         {situacao ? (
-          <p className="ml-auto truncate text-xs text-muted-foreground">{situacao}</p>
+          <p className="hidden max-w-44 shrink-0 truncate text-xs text-muted-foreground lg:block">{situacao}</p>
         ) : (
           <Link
             href={urlDeLogin}
-            className="ml-auto shrink-0 text-xs font-medium underline underline-offset-2"
+            aria-label={readOnly ? "Entrar na sua conta" : "Entrar para comentar"}
+            className="shrink-0 rounded-full border-2 border-dashed border-stitch bg-pink-soft px-3 py-1.5 text-xs font-semibold text-ink shadow-sticker-sm"
           >
-            {readOnly ? "Entrar na sua conta" : "Entrar para comentar"}
+            <span className="sm:hidden">Entrar ♡</span>
+            <span className="hidden sm:inline">{readOnly ? "Entrar na sua conta" : "Entrar para comentar"}</span>
           </Link>
         )}
+        <TemaMascoteToggle className="h-9 shrink-0 px-3 text-xs" />
       </header>
+
+      {statusAtual === "APROVADO" && (
+        <div className="flex shrink-0 items-center justify-center gap-3 border-b-2 border-dashed border-stitch bg-mint-soft px-4 py-2 text-center">
+          <Mascot pose="festa" size={42} decorative />
+          <p className="text-sm font-semibold text-ink">
+            ♡ Aprovado! Registramos aqui com data e hora.
+            <span className="block text-xs font-normal text-muted-foreground">Agora é só aguardar — quem enviou a arte cuida do resto.</span>
+          </p>
+        </div>
+      )}
+      {statusAtual === "REJEITADO" && (
+        <div className="flex shrink-0 items-center justify-center gap-3 border-b-2 border-dashed border-stitch bg-butter-soft px-4 py-2 text-center">
+          <Mascot pose="arte" size={42} decorative />
+          <p className="text-sm font-semibold text-ink">
+            Pedido de ajuste enviado ♡
+            <span className="block text-xs font-normal text-muted-foreground">Quem enviou a arte já pode ver o que você pediu.</span>
+          </p>
+        </div>
+      )}
 
       {/* `min-h-0` deixa o filho encolher dentro do flex — sem isto a área da
           arte cresce com o conteúdo e empurra a página para fora da tela. */}

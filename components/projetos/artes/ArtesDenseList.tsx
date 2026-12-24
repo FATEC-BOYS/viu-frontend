@@ -2,6 +2,8 @@
 
 import Thumb from "@/components/layout/Thumb";
 import { Button } from "@/components/ui/button";
+import StickerButton from "@/components/atoms/StickerButton";
+import EmptyState from "@/components/molecules/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { rotuloArte, rotuloTipoArte } from "@/lib/rotulos";
 import { Plus, Send, ExternalLink } from "lucide-react";
@@ -37,6 +39,11 @@ export default function ArtesDenseList({
   onAbrir?: (arteId: string) => void;
 }) {
   const hasMore = rows.length < total;
+  const tomDoStatus = (status: string) =>
+    status === "APROVADO" ? ("pink" as const)
+    : status === "REJEITADO" ? ("butter" as const)
+    : status === "EM_ANALISE" ? ("lilac" as const)
+    : ("sky" as const);
 
   return (
     <div className="space-y-3">
@@ -48,7 +55,7 @@ export default function ArtesDenseList({
         não fazia nada. Agora faz o que o olho fazia, e o olho saiu.
       */}
       {rows.length > 0 && (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="stitched relative divide-y divide-dashed rounded-[var(--radius)] border bg-card shadow-card">
           {rows.map((a) => (
             <li key={a.id} className="flex items-center gap-3 px-3">
             {/*
@@ -66,22 +73,23 @@ export default function ArtesDenseList({
               <button
                 type="button"
                 onClick={() => onPeek(a.id)}
-                className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-3 text-left transition-colors hover:bg-lilac-soft/50"
               >
-                <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-md bg-muted">
+                <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-2xl bg-canvas shadow-sticker-sm ring-2 ring-white dark:ring-white/20">
                   <Thumb src={a.preview_url} alt={a.nome} sizes="48px" iconClassName="h-4 w-4" />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-medium">{a.nome}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="truncate font-display font-semibold">{a.nome}</span>
                     {/* `EM_ANALISE` era mostrado cru, com underscore e em caixa alta. */}
-                    <Badge variant="outline" className="shrink-0 rounded-full text-[11px] font-normal">
+                    <Badge variant={tomDoStatus(a.status)} className="shrink-0">
                       {rotuloArte(a.status)}
                     </Badge>
+                    <Badge variant="lilac" className="shrink-0">v{a.versao}</Badge>
                   </div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    v{a.versao} · {rotuloTipoArte(a.tipo)} · {a.autor?.nome ?? "—"} ·{" "}
+                  <div className="truncate text-xs font-semibold text-muted-foreground">
+                    {rotuloTipoArte(a.tipo)} · {a.autor?.nome ?? "—"} ·{" "}
                     {new Date(a.criado_em).toLocaleDateString("pt-BR")}
                   </div>
                 </div>
@@ -100,6 +108,7 @@ export default function ArtesDenseList({
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="rounded-full hover:bg-pink-soft"
                     title="Nova versão"
                     aria-label={`Nova versão de ${a.nome}`}
                     onClick={() => onNovaVersao(a.id)}
@@ -111,6 +120,7 @@ export default function ArtesDenseList({
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="rounded-full hover:bg-pink-soft"
                     title="Solicitar aprovação"
                     aria-label={`Solicitar aprovação de ${a.nome}`}
                     onClick={() => onPedirAprovacao(a.id)}
@@ -122,6 +132,7 @@ export default function ArtesDenseList({
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="rounded-full hover:bg-pink-soft"
                     title="Abrir"
                     aria-label={`Abrir ${a.nome}`}
                     onClick={() => onAbrir(a.id)}
@@ -138,17 +149,14 @@ export default function ArtesDenseList({
       {/* Carregar mais */}
       {hasMore && (
         <div className="flex justify-center">
-          <Button onClick={onLoadMore} variant="outline" disabled={loading}>
+          <StickerButton tone="ghost" onClick={onLoadMore} disabled={loading}>
             {loading ? "Carregando…" : "Carregar mais"}
-          </Button>
+          </StickerButton>
         </div>
       )}
 
-      {/* Uma linha: "não há nada" não merece a maior caixa da tela. */}
-      {!rows.length && (
-        <p className="py-6 text-sm text-muted-foreground">
-          Nenhuma arte neste projeto ainda.
-        </p>
+      {!rows.length && !loading && (
+        <EmptyState title="Nenhuma arte neste projeto ainda." />
       )}
     </div>
   );

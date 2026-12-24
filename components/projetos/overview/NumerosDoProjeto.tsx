@@ -36,11 +36,13 @@ function Bloco({
 }) {
   return (
     <div className="min-w-0 flex-1 px-4 py-3">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icone className="h-3.5 w-3.5 shrink-0" />
+      <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-lilac-soft shadow-sticker-sm">
+          <Icone className="h-3.5 w-3.5" />
+        </span>
         {rotulo}
       </div>
-      <div className="mt-1 text-sm">{children}</div>
+      <div className="mt-1.5 text-sm font-semibold">{children}</div>
     </div>
   );
 }
@@ -58,7 +60,7 @@ export default function NumerosDoProjeto({
   const semOrcamento = !resumo.orcamentoCentavos;
 
   return (
-    <div className="flex flex-col divide-y rounded-xl border bg-card sm:flex-row sm:divide-x sm:divide-y-0">
+    <div className="stitched relative flex flex-col divide-y divide-dashed rounded-[var(--radius)] border bg-card shadow-card sm:flex-row sm:divide-x sm:divide-y-0">
       <Bloco icone={BarChart3} rotulo="Progresso">
         {/* Sem `caption`: a barra já escreve "0/0 aprovadas" à esquerda. */}
         <ProgressoBar aprovadas={resumo.artesAprovadas ?? 0} total={resumo.artesTotal ?? 0} />

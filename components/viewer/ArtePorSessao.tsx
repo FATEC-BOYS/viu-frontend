@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { api, getAll, type ApiError } from "@/lib/api";
 import ArteNaTela from "@/components/viewer/ArteNaTela";
+import Logo from "@/components/atoms/Logo";
+import Mascot from "@/components/atoms/Mascot";
+import TemaMascoteToggle from "@/components/viewer/TemaMascoteToggle";
 
 /**
  * A arte pela própria conta — buscada pelo NAVEGADOR.
@@ -89,17 +92,24 @@ export default function ArtePorSessao({ id }: { id: string }) {
 
   if (estado === "carregando") {
     return (
-      <main className="grid h-[100dvh] place-items-center bg-background">
-        <p className="text-sm text-muted-foreground">Abrindo a arte…</p>
+      <main className="relative grid h-[100dvh] place-items-center bg-background p-6">
+        <TemaMascoteToggle className="absolute right-4 top-4 h-9 px-3 text-xs" />
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Logo width={72} />
+          <Mascot pose="arte" size={120} decorative />
+          <p className="font-display text-base font-semibold">Abrindo a arte… ♡</p>
+        </div>
       </main>
     );
   }
 
   if (estado === "sem-acesso" || !dados) {
     return (
-      <main className="grid h-[100dvh] place-items-center bg-background p-6 text-center">
-        <div className="max-w-sm space-y-1">
-          <p className="text-sm font-medium">Não encontramos esta arte</p>
+      <main className="relative grid h-[100dvh] place-items-center bg-background p-6 text-center">
+        <TemaMascoteToggle className="absolute right-4 top-4 h-9 px-3 text-xs" />
+        <div className="flex max-w-sm flex-col items-center gap-2 rounded-[1.625rem] border-2 border-dashed border-stitch bg-card p-6 shadow-card">
+          <Mascot pose="dormindo" size={110} decorative />
+          <p className="font-display text-lg font-semibold">Não encontramos esta arte</p>
           <p className="text-sm text-muted-foreground">
             Ela pode ter sido removida, ou pertencer a um projeto que não é seu.
           </p>

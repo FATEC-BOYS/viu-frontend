@@ -4,7 +4,6 @@
 import ExecucaoDoProjeto from "@/components/projetos/tarefas/ExecucaoDoProjeto";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { Loader2 } from "lucide-react";
 
 import {
@@ -70,7 +69,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import StickerButton from "@/components/atoms/StickerButton";
+import Mascot from "@/components/atoms/Mascot";
+import EmptyState from "@/components/molecules/EmptyState";
 import { Upload } from "lucide-react";
 import { getArteDetail, type ArteDetail } from "@/lib/artes";
 import ProjetoModal, { type ProjetoInitial } from "@/components/projetos/ProjetoModal";
@@ -541,18 +542,24 @@ export default function ProjetoPage() {
    */
   if (loading || carregandoSessao) {
     return (
-      <div className="p-6 flex items-center justify-center h-[50vh]">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground mr-2" />
-        Carregando projeto…
+      <div className="flex h-[50vh] flex-col items-center justify-center gap-3 p-6">
+        <Mascot pose="oi" size={120} decorative />
+        <p className="flex items-center gap-2 font-display font-semibold text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin" /> Carregando projeto…
+        </p>
       </div>
     );
   }
 
   if (!projeto) {
     return (
-      <div className="p-6 flex flex-col items-center gap-3">
-        <div className="text-destructive">Projeto não encontrado.</div>
-        <Link href="/projetos" className="underline text-sm">Voltar para Projetos</Link>
+      <div className="p-6">
+        <EmptyState
+          title="Projeto não encontrado."
+          description="Ele pode ter sido cancelado ou o link está velhinho."
+          actionLabel="Voltar para Projetos"
+          actionHref="/projetos"
+        />
       </div>
     );
   }
@@ -641,7 +648,7 @@ export default function ProjetoPage() {
                 faz sentido; aqui a pergunta é "o que está na minha mão", e
                 isso é lista.
               */}
-              <div className="rounded-xl border bg-card">
+              <div className="stitched relative rounded-[var(--radius)] border bg-card shadow-card">
                 <div className="p-4">
                   <ProximosPassos
                     passos={passos}
@@ -698,10 +705,10 @@ export default function ProjetoPage() {
                   VER as peças, que é o que ele veio fazer aqui; subir é do
                   designer, e o servidor recusa com 403. */}
               {ehDesignerDoProjeto && (
-                <Button className="shrink-0 gap-1.5" onClick={() => setSubindoArte(true)}>
+                <StickerButton tone="mint" size="lg" className="shrink-0 gap-1.5" onClick={() => setSubindoArte(true)}>
                   <Upload className="h-4 w-4" />
                   Subir nova arte
-                </Button>
+                </StickerButton>
               )}
             </div>
             {artErro ? <ErroDeConsulta mensagem="Não foi possível carregar as artes." tentar={() => loadArtes(false)} /> : artLoading && artRows.length === 0 ? (
@@ -736,6 +743,13 @@ export default function ProjetoPage() {
                   open={!!peekId}
                   onOpenChange={v => !v && setPeekId(null)}
                   arteId={peekId ?? ""}
+                  onNovaVersao={ehDesignerDoProjeto ? async arteId => {
+                    const detalhe = await getArteDetail(arteId);
+                    if (!detalhe) { toast.error("Não foi possível abrir esta arte."); return; }
+                    setPeekId(null);
+                    setArteVersao(detalhe);
+                  } : undefined}
+                  onSolicitarAprovacao={podeSolicitarAprovacao ? arteId => { setPeekId(null); setArteAprovacao(arteId); } : undefined}
                 />
               </>
             )}
@@ -804,7 +818,7 @@ export default function ProjetoPage() {
       <Dialog open={subindoArte} onOpenChange={setSubindoArte}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Subir nova arte</DialogTitle>
+            <DialogTitle className="font-display">Subir nova arte ♡</DialogTitle>
             <DialogDescription>Em {projeto.nome}.</DialogDescription>
           </DialogHeader>
           {subindoArte && (

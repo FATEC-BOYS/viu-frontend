@@ -281,7 +281,7 @@ describe("FeedbackViewer", () => {
 
   it("enables send button when comment has text", async () => {
     render(<FeedbackViewer {...defaultProps} />);
-    const textarea = screen.getByPlaceholderText("Escreva um comentário…");
+    const textarea = screen.getByPlaceholderText(/Escreva um comentário/);
     await userEvent.type(textarea, "Novo feedback");
     const sendBtn = screen.getByText("Enviar comentário");
     expect(sendBtn).not.toBeDisabled();
@@ -301,7 +301,7 @@ describe("FeedbackViewer", () => {
     enviarComentarioMock.mockResolvedValueOnce(newFeedback);
 
     render(<FeedbackViewer {...defaultProps} />);
-    const textarea = screen.getByPlaceholderText("Escreva um comentário…");
+    const textarea = screen.getByPlaceholderText(/Escreva um comentário/);
     await userEvent.type(textarea, "Novo comentário");
     await userEvent.click(screen.getByRole("button", { name: "Enviar comentário" }));
 
@@ -315,7 +315,7 @@ describe("FeedbackViewer", () => {
     enviarComentarioMock.mockRejectedValueOnce(new Error("Token expirado"));
 
     render(<FeedbackViewer {...defaultProps} />);
-    const textarea = screen.getByPlaceholderText("Escreva um comentário…");
+    const textarea = screen.getByPlaceholderText(/Escreva um comentário/);
     await userEvent.type(textarea, "Test");
     await userEvent.click(screen.getByText("Enviar comentário"));
 
@@ -378,7 +378,7 @@ describe("FeedbackViewer", () => {
     expect(screen.getByText("Clique na arte")).toBeInTheDocument();
 
     // Focus textarea and press C — should NOT toggle
-    const textarea = screen.getByPlaceholderText("Escreva um comentário…");
+    const textarea = screen.getByPlaceholderText(/Escreva um comentário/);
     textarea.focus();
     fireEvent.keyDown(textarea, { key: "c" });
     // Still in comment mode
@@ -649,7 +649,7 @@ describe("FeedbackViewer", () => {
   it("conta os comentários no cabeçalho da trilha", () => {
     render(<FeedbackViewer {...defaultProps} initialFeedbacks={[baseFeedback, resolvedFeedback]} />);
     const titulo = screen.getByRole("heading", { name: /Comentários/ });
-    expect(titulo).toHaveTextContent("(2)");
+    expect(titulo).toHaveTextContent(/Comentários\s*2/);
   });
 
   /* ---------------------------------------------------------------- */
@@ -682,7 +682,7 @@ describe("FeedbackViewer", () => {
     fireEvent.click(moldura, { clientX: 100, clientY: 50 });
 
     // Type comment and submit
-    const textarea = screen.getByPlaceholderText("Escreva um comentário…");
+    const textarea = screen.getByPlaceholderText(/Escreva um comentário/);
     await userEvent.type(textarea, "Pin comment");
     /*
      * Com marcação o compositor nasce no pin, e ali o rótulo encurta: o cartão

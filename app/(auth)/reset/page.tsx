@@ -3,16 +3,15 @@
 import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { api } from '@/lib/api'
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
+import StickerButton from '@/components/atoms/StickerButton';
+import StitchedCard from '@/components/atoms/StitchedCard';
+import StitchedInput from '@/components/atoms/StitchedInput';
+import { CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { senhaForteSchema } from '@/lib/schemas'
 
@@ -37,7 +36,7 @@ function ResetPasswordForm() {
   if (!token) {
     return (
       <div className="w-full max-w-md">
-        <Card className="w-full max-w-md">
+        <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl">Link inválido</CardTitle>
             <CardDescription>
@@ -49,7 +48,7 @@ function ResetPasswordForm() {
               Solicitar novo link
             </a>
           </CardFooter>
-        </Card>
+        </StitchedCard>
       </div>
     )
   }
@@ -86,7 +85,7 @@ function ResetPasswordForm() {
 
   return (
     <div className="w-full max-w-md">
-      <Card className="w-full max-w-md">
+      <StitchedCard washi className="mx-auto w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Definir nova senha</CardTitle>
           <CardDescription>Escolha uma nova senha para voltar a acessar sua conta.</CardDescription>
@@ -95,7 +94,7 @@ function ResetPasswordForm() {
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="password">Nova senha</Label>
-              <Input
+              <StitchedInput
                 id="password"
                 type="password"
                 placeholder="••••••••••••"
@@ -110,7 +109,7 @@ function ResetPasswordForm() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm">Confirmar senha</Label>
-              <Input
+              <StitchedInput
                 id="confirm"
                 type="password"
                 placeholder="••••••••••••"
@@ -130,9 +129,9 @@ function ResetPasswordForm() {
               </p>
             )}
 
-            <Button type="submit" className="w-full" disabled={sending}>
+            <StickerButton tone="mint" type="submit" className="w-full" disabled={sending}>
               {sending ? 'Salvando…' : 'Salvar nova senha'}
-            </Button>
+            </StickerButton>
           </form>
         </CardContent>
         <CardFooter className="flex justify-center text-sm">
@@ -140,7 +139,7 @@ function ResetPasswordForm() {
             Solicitar novo link
           </a>
         </CardFooter>
-      </Card>
+      </StitchedCard>
     </div>
   )
 }

@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import Mascot from '@/components/atoms/Mascot'
+import StickerButton from '@/components/atoms/StickerButton'
 
 /**
  * "É a sua vez" no lugar onde o cliente está: embaixo, no celular.
@@ -39,21 +40,24 @@ export default function BarraDecisao({
       toast.error(r.erro ?? 'Não foi possível registrar a decisão.')
       return
     }
-    toast.success(status === 'APROVADO' ? 'Arte aprovada' : 'Pedido de ajuste enviado')
+    toast.success(status === 'APROVADO' ? '♡ Aprovado! Registramos aqui com data e hora.' : 'Pedido de ajuste enviado ♡')
     setPedindoAjuste(false)
     setMotivo('')
   }
 
   return (
-    <div className="shrink-0 border-t border-primary/25 bg-primary/[0.06] px-4 py-3 lg:hidden">
-      <p className="text-sm font-medium">
-        Esta versão aguarda sua decisão
-        {versaoNumero ? (
-          <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">
-            v{versaoNumero}
-          </span>
-        ) : null}
-      </p>
+    <div className="shrink-0 border-t-2 border-dashed border-stitch bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
+      <div className="flex items-center gap-3">
+        <Mascot pose="coracao" size={54} decorative />
+        <div className="min-w-0">
+          <p className="font-display text-base font-semibold leading-tight">É a sua vez ♡</p>
+          <p className="text-xs text-muted-foreground">
+            Esta versão aguarda sua decisão
+            {versaoNumero ? <> · <span className="font-mono">v{versaoNumero}</span></> : null}
+            {' '}— sua escolha fica registrada aqui.
+          </p>
+        </div>
+      </div>
 
       {pedindoAjuste ? (
         <div className="mt-2 flex flex-col gap-2">
@@ -67,19 +71,20 @@ export default function BarraDecisao({
             autoFocus
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            placeholder="O que precisa mudar?"
-            className="min-h-20 text-sm"
+            placeholder="O que precisa mudar? Conta pra gente ♡"
+            className="min-h-20 rounded-[1.25rem] border-2 border-dashed border-stitch bg-background text-sm"
           />
           <div className="flex gap-2">
-            <Button
-              className="h-12 flex-1"
+            <StickerButton
+              tone="lilac"
+              className="h-12 flex-1 text-base"
               disabled={decidindo || motivo.trim().length === 0}
               onClick={() => decidir('REJEITADO', motivo.trim())}
             >
               {decidindo ? 'Enviando…' : 'Enviar pedido'}
-            </Button>
-            <Button
-              variant="ghost"
+            </StickerButton>
+            <StickerButton
+              tone="ghost"
               className="h-12"
               disabled={decidindo}
               onClick={() => {
@@ -88,24 +93,24 @@ export default function BarraDecisao({
               }}
             >
               Cancelar
-            </Button>
+            </StickerButton>
           </div>
         </div>
       ) : (
         /* `h-12` e largura dividida: é o alvo de toque, não um botão de
            formulário. O polegar precisa acertar sem zoom. */
         <div className="mt-2 flex gap-2">
-          <Button className="h-12 flex-1" disabled={decidindo} onClick={() => decidir('APROVADO')}>
-            {decidindo ? 'Enviando…' : 'Aprovar'}
-          </Button>
-          <Button
-            variant="outline"
-            className="h-12 flex-1"
+          <StickerButton tone="mint" className="h-14 flex-[1.25] text-base" disabled={decidindo} onClick={() => decidir('APROVADO')}>
+            {decidindo ? 'Enviando…' : '✓ Amei, aprovado!'}
+          </StickerButton>
+          <StickerButton
+            tone="ghost"
+            className="h-14 flex-1 text-base"
             disabled={decidindo}
             onClick={() => setPedindoAjuste(true)}
           >
-            Pedir ajustes
-          </Button>
+            Pedir um ajuste
+          </StickerButton>
         </div>
       )}
     </div>

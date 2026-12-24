@@ -4,7 +4,8 @@ import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import StitchedCard from '@/components/atoms/StitchedCard';
+import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { api } from '@/lib/api'
 
 /**
@@ -144,13 +145,13 @@ function Moldura({
 }) {
   return (
     <div className="w-full max-w-md">
-      <Card className="w-full max-w-md">
+      <StitchedCard washi className="mx-auto w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-xl">{titulo}</CardTitle>
           {apoio ? <CardDescription>{apoio}</CardDescription> : null}
         </CardHeader>
         <CardContent>{children}</CardContent>
-      </Card>
+      </StitchedCard>
     </div>
   )
 }

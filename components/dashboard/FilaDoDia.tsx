@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import Mascot from '@/components/atoms/Mascot'
+import Sparkle from '@/components/atoms/Sparkle'
+import StitchedCard from '@/components/atoms/StitchedCard'
 
 /**
  * Uma fila só, em vez de três cartões.
@@ -30,9 +33,9 @@ export type ItemDaFila = {
 }
 
 const PINO: Record<ItemDaFila['tipo'], string> = {
-  feedback: 'bg-primary',
-  tarefa: 'bg-pastel-lavanda',
-  prazo: 'bg-pastel-menta',
+  feedback: 'bg-pink text-[#7a2d52] dark:text-[#5c1f3d]',
+  tarefa: 'bg-lilac text-[#46307a] dark:text-[#e6dbff]',
+  prazo: 'bg-mint text-[#166b4d] dark:text-[#c9f5e3]',
 }
 
 /**
@@ -58,18 +61,16 @@ export default function FilaDoDia({
   proximoPasso?: ProximoPasso
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-      <h2 className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-        Precisa de você
+    <StitchedCard className="gap-3 px-5 py-4">
+      <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+        <Sparkle className="size-4" /> Precisa de você
       </h2>
 
       {itens.length === 0 ? (
-        <div className="flex items-center gap-3 rounded-lg border border-dashed bg-pastel-menta/15 p-4">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-pastel-menta text-base">
-            ✓
-          </span>
+        <div className="flex items-center gap-3 rounded-[var(--radius)] border-2 border-dashed border-stitch bg-mint-soft/60 p-4">
+          <Mascot pose="festa" size={64} decorative className="shrink-0" />
           <div>
-            <p className="text-sm font-medium">
+            <p className="font-display text-sm font-semibold">
               {proximoPasso ? 'A fila ainda não começou' : 'Nada na fila'}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -87,12 +88,12 @@ export default function FilaDoDia({
             <li key={`${item.tipo}-${item.id}`} className="border-b last:border-b-0">
               <Link
                 href={item.href}
-                className="flex items-stretch gap-3 rounded-md py-2.5 transition-colors hover:bg-muted/50"
+                className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-pink-soft/70"
               >
-                <span aria-hidden className={`w-[3px] shrink-0 rounded-full ${PINO[item.tipo]}`} />
+                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold shadow-sticker-sm ${PINO[item.tipo]}`}>{item.tipo === 'feedback' ? '💬' : item.tipo === 'tarefa' ? '✦' : '☀'}</span>
                 <span className="min-w-0 flex-1">
                   <span className="sr-only">{NOME_DO_TIPO[item.tipo]}: </span>
-                  <span className="block truncate text-sm font-medium">{item.titulo}</span>
+                  <span className="block truncate text-sm font-bold">{item.titulo}</span>
                   <span className="block truncate text-xs text-muted-foreground">{item.apoio}</span>
                 </span>
               </Link>
@@ -100,6 +101,6 @@ export default function FilaDoDia({
           ))}
         </ul>
       )}
-    </div>
+    </StitchedCard>
   )
 }

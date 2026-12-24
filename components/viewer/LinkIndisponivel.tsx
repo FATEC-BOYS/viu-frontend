@@ -1,5 +1,9 @@
 import Link from 'next/link'
 import { LinkIcon, Clock, Ban, Eye, RefreshCw } from 'lucide-react'
+import Logo from '@/components/atoms/Logo'
+import Mascot from '@/components/atoms/Mascot'
+import StickerButton from '@/components/atoms/StickerButton'
+import TemaMascoteToggle from '@/components/viewer/TemaMascoteToggle'
 
 /**
  * A tela de quando o link não abre.
@@ -121,33 +125,23 @@ export default function LinkIndisponivel({
   const { icone: Icone, titulo, ajuda } = conteudo(motivo, expiraEm)
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center bg-background px-6">
-      <div className="w-full max-w-sm space-y-4 text-center">
-        <Icone className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
-        <h1 className="text-balance text-lg font-semibold">{titulo}</h1>
+    <main className="paper-grid relative flex min-h-[100dvh] items-center justify-center bg-background px-6 py-10">
+      <TemaMascoteToggle className="absolute right-4 top-4 h-9 px-3 text-xs" />
+      <div className="stitched relative w-full max-w-sm space-y-3 rounded-[1.625rem] border-2 border-dashed border-stitch bg-card p-6 pt-8 text-center shadow-card">
+        <span aria-hidden className="washi pointer-events-none absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-3 rounded-[3px]" />
+        <Logo width={72} className="mx-auto block" />
+        <Mascot pose={motivo === 'FALHA_TEMPORARIA' ? 'oi' : 'dormindo'} size={120} decorative className="mx-auto" />
+        <Icone className="mx-auto h-6 w-6 text-lilac-deep" aria-hidden />
+        <h1 className="text-balance font-display text-xl font-semibold leading-tight">{titulo}</h1>
         <p className="text-pretty text-sm text-muted-foreground">{ajuda}</p>
-        {/*
-          Uma saída, e só uma. Quem chegou aqui provavelmente não tem conta no
-          VIU — oferecer "entrar" seria mandá-lo para outra porta fechada.
-
-          A exceção é a falha temporária: ali insistir é a ação certa, e é o
-          único caso em que a pessoa resolve sozinha.
-        */}
         {motivo === 'FALHA_TEMPORARIA' && tentarEm ? (
-          <Link
-            href={tentarEm}
-            prefetch={false}
-            className="inline-block rounded-md border px-4 py-2 text-sm font-medium"
-          >
-            Tentar de novo
-          </Link>
+          <StickerButton asChild tone="mint" className="h-12 w-full text-base">
+            <Link href={tentarEm} prefetch={false}>Tentar de novo</Link>
+          </StickerButton>
         ) : (
-          <Link
-            href="/"
-            className="inline-block text-sm font-medium underline underline-offset-2"
-          >
-            Conhecer o VIU
-          </Link>
+          <StickerButton asChild tone="ghost" className="h-11">
+            <Link href="/">Conhecer o VIU</Link>
+          </StickerButton>
         )}
       </div>
     </main>

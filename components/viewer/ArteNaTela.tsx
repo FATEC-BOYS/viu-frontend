@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import ErroDeConsulta from "@/components/layout/ErroDeConsulta";
 import ViewerShell from "@/components/viewer/ViewerShell";
+import Logo from "@/components/atoms/Logo";
+import Mascot from "@/components/atoms/Mascot";
+import TemaMascoteToggle from "@/components/viewer/TemaMascoteToggle";
 import { paraFeedbackItem } from "@/components/viewer/types";
 
 /**
@@ -83,13 +86,16 @@ export default function ArteNaTela({ token, d }: { token: string; d: any }) {
      */
     return (
       <main className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-        <header className="flex shrink-0 items-baseline gap-2 border-b px-4 py-2.5">
-          <h1 className="truncate text-sm font-semibold tracking-tight">{arte.nome}</h1>
+        <header className="flex shrink-0 items-center gap-3 border-b-2 border-dashed border-stitch bg-card px-4 py-2.5">
+          <Logo width={52} />
+          <h1 className="min-w-0 flex-1 truncate font-display text-base font-semibold">{arte.nome}</h1>
           <span className="font-mono text-xs text-muted-foreground">v{arte.versao}</span>
+          <TemaMascoteToggle className="h-9 shrink-0 px-3 text-xs" />
         </header>
         <div className="grid flex-1 place-items-center bg-canvas p-6 text-center">
-          <div className="max-w-sm space-y-1">
-            <p className="text-sm font-medium">Não foi possível abrir esta arte</p>
+          <div className="flex max-w-sm flex-col items-center gap-2 rounded-[1.625rem] border-2 border-dashed border-stitch bg-card p-6 shadow-card">
+            <Mascot pose="dormindo" size={110} decorative />
+            <p className="font-display text-lg font-semibold">Não foi possível abrir esta arte</p>
             <p className="text-sm text-muted-foreground">
               Recarregue a página para tentar abrir o arquivo. Se o problema continuar,
               avise quem enviou a arte.
@@ -111,15 +117,15 @@ export default function ArteNaTela({ token, d }: { token: string; d: any }) {
 
   return (
     <div className="flex h-[100dvh] flex-col">
-      <div className="shrink-0 border-b bg-background px-4 py-2 space-y-2">
-        <label className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="shrink-0 space-y-2 border-b-2 border-dashed border-stitch bg-lilac-soft/50 px-4 py-2">
+        <label className="flex flex-wrap items-center gap-2 font-display text-sm font-semibold">
           Histórico de versões
-          <select aria-label="Versão exibida" className="rounded border bg-background px-2 py-1" value={numero ?? d.arte.versao} onChange={e => setNumero(Number(e.target.value))}>
+          <select aria-label="Versão exibida" className="rounded-full border-2 border-dashed border-stitch bg-card px-3 py-1.5 font-sans text-sm font-semibold text-ink shadow-sticker-sm" value={numero ?? d.arte.versao} onChange={e => setNumero(Number(e.target.value))}>
             <option value={d.arte.versao}>v{d.arte.versao} · Atual</option>
             {versoesReais.filter(v => v.numero !== d.arte.versao).map(v => <option key={v.id} value={v.numero}>v{v.numero} · {new Date(v.criadoEm).toLocaleDateString('pt-BR')}</option>)}
           </select>
         </label>
-        {historica && <p className="text-sm font-medium">Versão anterior · somente consulta. Volte à versão atual para comentar ou decidir.</p>}
+        {historica && <p className="inline-block rounded-full border-2 border-dashed border-stitch bg-butter-soft px-3 py-1 text-sm font-semibold text-ink">Versão anterior · somente consulta. Volte à versão atual para comentar ou decidir.</p>}
         {(selecionada ?? versoesReais.find(v => v.numero === d.arte.versao))?.descricao && <p className="text-sm text-muted-foreground">O que mudou: {(selecionada ?? versoesReais.find(v => v.numero === d.arte.versao))?.descricao}</p>}
         {erroHistorico && <ErroDeConsulta mensagem="Não foi possível carregar o histórico de versões." tentar={carregar} />}
         {d.erroFeedbacks && <ErroDeConsulta mensagem="Não foi possível carregar os comentários." tentar={() => window.location.reload()} />}
@@ -128,6 +134,7 @@ export default function ArteNaTela({ token, d }: { token: string; d: any }) {
     {!arteForClient.arquivo ? <ErroDeConsulta mensagem="Não foi possível abrir o arquivo desta versão." tentar={carregar} /> : <ViewerShell
       key={`${arte.id}-${arte.versao}`}
       historica={historica}
+      viaLink={Boolean(token)}
       arte={arteForClient}
       initialFeedbacks={feedbacks}
       onFeedbacksChange={guardarFeedbacks}

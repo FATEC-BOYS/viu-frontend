@@ -4,7 +4,8 @@ import ErroDeConsulta from '@/components/layout/ErroDeConsulta';
 import { useEffect, useMemo, useState } from "react";
 import Thumb from "@/components/layout/Thumb";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
+import StickerButton from "@/components/atoms/StickerButton";
+import Mascot from "@/components/atoms/Mascot";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -68,15 +69,17 @@ export default function ArteQuickPeekDrawer({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[90vh]">
+      <DrawerContent className="max-h-[92vh] rounded-t-[var(--radius)]">
         <DrawerHeader>
-          <DrawerTitle className="flex items-center gap-2">
+          <DrawerTitle className="flex flex-wrap items-center gap-2 font-display text-xl">
+            <Mascot pose="arte" size={52} decorative className="hidden sm:block" />
             {peek?.arte?.nome ?? "Arte"}
             {peek?.arte?.status && (
-              <Badge variant="outline" className="rounded-full">
+              <Badge variant={peek.arte.status === "APROVADO" ? "pink" : peek.arte.status === "REJEITADO" ? "butter" : "lilac"}>
                 {rotuloArte(peek.arte.status)}
               </Badge>
             )}
+            {last && <Badge variant="lilac">v{last.versao}</Badge>}
           </DrawerTitle>
           {peek?.arte?.tipo && (
             <DrawerDescription>{peek.arte.tipo} • {peek.arte.autor?.nome ?? "—"} • {peek.arte?.criado_em ? new Date(peek.arte.criado_em).toLocaleDateString("pt-BR") : ""}</DrawerDescription>
@@ -86,7 +89,8 @@ export default function ArteQuickPeekDrawer({
         {erro && <ErroDeConsulta mensagem="Não foi possível carregar a arte e seu histórico." tentar={() => setTentativa(v => v + 1)} />}
         {!erro && <div className="px-6 pb-6 grid gap-6 md:grid-cols-2">
           {/* Preview grande */}
-          <div className="relative rounded-xl border overflow-hidden min-h-[280px] bg-muted">
+          {/* Canvas neutro nos dois temas: chrome fofo, arte calma. */}
+          <div className="relative min-h-[280px] overflow-hidden rounded-[var(--radius)] bg-canvas shadow-sticker-sm ring-4 ring-white dark:ring-white/15">
             {loading ? (
               <div className="h-full grid place-items-center text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin mr-2" />
@@ -110,8 +114,9 @@ export default function ArteQuickPeekDrawer({
                 className="object-contain"
               />
             ) : (
-              <div className="h-full grid place-items-center text-xs text-muted-foreground">
-                Sem preview disponível
+              <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+                <Mascot pose="dormindo" size={110} decorative />
+                <p className="text-sm font-semibold text-muted-foreground">Sem preview disponível</p>
               </div>
             )}
           </div>
@@ -120,12 +125,12 @@ export default function ArteQuickPeekDrawer({
           <div className="space-y-4">
             {/* Versões */}
             <div>
-              <div className="text-sm font-medium mb-2">Versões</div>
-              <ScrollArea className="h-40 rounded-md border">
+              <div className="mb-2 font-display text-base font-semibold">Versões</div>
+              <ScrollArea className="stitched relative h-40 rounded-[var(--radius)] border bg-card">
                 <ul className="p-2 space-y-2">
                   {peek?.versoes?.map((v) => (
-                    <li key={v.id} className={cn("rounded-md p-2 border flex items-center gap-3")}>
-                      <div className="text-xs w-8 shrink-0 text-center font-medium">v{v.versao}</div>
+                    <li key={v.id} className={cn("flex items-center gap-3 rounded-2xl border border-dashed p-2", v.id === last?.id && "bg-lilac-soft/60")}>
+                      <Badge variant={v.id === last?.id ? "lilac" : "sky"} className="shrink-0">v{v.versao}</Badge>
                       <div className="min-w-0 flex-1">
                         <div className="text-xs">{rotuloArte(v.status)}</div>
                         <div className="text-[10px] text-muted-foreground">
@@ -133,14 +138,16 @@ export default function ArteQuickPeekDrawer({
                         </div>
                       </div>
                       {v.preview_url ? (
-                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-muted">
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-canvas ring-2 ring-white dark:ring-white/20">
                           <Thumb src={v.preview_url} alt={`v${v.versao}`} sizes="40px" iconClassName="h-3 w-3" />
                         </div>
                       ) : null}
                     </li>
                   ))}
                   {!peek?.versoes?.length && (
-                    <li className="text-xs text-muted-foreground p-2">Sem versões</li>
+                    <li className="flex items-center gap-2 p-2 text-xs font-semibold text-muted-foreground">
+                      <Mascot pose="dormindo" size={40} decorative /> Sem versões ainda.
+                    </li>
                   )}
                 </ul>
               </ScrollArea>
@@ -150,18 +157,25 @@ export default function ArteQuickPeekDrawer({
 
             {/* Feedbacks */}
             <div>
-              <div className="text-sm font-medium mb-2">Feedbacks recentes</div>
-              <ScrollArea className="h-32 rounded-md border">
+              <div className="mb-2 font-display text-base font-semibold">Feedbacks recentes</div>
+              <ScrollArea className="stitched relative h-32 rounded-[var(--radius)] border bg-card">
                 <ul className="p-2 space-y-2">
                   {peek?.feedbacks?.map((f) => (
-                    <li key={f.id} className="rounded-md p-2 border">
-                      <div className="text-xs font-medium">{f.autor.nome}</div>
-                      <div className="text-xs text-muted-foreground">{new Date(f.criado_em).toLocaleString("pt-BR")}</div>
-                      <div className="text-sm mt-1 line-clamp-2">{f.conteudo}</div>
+                    <li key={f.id} className="flex gap-2.5 p-1">
+                      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-pink font-display text-xs font-bold text-[#7a2d52] shadow-sticker-sm">
+                        {f.autor.nome?.trim()?.[0]?.toUpperCase() ?? "♡"}
+                      </span>
+                      <div className="min-w-0 rounded-[4px_18px_18px_18px] border-2 border-dashed bg-background px-3 py-2">
+                        <div className="text-xs font-bold">{f.autor.nome}</div>
+                        <div className="text-[11px] font-semibold text-muted-foreground">{new Date(f.criado_em).toLocaleString("pt-BR")}</div>
+                        <div className="mt-1 line-clamp-2 text-sm font-semibold">{f.conteudo}</div>
+                      </div>
                     </li>
                   ))}
                   {!peek?.feedbacks?.length && (
-                    <li className="text-xs text-muted-foreground p-2">Sem feedbacks</li>
+                    <li className="flex items-center gap-2 p-2 text-xs font-semibold text-muted-foreground">
+                      <Mascot pose="dormindo" size={40} decorative /> Sem feedbacks ainda.
+                    </li>
                   )}
                 </ul>
               </ScrollArea>
@@ -169,19 +183,19 @@ export default function ArteQuickPeekDrawer({
           </div>
         </div>}
 
-        <DrawerFooter className="flex items-center justify-between">
+        <DrawerFooter className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-muted-foreground">
             Dica: você pode enviar esta versão para aprovação diretamente daqui.
           </div>
           <div className="flex gap-2">
             {!erro && peek && arteId && onVerFeedbacks && (
-              <Button variant="outline" onClick={() => onVerFeedbacks(arteId)}>Ver feedbacks</Button>
+              <StickerButton tone="ghost" onClick={() => onVerFeedbacks(arteId)}>Ver feedbacks</StickerButton>
             )}
             {!erro && peek && arteId && onNovaVersao && (
-              <Button variant="outline" onClick={() => onNovaVersao(arteId)}>Nova versão</Button>
+              <StickerButton tone="mint" onClick={() => onNovaVersao(arteId)}>Nova versão</StickerButton>
             )}
             {!erro && peek && arteId && onSolicitarAprovacao && (
-              <Button onClick={() => onSolicitarAprovacao(arteId)}>Solicitar aprovação</Button>
+              <StickerButton tone="lilac" onClick={() => onSolicitarAprovacao(arteId)}>Solicitar aprovação</StickerButton>
             )}
           </div>
         </DrawerFooter>

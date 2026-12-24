@@ -5,15 +5,15 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
+import StickerButton from '@/components/atoms/StickerButton';
+import StitchedCard from '@/components/atoms/StitchedCard';
+import StitchedInput from '@/components/atoms/StitchedInput';
+import { CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MailCheck } from 'lucide-react'
 
@@ -58,7 +58,7 @@ function RecuperarPageConteudo() {
   if (sent) {
     return (
       <div className="w-full max-w-md">
-        <Card className="w-full max-w-md">
+        <StitchedCard washi className="mx-auto w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-2">
               <MailCheck className="h-10 w-10 text-primary" />
@@ -74,14 +74,14 @@ function RecuperarPageConteudo() {
               Voltar para o login
             </Link>
           </CardFooter>
-        </Card>
+        </StitchedCard>
       </div>
     )
   }
 
   return (
     <div className="w-full max-w-md">
-      <Card className="w-full max-w-md">
+      <StitchedCard washi className="mx-auto w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Esqueci minha senha</CardTitle>
           <CardDescription>Informe o e-mail da sua conta para solicitar um link e criar uma nova senha.</CardDescription>
@@ -90,7 +90,7 @@ function RecuperarPageConteudo() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
-              <Input
+              <StitchedInput
                 id="email"
                 type="email"
                 autoComplete="email"
@@ -105,9 +105,9 @@ function RecuperarPageConteudo() {
             {erro && (
               <p className="text-sm text-center text-destructive" aria-live="polite">{erro}</p>
             )}
-            <Button type="submit" className="w-full" disabled={sending}>
+            <StickerButton tone="mint" type="submit" className="w-full" disabled={sending}>
               {sending ? 'Enviando...' : 'Enviar link de recuperação'}
-            </Button>
+            </StickerButton>
           </form>
         </CardContent>
         <CardFooter className="flex justify-center text-sm">
@@ -115,7 +115,7 @@ function RecuperarPageConteudo() {
             Voltar para o login
           </Link>
         </CardFooter>
-      </Card>
+      </StitchedCard>
     </div>
   )
 }

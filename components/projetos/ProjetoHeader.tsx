@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import StickerButton from "@/components/atoms/StickerButton";
+import Mascot from "@/components/atoms/Mascot";
+import Sparkle from "@/components/atoms/Sparkle";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { MoreVertical, ArrowLeft, Users } from "lucide-react";
@@ -9,15 +11,12 @@ import type { Projeto } from "@/lib/projects";
 
 type PillTone = "default" | "warning" | "success";
 
-function pillClasses(tone: PillTone) {
-  // usamos variant válido e ajustamos a cor via classes utilitárias
+function pillVariant(tone: PillTone) {
+  // Status como adesivo pastel, igual ao protótipo tcholinha.
   switch (tone) {
-    case "success":
-      return "border-emerald-200 text-emerald-800 bg-emerald-50 dark:bg-emerald-950/40";
-    case "warning":
-      return "border-amber-200 text-amber-800 bg-amber-50 dark:bg-amber-950/40";
-    default:
-      return "border-muted-foreground/20 text-foreground bg-background";
+    case "success": return "pink" as const;
+    case "warning": return "butter" as const;
+    default: return "lilac" as const;
   }
 }
 
@@ -71,30 +70,33 @@ export default function ProjetoHeader({
      * Agora as ações descem para a linha de baixo quando não cabem.
      */
     <header className="flex flex-wrap items-start justify-between gap-3">
+      <Mascot pose="arte" size={76} decorative className="hidden shrink-0 sm:block" />
       <div className="min-w-0 flex-1 basis-64">
         {/* Breadcrumb simples */}
-        <div className="mb-1 text-xs text-muted-foreground">
+        <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+          <Sparkle className="size-3.5 text-spark" />
           <Link href="/projetos" className="hover:underline">Projetos</Link>
-          <span className="mx-1">/</span>
+          <span aria-hidden>/</span>
           <span className="truncate">Projeto</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 truncate text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="min-w-0 truncate font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             {projeto.nome}
           </h1>
 
           {statusPill && (
-            <Badge
-              // use uma variante existente e pinte via className
-              variant="outline"
-              className={`rounded-full px-2 py-0.5 text-xs ${pillClasses(statusPill.tone)}`}
-            >
+            <Badge variant={pillVariant(statusPill.tone)} className="shrink-0">
               {statusPill.label}
             </Badge>
           )}
         </div>
 
+        {projeto.cliente?.nome && (
+          <p className="mt-0.5 text-sm font-bold text-muted-foreground">
+            para {projeto.cliente.nome} <span aria-hidden>♡</span>
+          </p>
+        )}
         {projeto.descricao && (
           <p className="text-muted-foreground mt-1 line-clamp-2 max-w-2xl">
             {projeto.descricao}
@@ -103,30 +105,30 @@ export default function ProjetoHeader({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" asChild>
+        <StickerButton tone="ghost" size="sm" asChild>
           <Link href="/projetos" className="inline-flex items-center gap-2">
             <ArrowLeft className="h-4 w-4" /> Voltar
           </Link>
-        </Button>
+        </StickerButton>
 
         {podeEditar && onPessoas && (
-          <Button variant="outline" size="sm" onClick={onPessoas}>
+          <StickerButton tone="ghost" size="sm" onClick={onPessoas}>
             <Users className="mr-1 h-4 w-4" aria-hidden /> Pessoas
-          </Button>
+          </StickerButton>
         )}
 
         {podeEditar && (
-          <Button variant="outline" size="sm" onClick={onEditar}>
+          <StickerButton tone="lilac" size="sm" onClick={onEditar}>
             Editar
-          </Button>
+          </StickerButton>
         )}
 
         {podeEditar && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="secondary" size="sm" aria-label="Mais ações">
+            <StickerButton tone="ghost" size="sm" aria-label="Mais ações">
               <MoreVertical className="h-4 w-4" />
-            </Button>
+            </StickerButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem onClick={onDuplicar}>Duplicar projeto</DropdownMenuItem>
