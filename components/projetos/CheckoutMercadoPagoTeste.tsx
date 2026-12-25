@@ -21,6 +21,14 @@ export default function CheckoutMercadoPagoTeste({ projetoId }: { projetoId: str
     catch { setDados(null) }
   }, [path])
   useEffect(() => { void consultar() }, [consultar])
+  async function conferir() {
+    if (processando.current) return
+    processando.current=true; setOcupado(true); setErro(false)
+    try {
+      setDados(schema.parse(await api.post<unknown>(path + '/conferir')).data)
+    } catch { setErro(true) }
+    finally { processando.current=false; setOcupado(false) }
+  }
   async function pagar() {
     if (processando.current) return
     processando.current=true; setOcupado(true); setErro(false)
@@ -35,6 +43,7 @@ export default function CheckoutMercadoPagoTeste({ projetoId }: { projetoId: str
   if (!dados?.disponivel) return null
   const valor = (dados.valor ?? 0)/100
   const status = dados.status === 'APROVADO' ? 'Pagamento fictício confirmado' :
+    dados.status === 'EXPIRADO' ? 'Link expirado. Atualize o status para conferir se o pagamento chegou.' :
     dados.status === 'ABERTO' ? 'Aguardando pagamento de teste' : dados.status === 'REVISAR' || dados.status === 'CRIANDO' ? 'Checkout em revisão' : 'Aguardando início do teste'
   return <Card>
     <CardHeader><CardTitle className="text-base">Pagamento de teste — Mercado Pago</CardTitle></CardHeader>
@@ -42,9 +51,9 @@ export default function CheckoutMercadoPagoTeste({ projetoId }: { projetoId: str
       <p className="text-sm text-muted-foreground">Use somente a conta compradora fictícia. Este piloto não movimenta o saldo do VIU.</p>
       <p className="text-sm font-medium" role="status">{status}</p>
       <p>{valor.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} (fictício)</p>
-      {dados.podePagar && <Button type="button" disabled={ocupado} onClick={pagar}>{ocupado ? 'Abrindo…' : 'Abrir checkout de teste'}</Button>}
-      <Button type="button" variant="outline" disabled={ocupado} onClick={consultar}>Atualizar status do teste</Button>
-      {erro && <p role="alert" className="text-sm">Não foi possível abrir o checkout de teste. Atualize o status antes de tentar novamente.</p>}
+      {dados.podePagar && !erro && <Button type="button" disabled={ocupado} onClick={pagar}>{ocupado ? 'Aguarde…' : 'Abrir checkout de teste'}</Button>}
+      <Button type="button" variant="outline" disabled={ocupado} onClick={conferir}>Atualizar status do teste</Button>
+      {erro && <p role="alert" className="text-sm">Não foi possível concluir a operação de teste. Atualize o status antes de tentar novamente.</p>}
     </CardContent>
   </Card>
 }
