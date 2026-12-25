@@ -34,6 +34,39 @@ describe('createNovaVersao', () => {
     const [, , init] = vi.mocked(apiUpload).mock.calls[0]
     expect((init as any).onProgress).toBe(onProgress)
   })
+
+  /*
+   * Os feedbacks que a versão atende viajam como JSON num campo do
+   * multipart — é o contrato com o backend, que descarta id de outra arte
+   * em vez de recusar o upload.
+   */
+  it('manda feedbackIds como JSON no multipart', async () => {
+    vi.mocked(apiUpload).mockResolvedValue({ data: {} } as any)
+
+    await createNovaVersao({
+      arteId: 'arte1',
+      file: new File([], 'x.png'),
+      feedbackIds: ['fb1', 'fb2'],
+    })
+
+    const [, form] = vi.mocked(apiUpload).mock.calls[0]
+    expect((form as FormData).get('feedbackIds')).toBe('["fb1","fb2"]')
+  })
+
+  it('sem feedback selecionado, o campo nem vai — seleção é opcional', async () => {
+    vi.mocked(apiUpload).mockResolvedValue({ data: {} } as any)
+
+    await createNovaVersao({ arteId: 'arte1', file: new File([], 'x.png') })
+    await createNovaVersao({
+      arteId: 'arte1',
+      file: new File([], 'x.png'),
+      feedbackIds: [],
+    })
+
+    for (const [, form] of vi.mocked(apiUpload).mock.calls) {
+      expect((form as FormData).get('feedbackIds')).toBeNull()
+    }
+  })
 })
 
 /**
