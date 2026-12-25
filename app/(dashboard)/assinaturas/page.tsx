@@ -99,10 +99,11 @@ export default function AssinaturaPage() {
        * out.", enquanto o servidor já tinha desligado a renovação. Quem sabe
        * o que aconteceu é quem escreveu.
        */
+      const eraCheckout = linha.status === 'PENDENTE'
       await pagamentosApi.cancelarAssinatura(linha.id)
       const atual = await pagamentosApi.getMinhaAssinatura()
       setVigencia(atual.data)
-      toast.success('Assinatura cancelada.')
+      toast.success(eraCheckout ? 'Checkout pendente cancelado. Você continua no Gratuito.' : 'Assinatura cancelada.')
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao cancelar assinatura.')
     } finally {
@@ -114,6 +115,14 @@ export default function AssinaturaPage() {
   const situacao = vigencia ? situacaoDaAssinatura(vigencia) : null
   const plano = vigencia?.plano ?? null
   const linha = vigencia?.assinatura ?? null
+  /*
+   * Gratuito com linha é o caso normal de quem se cadastrou: o cadastro
+   * cria a assinatura ATIVA. Ler só `linha` mostrava datas de cobrança
+   * vazias, escondia o convite para upgrade e — via `situacao` — oferecia
+   * cancelar o piso da conta.
+   */
+  const ehGratuito = plano?.precoMensal === 0
+  const checkoutPendente = linha?.status === 'PENDENTE'
 
   return (
     <FadeIn className="mx-auto w-full max-w-3xl p-6 space-y-6">
@@ -192,7 +201,7 @@ export default function AssinaturaPage() {
                * isso o plano diz.
                */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {linha ? (
+                {linha && !ehGratuito ? (
                   <>
                     <InfoItem icon={Calendar} label="Início" value={fmt(linha.periodoInicio)} />
                     {/*
@@ -215,6 +224,9 @@ export default function AssinaturaPage() {
                   <>
                     <InfoItem icon={FolderKanban} label="Projetos" value={limite(plano.limitesProjetos)} />
                     <InfoItem icon={Image} label="Artes" value={limite(plano.limitesArtes)} />
+                    {checkoutPendente && linha && (
+                      <InfoItem icon={Clock} label="Checkout pendente" value={linha.plano.nome} />
+                    )}
                   </>
                 )}
                 <InfoItem
@@ -239,14 +251,16 @@ export default function AssinaturaPage() {
                     className="rounded-xl"
                     onClick={() => setConfirmOpen(true)}
                   >
-                    Cancelar assinatura
+                    {checkoutPendente ? 'Cancelar checkout pendente' : 'Cancelar assinatura'}
                   </Button>
                 </motion.div>
               )}
 
               {/* Quem está no Gratuito não tem o que cancelar — tem para onde
-                  subir, e essa era a única coisa que a tela não oferecia. */}
-              {!linha && (
+                  subir, e essa era a única coisa que a tela não oferecia.
+                  Vale também para quem tem a linha do Gratuito criada no
+                  cadastro, que era justamente quem não via este botão. */}
+              {ehGratuito && !checkoutPendente && (
                 <Button size="sm" variant="outline" className="rounded-xl" onClick={() => router.push('/planos')}>
                   Ver planos disponíveis
                 </Button>
@@ -260,17 +274,24 @@ export default function AssinaturaPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Cancelar assinatura</DialogTitle>
+            <DialogTitle>
+              {checkoutPendente ? 'Cancelar checkout pendente' : 'Cancelar assinatura'}
+            </DialogTitle>
             <DialogDescription>
-              {/* A promessa e o código agora dizem a mesma coisa: o servidor
-                  desliga a renovação e mantém o plano até a data paga. */}
-              {linha?.periodoFim
-                ? `A renovação é desligada e seu plano continua valendo até ${fmt(linha.periodoFim)}. Depois disso você volta ao Gratuito.`
-                : 'A renovação é desligada e você volta ao plano Gratuito.'}
+              {checkoutPendente
+                ? `O checkout do plano ${linha?.plano.nome ?? 'pago'} é encerrado sem cobrança ` +
+                  'e você continua no Gratuito. Dá para fazer upgrade de novo quando quiser.'
+                : /* A promessa e o código agora dizem a mesma coisa: o servidor
+                     desliga a renovação e mantém o plano até a data paga. */
+                  linha?.periodoFim
+                  ? `A renovação é desligada e seu plano continua valendo até ${fmt(linha.periodoFim)}. Depois disso você volta ao Gratuito.`
+                  : 'A renovação é desligada e você volta ao plano Gratuito.'}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
-            <Button variant="ghost" onClick={() => setConfirmOpen(false)}>Manter assinatura</Button>
+            <Button variant="ghost" onClick={() => setConfirmOpen(false)}>
+              {checkoutPendente ? 'Manter checkout' : 'Manter assinatura'}
+            </Button>
             <Button
               variant="destructive"
               onClick={handleCancelar}
