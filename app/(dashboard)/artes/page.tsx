@@ -2,7 +2,10 @@
 
 import Thumb from "@/components/layout/Thumb";
 import EmptyState from "@/components/layout/EmptyState";
-import { FadeIn } from "@/components/layout/Motion";
+import EmptyStateMascote from "@/components/molecules/EmptyState";
+import StickerButton from "@/components/atoms/StickerButton";
+import WashiTape from "@/components/atoms/WashiTape";
+import PageShell from "@/components/layout/PageShell";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -36,7 +39,7 @@ import {
 } from "@/components/ui/dialog";
 
 import {
-  Upload, Search, Calendar, User, FileImage, Loader2, Eye, Download,
+  Upload, Search, User, Loader2, Eye, Download,
   MessageSquare, CheckCircle2, Clock, XCircle, AlertCircle, Layers3, Filter,
   SlidersHorizontal, ChevronsUpDown, FolderOpen, Users
 } from "lucide-react";
@@ -115,21 +118,27 @@ const ORDEM_LABEL: Record<OrdemDeArtes, string> = {
 
 /* ===================== UI Auxiliares ===================== */
 function StatusBadge({ status }: { status: string }) {
+  /*
+   * Mesmo vocabulário de pill do drawer (#197): manteiga espera, rosa
+   * aprovou, lilás pede ajuste. O vermelho "destructive" lia como erro da
+   * designer, quando é só o cliente pedindo outra rodada.
+   */
   const statusConfig = {
-    EM_ANALISE: { label: "Em Análise", variant: "outline" as const, icon: Clock },
-    APROVADO:   { label: "Aprovado",   variant: "default" as const, icon: CheckCircle2 },
-    REJEITADO:  { label: "Ajustes pedidos",  variant: "destructive" as const, icon: XCircle },
+    EM_ANALISE: { label: "Em análise", variant: "butter" as const, icon: Clock },
+    APROVADO:   { label: "Aprovado ♡", variant: "pink" as const, icon: CheckCircle2 },
+    REJEITADO:  { label: "Ajustes pedidos", variant: "lilac" as const, icon: XCircle },
+    REVISAO:    { label: "Em revisão", variant: "sky" as const, icon: Clock },
   };
   const config =
     statusConfig[status as keyof typeof statusConfig] ?? {
       label: status,
-      variant: "outline" as const,
+      variant: "neutral" as const,
       icon: AlertCircle,
     };
   const Icon = config.icon;
   return (
-    <Badge variant={config.variant} className="flex items-center gap-1">
-      <Icon className="h-3 w-3" />
+    <Badge variant={config.variant} className="gap-1">
+      <Icon className="h-3 w-3" aria-hidden />
       {config.label}
     </Badge>
   );
@@ -157,7 +166,7 @@ function ValorFiltravel({
       <span className="shrink-0 text-muted-foreground">{rotulo}:</span>
       {valor ? (
         <button
-          className="min-w-0 truncate underline underline-offset-2 hover:opacity-80"
+          className="min-w-0 truncate font-semibold underline decoration-lilac decoration-2 underline-offset-2 hover:opacity-80"
           title={valor}
           onClick={onClick}
         >
@@ -173,7 +182,7 @@ function ValorFiltravel({
 function TipoPill({ tipo, onClick }: { tipo: string; onClick?: () => void }) {
   return (
     <button
-      className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border bg-muted/40 hover:bg-muted transition"
+      className="inline-flex max-w-full items-center truncate rounded-full border border-border bg-lilac-soft/60 px-2.5 py-1 text-xs font-bold text-ink transition hover:bg-lilac-soft"
       onClick={onClick}
     >
       {tipo}
@@ -220,19 +229,21 @@ function ArteCard({
   }
 
   return (
-    <Card className="group overflow-hidden border card-interativo">
+    <Card className="group stitched relative flex h-full flex-col overflow-hidden border shadow-card card-interativo">
       {/* Thumb com overlay de status */}
-      <div className="relative aspect-video bg-muted/50">
-        <Thumb src={previewUrl} alt={arte.nome} sizes="(max-width: 768px) 100vw, 33vw" iconClassName="h-10 w-10" />
-        <div className="absolute left-2 top-2">
+      {/* Canvas da arte é neutro (croma zero): a cor da peça manda. */}
+      <div className="relative aspect-video shrink-0 bg-canvas">
+        <WashiTape className="-top-2 left-10 h-5 w-16" />
+        <Thumb src={previewUrl} alt={arte.nome} sizes="(max-width: 768px) 100vw, 33vw" iconClassName="h-10 w-10" className="bg-canvas" />
+        <div className="absolute left-3 top-3">
           <StatusBadge status={arte.status} />
         </div>
         <div className="absolute right-2 bottom-2 acoes-hover">
           <div className="flex gap-1">
-            <Button variant="secondary" size="sm" onClick={() => onQuickLook(arte.id, "resumo")}>
+            <Button variant="secondary" size="sm" className="rounded-full shadow-sticker-sm" aria-label={`Abrir ${arte.nome}`} onClick={() => onQuickLook(arte.id, "resumo")}>
               <Eye className="h-4 w-4" />
             </Button>
-            <Button variant="secondary" size="sm" onClick={handleDownload}>
+            <Button variant="secondary" size="sm" className="rounded-full shadow-sticker-sm" aria-label={`Baixar ${arte.nome}`} onClick={handleDownload}>
               <Download className="h-4 w-4" />
             </Button>
           </div>
@@ -251,13 +262,13 @@ function ArteCard({
       <CardHeader className="min-w-0 pb-2">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="min-w-0">
-            <CardTitle className="text-base truncate">{arte.nome}</CardTitle>
-            <p className="text-xs text-muted-foreground truncate">
+            <CardTitle className="truncate font-display text-base font-semibold" title={arte.nome}>{arte.nome}</CardTitle>
+            <p className="truncate text-xs font-semibold text-muted-foreground">
               v{arte.versao} • {formatFileSize(arte.tamanho)}
             </p>
           </div>
           {arte.tem_aprovacao_aprovada && (
-            <Badge className="gap-1">
+            <Badge variant="pink" className="shrink-0 gap-1">
               <CheckCircle2 className="h-3 w-3" />
               Aprovada
             </Badge>
@@ -265,7 +276,7 @@ function ArteCard({
         </div>
       </CardHeader>
 
-      <CardContent className="pt-0">
+      <CardContent className="flex flex-1 flex-col pt-0">
         {/*
           O `truncate` estava no invólucro, e o valor dentro de um <button>.
 
@@ -308,12 +319,13 @@ function ArteCard({
           />
         </div>
 
-        <div className="mt-3 flex items-center justify-between">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <TipoPill tipo={arte.tipo} onClick={() => onFilter("tipo", arte.tipo)} />
           <div className="flex items-center gap-3 text-xs">
             {(arte.feedbacks_count ?? 0) > 0 && (
               <button
-                className="flex items-center gap-1 text-muted-foreground hover:underline"
+                className="flex items-center gap-1 rounded-full bg-butter-soft px-2 py-1 font-bold text-ink transition hover:bg-butter"
+                aria-label={`${arte.feedbacks_count} feedbacks de ${arte.nome}`}
                 onClick={() => onQuickLook(arte.id, "feedbacks")}
               >
                 <MessageSquare className="h-3 w-3" />
@@ -567,38 +579,38 @@ function ArtesPageInner() {
 
   /* ===================== UI — “tcholinha” ===================== */
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
+    <PageShell>
       {/* Header compacto */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Artes ✦</h1>
-          <Badge variant="secondary" className="h-6">
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Artes ✦</h1>
+          <Badge variant="lilac">
             {count} {count === 1 ? "arte" : "artes"}
           </Badge>
           <div className="hidden md:flex items-center gap-1 text-xs">
             {estatisticas.emAnalise > 0 && (
-              <Badge variant="outline" className="gap-1" title="Em análise"><Clock className="h-3 w-3" /> {estatisticas.emAnalise}</Badge>
+              <Badge variant="butter" className="gap-1" title="Em análise"><Clock className="h-3 w-3" /> {estatisticas.emAnalise}</Badge>
             )}
             {/* Contornados: são contagens, e três pílulas cheias no topo
                 disputavam a atenção com o único botão que faz algo aqui. */}
             {estatisticas.aprovadas > 0 && (
-              <Badge variant="outline" className="gap-1 border-emerald-600/30 text-emerald-700 dark:text-emerald-400" title="Aprovadas"><CheckCircle2 className="h-3 w-3" /> {estatisticas.aprovadas}</Badge>
+              <Badge variant="pink" className="gap-1" title="Aprovadas"><CheckCircle2 className="h-3 w-3" /> {estatisticas.aprovadas}</Badge>
             )}
             {estatisticas.rejeitadas > 0 && (
-              <Badge variant="outline" className="gap-1 border-destructive/30 text-destructive" title="Com ajustes pedidos"><XCircle className="h-3 w-3" /> {estatisticas.rejeitadas}</Badge>
+              <Badge variant="lilac" className="gap-1" title="Com ajustes pedidos"><XCircle className="h-3 w-3" /> {estatisticas.rejeitadas}</Badge>
             )}
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button onClick={handleOpenNewArte}>
-            <Upload className="h-4 w-4 mr-2" />
+          <StickerButton onClick={handleOpenNewArte}>
+            <Upload aria-hidden />
             Nova arte
-          </Button>
+          </StickerButton>
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">Abra uma arte para revisar os comentários, consultar versões ou acompanhar a aprovação.</p>
+      <p className="text-sm font-semibold text-muted-foreground">Abra uma arte para revisar os comentários, consultar versões ou acompanhar a aprovação.</p>
 
       {/*
         Uma linha de filtros, como em /projetos.
@@ -623,11 +635,12 @@ function ArtesPageInner() {
               if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
               searchTimeoutRef.current = setTimeout(() => setParam("q", value), 350);
             }}
-            className="pl-10"
+            className="rounded-full border-lilac bg-card pl-10 shadow-sticker-sm focus-visible:border-lilac-deep"
           />
         </div>
 
         <ChipPopover
+          className="rounded-full border-border bg-card shadow-sticker-sm"
           label="Status"
           valor={statusFilter === "todos" ? null : STATUS_LABEL[statusFilter] ?? statusFilter}
           icon={<Filter className="h-4 w-4" />}
@@ -645,6 +658,7 @@ function ArtesPageInner() {
         </ChipPopover>
 
         <ChipPopover
+          className="rounded-full border-border bg-card shadow-sticker-sm"
           label="Tipo"
           valor={tipoFilter === "todos" ? null : tipoFilter}
           icon={<Layers3 className="h-4 w-4" />}
@@ -658,6 +672,7 @@ function ArtesPageInner() {
         </ChipPopover>
 
         <ChipPopover
+          className="rounded-full border-border bg-card shadow-sticker-sm"
           label="Projeto"
           valor={nomeDaFaceta(facetas.projetos, projetoFilter)}
           icon={<FolderOpen className="h-4 w-4" />}
@@ -671,6 +686,7 @@ function ArtesPageInner() {
         </ChipPopover>
 
         <ChipPopover
+          className="rounded-full border-border bg-card shadow-sticker-sm"
           label="Cliente"
           valor={nomeDaFaceta(facetas.clientes, clienteFilter)}
           icon={<Users className="h-4 w-4" />}
@@ -687,6 +703,7 @@ function ArtesPageInner() {
             é um filtro que sempre devolve a lista inteira. */}
         {facetas.autores.length > 1 && (
           <ChipPopover
+            className="rounded-full border-border bg-card shadow-sticker-sm"
             label="Autor"
             valor={nomeDaFaceta(facetas.autores, autorFilter)}
             icon={<User className="h-4 w-4" />}
@@ -702,6 +719,7 @@ function ArtesPageInner() {
 
         {/* `ativo={false}`: ordenar sempre tem valor e não esconde nada. */}
         <ChipPopover
+          className="rounded-full border-border bg-card shadow-sticker-sm"
           label="Ordenar"
           valor={ORDEM_LABEL[sortBy]}
           ativo={false}
@@ -769,7 +787,7 @@ function ArtesPageInner() {
 
       {/* Grid de Artes */}
       {rows.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {rows.map((arte) => (
             <ArteCard
               key={arte.id}
@@ -794,9 +812,7 @@ function ArtesPageInner() {
             onAction={limparFiltrosArte}
           />
         ) : (
-          <EmptyState
-            icon={FileImage}
-            tom="menta"
+          <EmptyStateMascote
             title="Nenhuma arte ainda"
             description="Envie sua primeira arte e compartilhe o link. O cliente pode visualizar sem entrar; para comentar e aprovar, precisa acessar a conta."
             actionLabel="Nova arte"
@@ -893,7 +909,7 @@ function ArtesPageInner() {
           )}
         </DialogContent>
       </Dialog>
-    </FadeIn>
+    </PageShell>
   );
 }
 
