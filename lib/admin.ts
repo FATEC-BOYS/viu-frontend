@@ -118,7 +118,7 @@ export type ResumoAdmin = {
     aprovacoesDecididas: number | null
   }
   funil: { janelaDias: number; criados: number; abertos: number; comFeedback: number; comDecisao: number }
-  precisaDeVoce: { saquesPendentes: number; disputasAbertas: number; linksTravados: number }
+  precisaDeVoce: { saquesPendentes: number; disputasAbertas: number; linksTravados: number; chamadosAbertos?: number }
   fila: Array<{
     tipo: 'SAQUE' | 'DISPUTA'
     id: string

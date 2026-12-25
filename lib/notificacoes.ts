@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
  * aplicação, então a tradução mora aqui. Sem destino a linha não vira link —
  * é melhor não ser clicável do que levar a lugar nenhum.
  */
-export type EntidadeNotificacao = 'ARTE' | 'PROJETO' | 'FATURA' | 'ASSINATURA' | 'DISPUTA'
+export type EntidadeNotificacao = 'ARTE' | 'PROJETO' | 'FATURA' | 'ASSINATURA' | 'DISPUTA' | 'CHAMADO'
 
 export type Notificacao = {
   id: string
@@ -148,6 +148,12 @@ export function destinoDaNotificacao(n: Notificacao): string | null {
       // Idem: não há tela por disputa, e a lista mostra tanto quem abriu
       // quanto o outro lado — que é quem costuma receber este aviso.
       return '/disputas'
+    case 'CHAMADO':
+      // O mesmo chamado tem duas telas, e o tipo do aviso diz de que lado do
+      // balcão está quem o recebeu.
+      return n.tipo === 'CHAMADO_ABERTO' || n.tipo === 'CHAMADO_MENSAGEM'
+        ? `/admin/suporte/${n.entidadeId}`
+        : `/suporte/${n.entidadeId}`
     default:
       return null
   }

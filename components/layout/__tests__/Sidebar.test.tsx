@@ -387,7 +387,7 @@ describe('financeiro reservado ao ADM no piloto', () => {
 it('admin não busca contadores de tarefas, feedbacks ou convites do designer', async () => {
   renderComo('ADMIN')
   await waitFor(() => expect(api.get).toHaveBeenCalled())
-  expect(vi.mocked(api.get).mock.calls.map(([path]) => path)).toEqual(['/notificacoes?lida=false&limit=1'])
+  expect(vi.mocked(api.get).mock.calls.map(([path]) => path)).toEqual(['/notificacoes?lida=false&limit=1', '/admin/chamados?status=ABERTO&limit=1'])
 })
 
 it.each([0, 429, 503])('não bloqueia o menu quando a consulta falha (%s)', async status => {
@@ -419,5 +419,21 @@ describe('seção recolhida com a barra recolhida', () => {
     // (Recolhida, o link é só ícone — por isso a busca é pelo href.)
     fireEvent.click(screen.getByLabelText(/recolher navegação/i))
     expect(container.querySelector('a[href="/equipes"]')).not.toBeNull()
+  })
+})
+
+describe('ajuda', () => {
+  it.each(['DESIGNER', 'CLIENTE'] as const)('%s chega aos próprios chamados e não à fila do suporte', (tipo) => {
+    renderComo(tipo)
+    expect(link(/^ajuda$/i)).toHaveAttribute('href', '/suporte')
+    expect(link(/^suporte/i)).not.toBeInTheDocument()
+    expect(vi.mocked(api.get).mock.calls.some(([rota]) => rota.startsWith('/admin/'))).toBe(false)
+  })
+
+  it('ADMIN vê a fila com quantos esperam resposta', async () => {
+    vi.mocked(api.get).mockImplementation(async (rota: string) =>
+      ({ pagination: { total: rota.startsWith('/admin/chamados?status=ABERTO') ? 3 : 0 } }) as never)
+    renderComo('ADMIN')
+    await waitFor(() => expect(link(/^suporte\s*3/i)).toHaveAttribute('href', '/admin/suporte'))
   })
 })

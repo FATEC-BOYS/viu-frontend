@@ -3,11 +3,13 @@ import http from 'node:http'
 const id = n => 'c' + String(n).padStart(24, '0')
 const designer = { id: id(1), nome: 'Designer Piloto', email: 'designer@teste.local', tipo: 'DESIGNER', emailVerificado: true }
 const cliente = { id: id(2), nome: 'Cliente Piloto', email: 'cliente@teste.local', tipo: 'CLIENTE', emailVerificado: true }
+const admin = { id: id(3), nome: 'Admin Piloto', email: 'admin@teste.local', tipo: 'ADMIN', emailVerificado: true }
+const contas = [designer, cliente, admin]
 const imagem = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
-let projetos, artes, aprovacoes, versoes, links, falhas
+let projetos, artes, aprovacoes, versoes, links, falhas, chamados
 function reset() {
   projetos = [{ id: id(10), nome: 'Projeto base', descricao: '', status: 'EM_ANDAMENTO', orcamento: 0, prazo: null, designerId: designer.id, clienteId: cliente.id, designer, cliente, criadoEm: '2026-10-15T12:00:00Z', _count: { artes: 0 } }]
-  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []
+  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []; chamados = []
 }
 reset()
 const server = http.createServer(async (req, res) => {
@@ -15,7 +17,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin || 'http://127.0.0.1:3100')
   res.setHeader('Access-Control-Allow-Credentials', 'true')
   res.setHeader('Access-Control-Allow-Headers', 'content-type,authorization')
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS')
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS')
   if (method === 'OPTIONS') { res.writeHead(204); return res.end() }
   const chunks = []; for await (const c of req) chunks.push(c)
   const raw = Buffer.concat(chunks).toString()
@@ -25,12 +27,36 @@ const server = http.createServer(async (req, res) => {
   const lista = rows => send({ data: rows, success: true, total: rows.length, pagination: { total: rows.length, page: 1, limit: 100, pages: 1 } })
   const field = name => new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(raw)?.[1]
   const arteCompleta = a => ({ ...a, autor: designer, projeto: projetos.find(p => p.id === a.projetoId), feedbacks: [], previewUrl: imagem, arquivo_url: imagem })
+  const quem = contas.find(c => req.headers.cookie?.includes(`e2e_tipo=${c.tipo}`)) ?? designer
   if (path === '/__reset') { reset(); return data(true) }
   if (path === '/__fail') { falhas = body.paths ?? []; return data(true) }
-  if (path === '/auth/login') { const u = body.email?.startsWith('cliente') ? cliente : designer; res.setHeader('Set-Cookie', `e2e_tipo=${u.tipo}; Path=/; HttpOnly; SameSite=Lax`); return data({ usuario: u }) }
-  if (path === '/auth/me') return data(req.headers.cookie?.includes('e2e_tipo=CLIENTE') ? cliente : designer)
+  if (path === '/auth/login') { const u = contas.find(c => body.email?.startsWith(c.tipo.toLowerCase())) ?? designer; res.setHeader('Set-Cookie', `e2e_tipo=${u.tipo}; Path=/; HttpOnly; SameSite=Lax`); return data({ usuario: u }) }
+  if (path === '/auth/me') return data(quem)
   if (falhas.includes(path)) return send({ message: 'Falha temporária no teste' }, 503)
   if (path === '/usuarios/buscar') return data([cliente])
+  // Contrato real dos chamados: quem falou por último define o status, e só o
+  // ADMIN recebe `tela` e `usuario`.
+  if (path === '/chamados' && method === 'POST') {
+    const agora = new Date().toISOString()
+    const c = { id: id(60 + chamados.length), assunto: body.assunto, status: 'ABERTO', tela: body.tela, dono: quem, criadoEm: agora, atualizadoEm: agora, resolvidoEm: null, mensagens: [{ id: 'm0', texto: body.mensagem, doSuporte: false, autorNome: quem.nome, criadoEm: agora }] }
+    chamados.push(c); return send({ data: { id: c.id, assunto: c.assunto, status: c.status, criadoEm: agora }, success: true }, 201)
+  }
+  if (path === '/chamados') return lista(chamados.filter(c => c.dono.id === quem.id))
+  if (path === '/admin/chamados') {
+    if (quem.tipo !== 'ADMIN') return send({ message: 'Sem permissão', success: false }, 403)
+    const status = url.searchParams.get('status'), rows = chamados.filter(c => !status || c.status === status).map(c => ({ ...c, usuario: c.dono }))
+    const conta = s => chamados.filter(c => c.status === s).length
+    return send({ data: rows, porStatus: { ABERTO: conta('ABERTO'), EM_ATENDIMENTO: conta('EM_ATENDIMENTO'), RESOLVIDO: conta('RESOLVIDO') }, pagination: { page: 1, limit: 20, total: rows.length, pages: rows.length ? 1 : 0 }, success: true })
+  }
+  const rotaChamado = /^\/(?:admin\/)?chamados\/([^/]+)(\/mensagens|\/status)?$/.exec(path)
+  if (rotaChamado) {
+    const c = chamados.find(x => x.id === rotaChamado[1]), suporte = quem.tipo === 'ADMIN'
+    if (!c || (!suporte && c.dono.id !== quem.id)) return send({ message: 'Chamado não encontrado. Confira o link e tente de novo.', success: false }, 404)
+    if (rotaChamado[2] === '/mensagens') { c.mensagens.push({ id: `m${c.mensagens.length}`, texto: body.mensagem, doSuporte: suporte, autorNome: suporte ? 'Suporte VIU' : quem.nome, criadoEm: new Date().toISOString() }); c.status = suporte ? 'EM_ATENDIMENTO' : 'ABERTO' }
+    if (rotaChamado[2] === '/status') c.status = body.status
+    const { dono, tela, ...publico } = c
+    return data(suporte ? { ...publico, tela, usuario: dono } : publico)
+  }
   if (path === '/upload/limites') return data({ maxBytes: 26214400, porCategoria: { image: 26214400, video: 26214400, audio: 26214400, document: 26214400 }, tiposPermitidos: {} })
   // Contrato real de POST /projetos/primeira-entrega: cria projeto e
   // resolve o cliente pelo e-mail (reaproveita cliente existente; e-mail

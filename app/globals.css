@@ -617,8 +617,12 @@ main > header + * {
 }
 
 /* Costura tracejada por dentro do card, como adesivo de planner. */
-.stitched {
-  position: relative;
+/* Na camada `components` para perder dos utilitários: solta, ela vencia o
+   `fixed` do diálogo e toda janela costurada abria fora do centro da tela. */
+@layer components {
+  .stitched {
+    position: relative;
+  }
 }
 .stitched::after {
   content: "";

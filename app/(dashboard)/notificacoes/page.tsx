@@ -35,7 +35,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/u
 
 import {
   Bell, CheckCheck, Clock, FileText, ImageIcon, Loader2, MessageSquare,
-  Receipt, Trash2, CheckCircle2, XCircle, CreditCard, UserMinus, ChevronRight,
+  Receipt, Trash2, CheckCircle2, XCircle, CreditCard, UserMinus, ChevronRight, LifeBuoy,
 } from 'lucide-react';
 
 import {
@@ -62,6 +62,10 @@ const ICONE_POR_TIPO: Record<string, typeof Bell> = {
   ASSINATURA_RENOVADA: FileText,
   ASSINATURA_CANCELADA: FileText,
   ASSINATURA_PAUSADA: FileText,
+  CHAMADO_ABERTO: LifeBuoy,
+  CHAMADO_MENSAGEM: MessageSquare,
+  CHAMADO_RESPONDIDO: MessageSquare,
+  CHAMADO_RESOLVIDO: CheckCircle2,
   SISTEMA: Bell,
   NOVA_ARTE: ImageIcon,
 };
@@ -84,6 +88,10 @@ const TOM_POR_TIPO: Record<string, string> = {
   ASSINATURA_RENOVADA: 'bg-mint-soft text-mint-deep',
   ASSINATURA_CANCELADA: 'bg-pink-soft text-pink-deep',
   ASSINATURA_PAUSADA: 'bg-butter-soft text-butter-deep',
+  CHAMADO_ABERTO: 'bg-pink-soft text-pink-deep',
+  CHAMADO_MENSAGEM: 'bg-lilac-soft text-lilac-deep',
+  CHAMADO_RESPONDIDO: 'bg-lilac-soft text-lilac-deep',
+  CHAMADO_RESOLVIDO: 'bg-mint-soft text-mint-deep',
   SISTEMA: 'bg-lilac-soft text-lilac-deep',
   NOVA_ARTE: 'bg-sky-soft text-ink',
 };
