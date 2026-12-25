@@ -695,10 +695,10 @@ export default function PainelDoDesigner() {
                 })}
                 <Link
                   href="/projetos?novo=1"
-                  className="grid h-full min-h-44 place-items-center rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/40 px-6 py-5 text-center transition-colors hover:bg-pink-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid min-h-44 place-items-center rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/40 px-6 py-5 text-center transition-colors hover:bg-pink-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span>
-                    <span aria-hidden className="mx-auto mb-2 grid size-11 place-items-center rounded-full bg-pink text-2xl font-extrabold text-[#7a2d52] shadow-sticker-sm dark:text-[#5c1f3d]">+</span>
+                  <span className="flex flex-col items-center">
+                    <span aria-hidden className="mb-2 grid size-11 place-items-center rounded-full bg-pink text-2xl font-extrabold text-[#7a2d52] shadow-sticker-sm dark:text-[#5c1f3d]">+</span>
                     <span className="block font-display text-base font-semibold">Novo projeto</span>
                     <span className="block text-xs font-bold text-muted-foreground">começa com um nome e uma arte</span>
                   </span>
