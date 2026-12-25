@@ -92,7 +92,7 @@ export default function EstaSemana({ resumo }: { resumo: SemanaResumo }) {
   const { aprovacoes, historico, aReceberCentavos, proximaFatura } = resumo
 
   return (
-    <StitchedCard className="gap-3 px-5 py-4">
+    <StitchedCard className="h-full px-6 py-5">
       <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
         <Sparkle className="size-4" /> Esta semana
       </h2>
@@ -106,7 +106,7 @@ export default function EstaSemana({ resumo }: { resumo: SemanaResumo }) {
         a única faixa da tela que devolve alguma coisa; celebrar o zero gasta
         justamente a cor que faz a semana boa valer.
       */}
-      <div className={aprovacoes > 0 ? 'rounded-[var(--radius)] border-2 border-dashed border-stitch bg-mint-soft p-4' : ''}>
+      <div className={aprovacoes > 0 ? 'flex-1 rounded-[var(--radius)] border-2 border-dashed border-stitch bg-mint-soft p-5' : 'flex-1'}>
         <p className="font-display text-4xl font-semibold leading-none tabular-nums">
           {aprovacoes}
         </p>

@@ -24,7 +24,6 @@ import EstaSemana, { type SemanaResumo } from '@/components/dashboard/EstaSemana
 import EmptyState from '@/components/molecules/EmptyState'
 import ProjectCard from '@/components/molecules/ProjectCard'
 import Sparkle from '@/components/atoms/Sparkle'
-import StickerButton from '@/components/atoms/StickerButton'
 import StitchedCard from '@/components/atoms/StitchedCard'
 
 
@@ -103,8 +102,8 @@ function FinanceiroCard({
         : null
 
   return (
-    <StitchedCard className="gap-0 py-0">
-      <CardContent className="flex flex-col gap-3 p-4">
+    <StitchedCard className="h-full gap-0 px-0 py-0">
+      <CardContent className="flex h-full flex-col gap-3 px-6 py-5">
         <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
           <Wallet className="size-4" />
           Financeiro
@@ -623,23 +622,23 @@ export default function PainelDoDesigner() {
             ].map((stat) => (
               <div
                 key={stat.rotulo}
-                className={`stitched relative rounded-[var(--radius)] border border-border px-4 py-3 ${stat.fundo}`}
+                className={`stitched relative flex h-full flex-col rounded-[var(--radius)] border border-border px-6 py-5 ${stat.fundo}`}
               >
-                <span aria-hidden className="absolute right-3 top-2.5 grid size-6 place-items-center rounded-full bg-card/80 text-xs font-extrabold shadow-sticker-sm">
+                <span aria-hidden className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-card/80 text-xs font-extrabold shadow-sticker-sm">
                   {stat.face}
                 </span>
                 <p className="font-display text-3xl font-semibold leading-none tabular-nums">{stat.valor}</p>
-                <p className="mt-1 text-xs font-extrabold text-muted-foreground">{stat.rotulo}</p>
+                <p className="mt-auto pt-2 text-xs font-extrabold text-muted-foreground">{stat.rotulo}</p>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
             <FilaDoDia itens={fila} proximoPasso={proximoPasso} />
             <ParadoNoCliente itens={itensParados} proximoPasso={proximoPasso} />
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
             <DesdeOntem eventos={eventosDesdeOntem} proximoPasso={proximoPasso} />
             {!erroFinanceiro && <EstaSemana resumo={resumoSemana} />}
           </div>
@@ -650,14 +649,11 @@ export default function PainelDoDesigner() {
               progresso é honesto: artes aprovadas sobre o total de artes do
               projeto; sem arte, sem barra inventada. */}
           <section className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
-                <Sparkle className="size-4" /> Seus projetos
-              </h2>
-              <StickerButton asChild tone="lilac" size="sm">
-                <Link href="/projetos?novo=1">+ Novo projeto</Link>
-              </StickerButton>
-            </div>
+            {/* Um caminho só para criar projeto: o card tracejado na grade.
+                O botão "+ Novo projeto" aqui em cima fazia a mesma coisa. */}
+            <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+              <Sparkle className="size-4" /> Seus projetos
+            </h2>
 
             {projetosEmAndamento.length === 0 ? (
               <EmptyState
@@ -680,6 +676,7 @@ export default function PainelDoDesigner() {
                   return (
                     <ProjectCard
                       key={projeto.id}
+                      className="h-full min-h-44"
                       washi={i === 0}
                       title={projeto.nome}
                       client={quem}
@@ -698,10 +695,10 @@ export default function PainelDoDesigner() {
                 })}
                 <Link
                   href="/projetos?novo=1"
-                  className="grid min-h-40 place-items-center rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/40 px-4 py-6 text-center transition-colors hover:bg-pink-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid min-h-44 place-items-center rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/40 px-6 py-5 text-center transition-colors hover:bg-pink-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span>
-                    <span aria-hidden className="mx-auto mb-2 grid size-11 place-items-center rounded-full bg-pink text-2xl font-extrabold text-[#7a2d52] shadow-sticker-sm dark:text-[#5c1f3d]">+</span>
+                  <span className="flex flex-col items-center">
+                    <span aria-hidden className="mb-2 grid size-11 place-items-center rounded-full bg-pink text-2xl font-extrabold text-[#7a2d52] shadow-sticker-sm dark:text-[#5c1f3d]">+</span>
                     <span className="block font-display text-base font-semibold">Novo projeto</span>
                     <span className="block text-xs font-bold text-muted-foreground">começa com um nome e uma arte</span>
                   </span>

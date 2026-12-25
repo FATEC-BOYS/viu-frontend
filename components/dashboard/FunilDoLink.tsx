@@ -44,7 +44,9 @@ function Etapa({
   destaque: boolean
 }) {
   const perdeu = anterior === null ? 0 : anterior - valor
-  const largura = anterior === null || anterior === 0 ? 100 : (valor / anterior) * 100
+  // Valor zero é barra vazia sempre: antes, anterior 0 (Comentadas 0 ->
+  // Decididas 0) caía no 100 e a barra saía cheia com número zero.
+  const largura = valor === 0 ? 0 : anterior === null || anterior === 0 ? 100 : (valor / anterior) * 100
 
   return (
     <li className="flex flex-col gap-1">
@@ -52,14 +54,14 @@ function Etapa({
         <span className="text-sm">{rotulo}</span>
         <span className="font-mono text-sm tabular-nums">{valor}</span>
       </div>
-      <div className="h-3 w-full overflow-hidden rounded-full bg-lilac-soft shadow-[inset_0_1px_3px_rgb(91_67_112/18%)]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-lilac-soft shadow-[inset_0_1px_3px_rgb(91_67_112/18%)]">
         <div
           className={destaque ? 'progress-stripe h-full rounded-full bg-butter-deep' : 'progress-stripe h-full rounded-full bg-pink-deep'}
           style={{ width: `${Math.max(0, Math.min(100, largura))}%` }}
         />
       </div>
       {perdeu > 0 && anterior !== null ? (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-[11px] font-bold text-muted-foreground">
           {perdeu === 1 ? 'parou 1 aqui' : `pararam ${perdeu} aqui`}
           {anterior >= MINIMO_PARA_PORCENTAGEM
             ? ` · ${Math.round((perdeu / anterior) * 100)}%`
@@ -106,12 +108,33 @@ export default function FunilDoLink() {
   const indiceDaMaiorQueda = maiorQueda > 0 ? quedas.indexOf(maiorQueda) : -1
 
   return (
-    <StitchedCard className="gap-3 px-5 py-4">
-      <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
-        <Sparkle className="size-4" /> O caminho do link
-      </h2>
+    <StitchedCard className="h-full px-6 py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+          <Sparkle className="size-4" /> O caminho do link
+        </h2>
+        {funil.medianaDiasAteDecidir !== null ? (
+          <p className="text-xs text-muted-foreground">
+            {/* Mediana, não média: com poucos casos um cliente que sumiu por um
+                mês move a média e não move a verdade. */}
+            Metade das decisões sai em até{' '}
+            <b className="font-semibold tabular-nums text-foreground">
+              {funil.medianaDiasAteDecidir < 1
+                ? 'menos de um dia'
+                : `${Math.round(funil.medianaDiasAteDecidir)} ${
+                    Math.round(funil.medianaDiasAteDecidir) === 1 ? 'dia' : 'dias'
+                  }`}
+            </b>
+            .
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Nenhuma decisão fechada ainda — sem isso não dá para dizer quanto tempo leva.
+          </p>
+        )}
+      </div>
 
-      <ul className="flex flex-col gap-2.5">
+      <ul className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
         <Etapa
           rotulo="Compartilhadas"
           valor={funil.compartilhadas}
@@ -138,25 +161,6 @@ export default function FunilDoLink() {
         />
       </ul>
 
-      {funil.medianaDiasAteDecidir !== null ? (
-        <p className="text-xs text-muted-foreground">
-          {/* Mediana, não média: com poucos casos um cliente que sumiu por um
-              mês move a média e não move a verdade. */}
-          Metade das decisões sai em até{' '}
-          <b className="font-semibold tabular-nums text-foreground">
-            {funil.medianaDiasAteDecidir < 1
-              ? 'menos de um dia'
-              : `${Math.round(funil.medianaDiasAteDecidir)} ${
-                  Math.round(funil.medianaDiasAteDecidir) === 1 ? 'dia' : 'dias'
-                }`}
-          </b>
-          .
-        </p>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          Nenhuma decisão fechada ainda — sem isso não dá para dizer quanto tempo leva.
-        </p>
-      )}
     </StitchedCard>
   )
 }
