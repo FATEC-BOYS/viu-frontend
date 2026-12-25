@@ -7,7 +7,8 @@ import EmptyState from "@/components/molecules/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { BellRing } from "lucide-react";
+import { useState } from "react";
+import { BellRing, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type AprovadorChip = {
@@ -40,11 +41,25 @@ export default function AprovacaoPanel({
   acoes,
 }: {
   painel: AprovacaoPainel;
-  onLembrar: (aprovacaoId: string) => void;
+  onLembrar: (aprovacaoId: string) => Promise<void> | void;
   /** Gatilho do designer. Sem ele o painel só consegue mostrar o que já existe. */
   acoes?: React.ReactNode;
 }) {
   const items = painel.items ?? [];
+  // Estado por aprovação: sem isto o clique não dizia nada e a designer não
+  // sabia se o lembrete tinha saído (o backend notifica, mas em silêncio).
+  const [lembrete, setLembrete] = useState<Record<string, "enviando" | "enviado">>({});
+  async function lembrar(aprovacaoId: string) {
+    if (lembrete[aprovacaoId]) return;
+    setLembrete((m) => ({ ...m, [aprovacaoId]: "enviando" }));
+    try {
+      await onLembrar(aprovacaoId);
+      setLembrete((m) => ({ ...m, [aprovacaoId]: "enviado" }));
+    } catch {
+      // O toast de erro é de quem chama; aqui o botão volta a ficar clicável.
+      setLembrete((m) => { const n = { ...m }; delete n[aprovacaoId]; return n; });
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -95,10 +110,10 @@ export default function AprovacaoPanel({
                       destaque com "Solicitar aprovação", que é a ação da aba —
                       e um estado não compete com uma ação.
                     */}
-                    <Badge variant={aprovado ? "pink" : rejeitados > 0 ? "butter" : "lilac"} className="shrink-0">
+                    <Badge variant={aprovado ? "pink" : rejeitados > 0 ? "lilac" : "butter"} className="shrink-0">
                       {aprovado ? "Aprovada ♡" : rejeitados > 0 ? "Ajustes pedidos" : "Pendente"}
                     </Badge>
-                    <Badge variant="lilac" className="shrink-0">v{it.versaoAtual}</Badge>
+                    <Badge variant="neutral" className="shrink-0">v{it.versaoAtual}</Badge>
                   </div>
                   <p className="truncate text-xs font-semibold text-muted-foreground">{recado}</p>
                 </div>
@@ -110,14 +125,26 @@ export default function AprovacaoPanel({
                 {pendentes.length > 0 && (
                   <StickerButton
                     size="sm"
-                    tone="ghost"
-                    onClick={() => onLembrar(it.aprovacaoId)}
+                    tone={lembrete[it.aprovacaoId] === "enviado" ? "mint" : "ghost"}
+                    onClick={() => lembrar(it.aprovacaoId)}
+                    disabled={Boolean(lembrete[it.aprovacaoId])}
+                    aria-live="polite"
                     className="shrink-0 gap-1"
                   >
-                    <BellRing className="h-3.5 w-3.5" />
+                    {lembrete[it.aprovacaoId] === "enviando" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                    ) : lembrete[it.aprovacaoId] === "enviado" ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden />
+                    ) : (
+                      <BellRing className="h-3.5 w-3.5" aria-hidden />
+                    )}
                     {/* "Lembrar" sozinho lê como "lembrar-se de algo".
                         Quem clica aqui está cobrando outra pessoa. */}
-                    Enviar lembrete
+                    {lembrete[it.aprovacaoId] === "enviando"
+                      ? "Enviando…"
+                      : lembrete[it.aprovacaoId] === "enviado"
+                        ? "Lembrete enviado ♡"
+                        : "Enviar lembrete"}
                   </StickerButton>
                 )}
 

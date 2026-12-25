@@ -94,15 +94,15 @@ export default function GerenciarAcessosDrawer({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent side="right" className="w-[420px] max-w-[95vw]">
-        <DrawerHeader>
+      <DrawerContent side="right" className="flex w-[420px] max-w-[100vw] flex-col gap-0 overflow-y-auto p-0">
+        <DrawerHeader className="px-6 pt-6 text-left">
           <DrawerTitle>Pessoas do projeto</DrawerTitle>
           <DrawerDescription>
             Quem já tem acesso e quais convites estão em aberto.
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="space-y-6 px-6 pb-6">
+        <div className="min-w-0 flex-1 space-y-6 px-6 py-6">
           {carregando ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -159,9 +159,9 @@ export default function GerenciarAcessosDrawer({
                 <div className="text-xs font-medium">Convites</div>
                 <ul className="grid gap-2">
                   {convites.map((c) => (
-                    <li key={c.id} className="flex items-center gap-2 rounded-lg border p-2">
+                    <li key={c.id} className="flex min-w-0 items-center gap-2 rounded-2xl border p-2.5">
                       <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-medium">
                           {c.convidado?.nome ?? c.convidado?.email ?? "—"}
                         </div>
@@ -170,13 +170,13 @@ export default function GerenciarAcessosDrawer({
                           {c.status === "PENDENTE" && ` • ${formatExpiracao(c.expiraEm)}`}
                         </div>
                       </div>
-                      <Badge variant="outline" className="ml-auto rounded-full text-xs">
+                      <Badge variant="neutral" className="ml-auto">
                         {new Date(c.criadoEm).toLocaleDateString("pt-BR")}
                       </Badge>
                     </li>
                   ))}
                   {convites.length === 0 && (
-                    <li className="rounded-md border p-3 text-xs text-muted-foreground">
+                    <li className="rounded-2xl border border-dashed p-3 text-xs text-muted-foreground">
                       Nenhum convite enviado neste projeto.
                     </li>
                   )}
@@ -186,7 +186,7 @@ export default function GerenciarAcessosDrawer({
           )}
         </div>
 
-        <DrawerFooter>
+        <DrawerFooter className="px-6 pb-6">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Fechar
           </Button>
@@ -198,13 +198,13 @@ export default function GerenciarAcessosDrawer({
 
 function PessoaLinha({ nome, papel }: { nome: string; papel: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border p-2">
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border p-2.5">
       <Avatar className="h-7 w-7">
         <AvatarImage src={undefined} alt="" />
         <AvatarFallback>{iniciais(nome)}</AvatarFallback>
       </Avatar>
-      <div className="min-w-0 truncate text-sm font-medium">{nome}</div>
-      <Badge variant="outline" className="ml-auto rounded-full">
+      <div className="min-w-0 flex-1 truncate text-sm font-medium">{nome}</div>
+      <Badge variant={papel === "Designer" ? "lilac" : "pink"} className="ml-auto">
         {papel}
       </Badge>
     </div>
