@@ -659,3 +659,29 @@ main > header + * {
     var(--pink) 10px 20px
   );
 }
+
+/* Chat de ajuda: as patinhas atravessam a conversa e a mascote pula ao responder. */
+.patinha {
+  opacity: 0;
+  animation: patinha-passo 1.9s infinite;
+}
+@keyframes patinha-passo {
+  0% { opacity: 0; transform: rotate(82deg) scale(0.4); }
+  9% { opacity: 1; transform: rotate(82deg) scale(1.12); }
+  16%, 52% { opacity: 1; transform: rotate(82deg) scale(1); }
+  78%, 100% { opacity: 0; transform: rotate(82deg) scale(1); }
+}
+.mascote-pulinho { animation: mascote-pulinho 0.7s; }
+@keyframes mascote-pulinho {
+  30% { transform: translateY(-9px) rotate(-4deg); }
+  60% { transform: none; }
+  80% { transform: translateY(-4px) rotate(3deg); }
+}
+.balao-entra { animation: balao-entra 0.38s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes balao-entra {
+  from { opacity: 0; transform: translateY(10px) scale(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patinha { opacity: 1; transform: rotate(82deg); animation: none; }
+  .mascote-pulinho, .balao-entra { animation: none; }
+}

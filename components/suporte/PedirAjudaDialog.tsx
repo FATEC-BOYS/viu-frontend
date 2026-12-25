@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Loader2, Send } from 'lucide-react'
 import Mascot from '@/components/atoms/Mascot'
@@ -21,9 +21,11 @@ import { LIMITE_ASSUNTO, LIMITE_MENSAGEM, suporteApi, type ChamadoResumo } from 
  * motivo, fechar a janela não apaga o rascunho.
  */
 export default function PedirAjudaDialog({
-  aberto, onAbertoChange, onEnviado,
+  aberto, rascunho, onAbertoChange, onEnviado,
 }: {
   aberto: boolean
+  /** O que a pessoa já contou no chat. Ela lê e edita antes de enviar. */
+  rascunho?: { assunto: string; mensagem: string }
   onAbertoChange: (aberto: boolean) => void
   onEnviado: (chamado: ChamadoResumo) => void
 }) {
@@ -33,6 +35,12 @@ export default function PedirAjudaDialog({
   const [mensagem, setMensagem] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!rascunho) return
+    setAssunto(rascunho.assunto)
+    setMensagem(rascunho.mensagem)
+  }, [rascunho])
 
   const pronto = assunto.trim().length >= 3 && mensagem.trim().length >= 2
 

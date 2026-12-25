@@ -6,10 +6,10 @@ const cliente = { id: id(2), nome: 'Cliente Piloto', email: 'cliente@teste.local
 const admin = { id: id(3), nome: 'Admin Piloto', email: 'admin@teste.local', tipo: 'ADMIN', emailVerificado: true }
 const contas = [designer, cliente, admin]
 const imagem = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
-let projetos, artes, aprovacoes, versoes, links, falhas, chamados
+let projetos, artes, aprovacoes, versoes, links, falhas, chamados, chat
 function reset() {
   projetos = [{ id: id(10), nome: 'Projeto base', descricao: '', status: 'EM_ANDAMENTO', orcamento: 0, prazo: null, designerId: designer.id, clienteId: cliente.id, designer, cliente, criadoEm: '2026-10-15T12:00:00Z', _count: { artes: 0 } }]
-  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []; chamados = []
+  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []; chamados = []; chat = false
 }
 reset()
 const server = http.createServer(async (req, res) => {
@@ -34,6 +34,16 @@ const server = http.createServer(async (req, res) => {
   if (path === '/auth/me') return data(quem)
   if (falhas.includes(path)) return send({ message: 'Falha temporária no teste' }, 503)
   if (path === '/usuarios/buscar') return data([cliente])
+  // Desligado por padrão, como no servidor; a jornada do chat é que o liga.
+  if (path === '/__chat') { chat = true; return data(true) }
+  if (path === '/assistente') return data({ ativo: chat })
+  if (path === '/assistente/mensagens') {
+    await new Promise(ok => setTimeout(ok, 1500))
+    const p = body.mensagens.at(-1).texto
+    return data(/figma/i.test(p)
+      ? { resposta: 'Essa eu não sei. Quer abrir um chamado para alguém do VIU responder?', destino: null, oferecerChamado: true }
+      : { resposta: 'O link dele está só para visualizar. No menu do link, marque "Revisar e comentar". O endereço continua o mesmo.', destino: 'LINKS', oferecerChamado: false })
+  }
   // Contrato real dos chamados: quem falou por último define o status, e só o
   // ADMIN recebe `tela` e `usuario`.
   if (path === '/chamados' && method === 'POST') {
