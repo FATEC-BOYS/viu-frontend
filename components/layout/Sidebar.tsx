@@ -14,7 +14,7 @@ import {
   BarChart3, Clock, Settings, User, Link as LinkIcon, ChevronDown, ChevronRight,
   ChevronLeft, PanelRightClose, PanelLeftOpen, Monitor,
   CreditCard, Wallet, Receipt, ArrowDownToLine, Scale, ShieldCheck, MailOpen, Gauge, Lock, Layers,
-  Palette, UserRound
+  Palette, UserRound, LifeBuoy
 } from 'lucide-react';
 import { consultarSidebar } from '@/lib/sidebarRequestCache';
 import { api } from '@/lib/api';
@@ -67,6 +67,7 @@ interface Contadores {
   feedbacksPendentes: MaybeNumber;
   notificacoesNaoLidas: MaybeNumber;
   convitesPendentes: MaybeNumber;
+  chamadosAbertos: MaybeNumber;
 }
 
 interface NavItem {
@@ -120,7 +121,8 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
   const [contadores, setContadores] = useState<Contadores>({
     feedbacksPendentes: undefined,
     notificacoesNaoLidas: undefined,
-    convitesPendentes: undefined
+    convitesPendentes: undefined,
+    chamadosAbertos: undefined
   });
 
   const [sectionsCollapsed, setSectionsCollapsed] = useState<Record<string, boolean>>({});
@@ -205,7 +207,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
         const zero = Promise.resolve({ pagination: { total: 0 } });
         const vazio = Promise.resolve([] as unknown[]);
 
-        const [resFeedbacks, resNotificacoes, resConvites, resConvitesEquipe, resTemProjeto, resTemArte] =
+        const [resFeedbacks, resNotificacoes, resConvites, resConvitesEquipe, resTemProjeto, resTemArte, resChamados] =
           await Promise.allSettled([
             /*
              * `status=ABERTO`, como todos os vizinhos aqui filtram.
@@ -228,6 +230,8 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
             // concluído já conhece o produto e não precisa de cadeado.
             (ehCliente || ehAdmin) ? zero : consultar("/projetos?limit=1", () => api.get<{ pagination: { total: number } }>('/projetos?limit=1')),
             (ehCliente || ehAdmin) ? zero : consultar("/artes?limit=1", () => api.get<{ pagination: { total: number } }>('/artes?limit=1')),
+            // Só quem atende: é a fila de pedidos de ajuda sem resposta.
+            ehAdmin ? consultar("/admin/chamados?status=ABERTO&limit=1", () => api.get<{ pagination: { total: number } }>('/admin/chamados?status=ABERTO&limit=1')) : zero,
           ]);
 
         if (!alive) return;
@@ -242,6 +246,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           feedbacksPendentes: total(resFeedbacks),
           notificacoesNaoLidas: total(resNotificacoes),
           convitesPendentes: quantidade(resConvites) + quantidade(resConvitesEquipe),
+          chamadosAbertos: total(resChamados),
         });
 
         if (!ehCliente && !ehAdmin && resTemProjeto.status === 'fulfilled' && resTemArte.status === 'fulfilled') {
@@ -280,6 +285,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
       { title: 'Plataforma', items: [
         { title: 'Visão geral', href: '/admin', icon: Gauge },
         { title: 'Usuários e acesso', href: '/admin/usuarios', icon: ShieldCheck },
+        { title: 'Suporte', href: '/admin/suporte', icon: LifeBuoy, badge: contadores.chamadosAbertos },
         { title: 'Status do sistema', href: '/status', icon: BarChart3 },
         { title: 'Notificações', href: '/notificacoes', icon: Bell, badge: contadores.notificacoesNaoLidas },
       ] },
@@ -351,6 +357,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
             { title: 'Perfil', href: '/perfil', icon: User },
             { title: 'Sessões', href: '/sessoes', icon: Monitor },
             { title: 'Configurações', href: '/configuracoes', icon: Settings },
+            { title: 'Ajuda', href: '/suporte', icon: LifeBuoy },
           ],
         },
       ];
@@ -411,6 +418,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           { title: 'Perfil', href: '/perfil', icon: User },
           { title: 'Sessões', href: '/sessoes', icon: Monitor },
           { title: 'Configurações', href: '/configuracoes', icon: Settings },
+          { title: 'Ajuda', href: '/suporte', icon: LifeBuoy },
         ],
       },
     ];
@@ -420,7 +428,8 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
     financeiroVisivel,
     contadores.feedbacksPendentes,
     contadores.notificacoesNaoLidas,
-    contadores.convitesPendentes
+    contadores.convitesPendentes,
+    contadores.chamadosAbertos
   ]);
 
   const toggleSection = (sectionTitle: string) => {

@@ -4,6 +4,7 @@ import { MobileNav } from '@/components/layout/MobileNav'
 import SignOutButton from '@/components/layout/SignOutButton'
 import { EmailVerificationBanner } from '@/components/layout/EmailVerificationBanner'
 import BuscaGlobal from '@/components/layout/BuscaGlobal'
+import BotaoAjuda from '@/components/suporte/BotaoAjuda'
 import { FaixaImpersonacao } from '@/components/layout/FaixaImpersonacao'
 
 export default function DashboardLayout({
@@ -31,6 +32,7 @@ export default function DashboardLayout({
         <EmailVerificationBanner />
         <div className="relative flex-1"><FinancialRouteGate>{children}</FinancialRouteGate></div>
       </main>
+      <BotaoAjuda />
     </div>
   )
 }

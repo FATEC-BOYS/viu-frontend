@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  AlertTriangle, ArrowDownToLine, ArrowRight, Loader2, RefreshCw, ScaleIcon, Users,
+  AlertTriangle, ArrowDownToLine, ArrowRight, LifeBuoy, Loader2, RefreshCw, ScaleIcon, Users,
 } from 'lucide-react'
 import Mascot from '@/components/atoms/Mascot'
 import StickerButton from '@/components/atoms/StickerButton'
@@ -296,7 +296,17 @@ export default function PainelDoAdmin() {
               href="/admin/disputas"
               icone={ScaleIcon}
             />
-
+            {/* Ausente enquanto o backend não conhece chamados: sem medição, sem
+                atalho — um 0 aqui diria que ninguém está esperando. */}
+            {precisaDeVoce.chamadosAbertos !== undefined && (
+              <Atalho
+                tom={0}
+                rotulo="Pedidos de ajuda"
+                valor={precisaDeVoce.chamadosAbertos}
+                href="/admin/suporte"
+                icone={LifeBuoy}
+              />
+            )}
           </CardContent>
         </StitchedCard>
       </div>
