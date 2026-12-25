@@ -409,10 +409,24 @@ function mensagemDeValidacao(body: unknown): string | null {
 const CARA_DE_LOG =
   /prisma|sql|stack|internal server error|typeerror|referenceerror|failed to fetch|body cannot be empty|unexpected token|econnrefused|enotfound|\bundefined\b|\bnull\b/i
 
-function mensagemAcionavel(mensagem: string, status: number): string {
+function mensagemAcionavel(mensagem: string, status: number, codigoServidor?: string): string {
   const limpa = mensagem?.trim()
   // Frase nossa, já acionável, com status 503 nosso (sessão não confirmada).
   if (limpa?.startsWith('Não foi possível confirmar sua sessão')) return limpa
+  /*
+   * Upload que não chegou ao armazenamento: o backend responde 503 com
+   * código e frase própria ("o problema é nosso, não do seu arquivo").
+   * Achatar isso no 5xx genérico escondia justamente a informação que
+   * decide o próximo passo — tentar de novo em vez de trocar o arquivo.
+   * Só atravessa com o código nosso e sem cara de log.
+   */
+  if (
+    codigoServidor === 'ARMAZENAMENTO_INDISPONIVEL' &&
+    limpa &&
+    !CARA_DE_LOG.test(limpa)
+  ) {
+    return limpa
+  }
   if (status >= 500) return 'O servidor está com problemas. Tente de novo em instantes.'
   if (!limpa || /^erro \d{3}$/i.test(limpa) || CARA_DE_LOG.test(limpa)) {
     if (status === 400) return 'Confira os dados e tente de novo.'
@@ -436,15 +450,21 @@ function erroDeApi(
   // Resposta em formato inesperado já nasce com frase própria e status 502
   // nosso, não do servidor — ela não passa pelo funil do 5xx.
   const bruta = mensagemDeValidacao(body) ?? mensagem
-  const final =
-    extras?.codigo === 'RESPOSTA_INVALIDA' ? bruta : mensagemAcionavel(bruta, status)
-  const err = new Error(final) as ApiError
-  err.status = status
-  err.body = body
   const codigoServidor =
     body && typeof body === 'object'
       ? (body as { codigo?: unknown }).codigo
       : undefined
+  const final =
+    extras?.codigo === 'RESPOSTA_INVALIDA'
+      ? bruta
+      : mensagemAcionavel(
+          bruta,
+          status,
+          typeof codigoServidor === 'string' ? codigoServidor : undefined,
+        )
+  const err = new Error(final) as ApiError
+  err.status = status
+  err.body = body
   if (typeof codigoServidor === 'string' && codigoServidor.length > 0) {
     err.codigoServidor = codigoServidor
   }
