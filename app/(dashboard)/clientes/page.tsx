@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Plus, Loader2, Settings2, Phone, Mail, Calendar, ChevronRight, Trash2, Undo2, Pencil,
+  Plus, Loader2, Settings2, Phone, Mail, Calendar, ChevronRight, Undo2,
   Search, LayoutGrid, SquareKanban, ArrowUp, ArrowDown, X, HeartCrack,
 } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
@@ -23,6 +23,12 @@ import StickerButton from "@/components/atoms/StickerButton";
 import StitchedCard from "@/components/atoms/StitchedCard";
 import StitchedInput from "@/components/atoms/StitchedInput";
 import EmptyState from "@/components/molecules/EmptyState";
+
+import { buttonVariants } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import ClienteWizard from "@/components/clientes/ClienteWizard";
 
@@ -90,13 +96,13 @@ function BulkBarClientes({
 
 /* ============================== Card ============================== */
 function ClienteCard({
-  c, destaque = false, selectMode, selected, onToggle, onEdit, onDelete,
+  c, destaque = false, selectMode, selected, onToggle, onVinculo,
 }: {
   c: Cliente;
   /* Washi é destaque de um card só por tela (DESIGN.md): o primeiro da grade. */
   destaque?: boolean;
   selectMode: boolean; selected: boolean;
-  onToggle: () => void; onEdit: () => void; onDelete: () => void;
+  onToggle: () => void; onVinculo: () => void;
 }) {
   const totalProjetos = c.projetos.length;
   const concluidos = c.projetos.filter((p) => p.status === "CONCLUIDO").length;
@@ -193,24 +199,19 @@ function ClienteCard({
             aria-label={`Selecionar ${c.nome}`}
           />
         ) : (
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onEdit}
-              aria-label={`Editar ${c.nome}`}
-              className="grid size-9 place-items-center rounded-full bg-lilac-soft text-ink shadow-sticker-sm transition hover:-translate-y-0.5 hover:bg-lilac focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Pencil className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label={`Remover ${c.nome}`}
-              className="grid size-9 place-items-center rounded-full bg-lilac-soft text-ink shadow-sticker-sm transition hover:-translate-y-0.5 hover:bg-pink-soft hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
+          /* Sem editar nem excluir: nome, e-mail e conta são do cliente. O que
+             o designer decide é se ele fica na carteira. */
+          <button
+            type="button"
+            onClick={onVinculo}
+            aria-label={`${c.vinculado ? "Romper" : "Restaurar"} vínculo com ${c.nome}`}
+            title={c.vinculado ? "Romper vínculo" : "Restaurar vínculo"}
+            className={`grid size-9 shrink-0 place-items-center rounded-full bg-lilac-soft text-ink shadow-sticker-sm transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              c.vinculado ? "hover:bg-pink-soft hover:text-destructive" : "hover:bg-mint-soft"
+            }`}
+          >
+            {c.vinculado ? <HeartCrack className="h-4 w-4" /> : <Undo2 className="h-4 w-4" />}
+          </button>
         )}
       </div>
 
@@ -493,6 +494,22 @@ export default function ClientesPage() {
     } finally { setSelected({}); setSelectMode(false); }
   };
 
+  const [paraRomper, setParaRomper] = useState<Cliente | null>(null);
+
+  /** O mesmo gesto para um cliente só, no cartão e no quadro. */
+  const alterarVinculo = async (cliente: Cliente, vinculado: boolean) => {
+    const marcar = (valor: boolean) =>
+      setRows((prev) => prev.map((c) => (c.id === cliente.id ? { ...c, vinculado: valor } : c)));
+    marcar(vinculado);
+    try {
+      await (vinculado ? clientesApi.restaurarVinculo(cliente.id) : clientesApi.romperVinculo(cliente.id));
+      toast.success(vinculado ? "Vínculo restaurado." : "Vínculo rompido.");
+    } catch (e: any) {
+      marcar(!vinculado);
+      toast.error(e?.message ?? "Não foi possível alterar o vínculo.");
+    }
+  };
+
   // loading / error
   if (loading) {
     const veus = ["bg-pink-soft/60", "bg-mint-soft/60", "bg-butter-soft/60"];
@@ -694,8 +711,7 @@ export default function ClientesPage() {
                     selectMode={selectMode}
                     selected={!!selected[c.id]}
                     onToggle={() => setSelected((prev) => ({ ...prev, [c.id]: !prev[c.id] }))}
-                    onEdit={() => toast.message("Editar cliente", { description: "Abra o modal/rota de edição." })}
-                    onDelete={() => toast.message("Excluir cliente", { description: "Implemente conforme sua regra." })}
+                    onVinculo={() => (c.vinculado ? setParaRomper(c) : void alterarVinculo(c, true))}
                   />
                 ))}
               </div>
@@ -715,15 +731,7 @@ export default function ClientesPage() {
                   key={c.id}
                   c={c}
                   acaoRotulo="Romper vínculo"
-                  onAcao={async () => {
-                    setRows(prev => prev.map(x => x.id === c.id ? { ...x, vinculado: false } : x));
-                    try {
-                      await clientesApi.romperVinculo(c.id);
-                    } catch (e: any) {
-                      toast.error(e?.message ?? "Falhou");
-                      await reload();
-                    }
-                  }}
+                  onAcao={() => setParaRomper(c)}
                 />
               ))}
             </ColunaQuadro>
@@ -738,21 +746,34 @@ export default function ClientesPage() {
                   key={c.id}
                   c={c}
                   acaoRotulo="Restaurar vínculo"
-                  onAcao={async () => {
-                    setRows(prev => prev.map(x => x.id === c.id ? { ...x, vinculado: true } : x));
-                    try {
-                      await clientesApi.restaurarVinculo(c.id);
-                    } catch (e: any) {
-                      toast.error(e?.message ?? "Falhou");
-                      await reload();
-                    }
-                  }}
+                  onAcao={() => void alterarVinculo(c, true)}
                 />
               ))}
             </ColunaQuadro>
           </div>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={!!paraRomper} onOpenChange={(aberto) => { if (!aberto) setParaRomper(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Romper o vínculo com {paraRomper?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Projetos e conversas ficam onde estão, e a conta do cliente não muda. Você pode
+              restaurar o vínculo quando quiser.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => { if (paraRomper) void alterarVinculo(paraRomper, false); }}
+            >
+              Romper vínculo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Wizard de cliente */}
       <ClienteWizard

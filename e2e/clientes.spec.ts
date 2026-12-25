@@ -27,3 +27,30 @@ test('cadastro de cliente cabe no celular e fecha sem reabrir pela URL', async (
   await page.reload()
   await expect(modal).toHaveCount(0)
 })
+
+test('romper vínculo pede confirmação, e dá para restaurar', async ({ page, context }) => {
+  await context.addCookies([{ name: 'viu_cookie_consent', value: 'accepted', url: 'http://127.0.0.1:3100' }])
+  await context.request.post(`${api}/auth/login`, { data: { email: 'designer@teste.local', senha: 'teste' } })
+  await page.route(`${api}/clientes`, route => route.fulfill({ json: { data: [
+    { id: 'cliente-1', nome: 'Café Aurora', email: 'contato@aurora.com', vinculado: true, criadoEm: '2026-10-15T12:00:00Z', projetos: [] },
+  ] } }))
+  const chamadas: string[] = []
+  await page.route(`${api}/vinculos/**`, route => {
+    if (route.request().method() === 'PUT') chamadas.push(new URL(route.request().url()).pathname)
+    return route.fulfill({ json: { data: {}, success: true } })
+  })
+  await page.goto('/clientes')
+  await expect(page.getByRole('button', { name: /^(Editar|Remover) / })).toHaveCount(0)
+  const romper = page.getByRole('button', { name: 'Romper vínculo com Café Aurora' })
+  await romper.click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  expect(chamadas).toEqual([])
+
+  await romper.click()
+  await page.screenshot({ path: '/tmp/viu-romper.png' })
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Romper vínculo' }).click()
+  await expect(page.getByText('Vínculo rompido', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Restaurar vínculo com Café Aurora' }).click()
+  await expect(romper).toBeVisible()
+  expect(chamadas).toEqual(['/vinculos/cliente-1/romper', '/vinculos/cliente-1/restaurar'])
+})
