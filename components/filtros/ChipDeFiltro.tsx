@@ -22,6 +22,7 @@ export function ChipPopover({
   valor,
   ativo,
   icon,
+  className,
   children,
 }: {
   /** O nome da dimensão: "Cliente", "Status". */
@@ -34,6 +35,8 @@ export function ChipPopover({
    */
   ativo?: boolean;
   icon?: React.ReactNode;
+  /** Visual extra do chip (ex.: adesivo na lista de Artes). */
+  className?: string;
   children: React.ReactNode;
 }) {
   const aplicado = ativo ?? Boolean(valor);
@@ -43,7 +46,7 @@ export function ChipPopover({
         <Button
           variant={aplicado ? "secondary" : "outline"}
           size="sm"
-          className={cn("gap-2", aplicado && "border border-foreground/25 font-medium")}
+          className={cn("gap-2", aplicado && "border border-foreground/25 font-medium", className)}
         >
           {icon}
           {valor ? `${label}: ${valor}` : label}
