@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import ViewerShell from '../ViewerShell'
 
 /**
@@ -31,7 +31,7 @@ import ViewerShell from '../ViewerShell'
 let usuarioLogado: { id: string; nome: string; email: string } | null = null
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: usuarioLogado }),
+  useAuth: () => ({ user: usuarioLogado, entrarComCodigo: vi.fn() }),
 }))
 
 /*
@@ -50,13 +50,16 @@ vi.mock('@/components/viewer/FeedbackViewer', () => ({
   default: ({
     aprovacoes,
     decisao,
+    entrada,
   }: {
+    entrada?: React.ReactNode
     aprovacoes?: React.ReactNode
     decisao?: React.ReactNode
   }) => (
     <div data-testid="feedback-viewer">
       {aprovacoes}
       {decisao}
+      <div data-testid="entrada">{entrada}</div>
     </div>
   ),
 }))
@@ -161,8 +164,19 @@ describe('visitante anônimo (sem sessão)', () => {
    */
   it('oferece uma PORTA para entrar, não só um aviso', () => {
     renderViewer()
-    const entrar = screen.getByRole('link', { name: /entrar para comentar/i })
-    expect(entrar).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /entrar para comentar/i })).toBeInTheDocument()
+  })
+
+  /*
+   * O botão do topo ia para o login, e login pede uma senha que o cliente
+   * nunca criou — a conta dele nasceu quando o designer abriu o projeto. No
+   * celular era a única porta à vista.
+   */
+  it('a porta do topo oferece o código, sem sair da arte', async () => {
+    renderViewer()
+    fireEvent.click(screen.getByRole('button', { name: /entrar para comentar/i }))
+    const janela = await screen.findByRole('dialog')
+    expect(within(janela).getByRole('button', { name: /receber meu código/i })).toBeInTheDocument()
   })
 
   it('volta para esta mesma arte depois do login', () => {
@@ -171,7 +185,7 @@ describe('visitante anônimo (sem sessão)', () => {
      * que tinha recebido, que é o único endereço que ela tem para a arte.
      */
     renderViewer()
-    const href = screen.getByRole('link', { name: /entrar para comentar/i }).getAttribute('href')
+    const href = screen.getByRole('link', { name: /entrar com senha/i }).getAttribute('href')
     expect(href).toContain('/login?next=')
   })
 })
@@ -215,13 +229,14 @@ describe('link somente leitura', () => {
    */
   it('ainda assim oferece a porta para quem não tem sessão', () => {
     renderViewer({ readOnly: true })
-    const entrar = screen.getByRole('link', { name: 'Entrar na sua conta' })
-    expect(entrar.getAttribute('href')).toContain('/login?next=')
+    expect(screen.getByRole('button', { name: 'Entrar para aprovar' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /entrar com senha/i }).getAttribute('href')).toContain('/login?next=')
   })
 
   it('não promete comentário que o link não permite', () => {
     renderViewer({ readOnly: true })
-    expect(screen.queryByRole('link', { name: /entrar para comentar/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /entrar para comentar/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /comentar com outro e-mail/i })).not.toBeInTheDocument()
   })
 
   /*

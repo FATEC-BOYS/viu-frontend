@@ -73,6 +73,12 @@ const server = http.createServer(async (req, res) => {
   }
   if (path === '/links' && method === 'POST') { const link = { token: 'link-piloto', url: 'http://127.0.0.1:3100/l/link-piloto', ...body }; links.push(link); return data(link) }
   if (path === '/preview/link-piloto/destino') return data({ arteId: links.at(-1)?.arteId })
+  // A entrada do cliente por código. 246810 é o único que abre a sessão.
+  if (path === '/links/link-piloto/acesso/codigo') return data({ email: 'c•••@teste.local', reenviarEmSegundos: 60 })
+  if (path === '/links/link-piloto/acesso/entrar') {
+    if (body.codigo !== '246810') return send({ message: 'Código incorreto ou vencido. Confira os números ou peça outro.', codigo: 'CODIGO_INVALIDO', success: false }, 400)
+    res.setHeader('Set-Cookie', 'e2e_tipo=CLIENTE; Path=/; HttpOnly; SameSite=Lax'); return data({ usuario: cliente })
+  }
   if (path === '/links/link-piloto') return data({ arteId: links.at(-1)?.arteId })
   if (path === '/preview/link-piloto') return data({ arte: arteCompleta(artes.at(-1)), feedbacks: [], somenteLeitura: false })
   if (path === '/links') return data(links)
