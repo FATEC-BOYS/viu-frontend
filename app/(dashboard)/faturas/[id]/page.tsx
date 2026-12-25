@@ -371,7 +371,9 @@ export default function FaturaDetailPage() {
                   <>
                     <Separator />
                     <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Designer recebe</span>
+                      <span className="text-sm text-muted-foreground">
+                        {fatura.recebimentoDireto ? 'Designer antes das tarifas do Mercado Pago' : 'Designer recebe'}
+                      </span>
                       <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                         {fatura.valorLiquidoDesignerFormatado}
                       </span>
@@ -409,6 +411,13 @@ export default function FaturaDetailPage() {
                 </div>
               </div>
             </div>
+
+            {fatura.recebimentoDireto && fatura.status === 'PENDENTE' && (
+              <p className="text-sm text-muted-foreground">
+                O Pix será recebido pela conta Mercado Pago vinculada ao designer.
+                O Mercado Pago pode descontar tarifas antes da divisão.
+              </p>
+            )}
 
             {/*
               "Pagar com PIX" aparecia para qualquer um que abrisse a fatura —

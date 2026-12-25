@@ -249,7 +249,9 @@ export default function FaturaTab({
     if (ehPagador(f)) return 'Aguardando seu pagamento'
     return (
       `Aguardando o pagamento de ${f.cliente.nome}` +
-      (ehRecebedor(f) ? ` · você recebe ${f.valorLiquidoDesignerFormatado}` : '')
+      (ehRecebedor(f) ? (f.recebimentoDireto
+        ? ` · ${f.valorLiquidoDesignerFormatado} antes das tarifas do Mercado Pago`
+        : ` · você recebe ${f.valorLiquidoDesignerFormatado}`) : '')
     )
   }
 

@@ -71,6 +71,7 @@ export type TentativaDePagamento = {
 
 export type Fatura = {
   id: string
+  recebimentoDireto?: boolean
   valor: number
   valorFormatado: string
   /*
