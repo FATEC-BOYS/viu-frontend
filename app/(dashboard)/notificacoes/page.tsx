@@ -16,7 +16,11 @@
  * centésima linha sem avisar que estava escondendo.
  */
 
-import { FadeIn } from "@/components/layout/Motion";
+import PageShell from "@/components/layout/PageShell";
+import PageHeader from "@/components/layout/PageHeader";
+import StickerButton from "@/components/atoms/StickerButton";
+import StitchedCard from "@/components/atoms/StitchedCard";
+import EmptyState from "@/components/molecules/EmptyState";
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -61,6 +65,37 @@ const ICONE_POR_TIPO: Record<string, typeof Bell> = {
   SISTEMA: Bell,
   NOVA_ARTE: ImageIcon,
 };
+
+/*
+ * O tom pastel do chip do ícone, pelo clima do aviso: espera é manteiga,
+ * boa notícia é menta, recusa/estorno é rosa, conversa é lilás/azul.
+ * Tipo sem entrada cai no lilás, igual ao sino.
+ */
+const TOM_POR_TIPO: Record<string, string> = {
+  APROVACAO_SOLICITADA: 'bg-butter-soft text-butter-deep',
+  LEMBRETE_APROVACAO: 'bg-butter-soft text-butter-deep',
+  ARTE_APROVADA: 'bg-mint-soft text-mint-deep',
+  ARTE_REJEITADA: 'bg-pink-soft text-pink-deep',
+  NOVO_FEEDBACK: 'bg-lilac-soft text-lilac-deep',
+  FATURA_GERADA: 'bg-butter-soft text-butter-deep',
+  PAGAMENTO_CONFIRMADO: 'bg-mint-soft text-mint-deep',
+  ESTORNO: 'bg-pink-soft text-pink-deep',
+  CLIENTE_RECUSOU_CADASTRO: 'bg-pink-soft text-pink-deep',
+  ASSINATURA_RENOVADA: 'bg-mint-soft text-mint-deep',
+  ASSINATURA_CANCELADA: 'bg-pink-soft text-pink-deep',
+  ASSINATURA_PAUSADA: 'bg-butter-soft text-butter-deep',
+  SISTEMA: 'bg-lilac-soft text-lilac-deep',
+  NOVA_ARTE: 'bg-sky-soft text-ink',
+};
+
+/*
+ * O ChipPopover não aceita className (é compartilhado com Artes/Projetos),
+ * então o adesivo pastel mora no invólucro: ele veste o botão do chip sem
+ * tocar no componente. O filtro aplicado continua se anunciando no texto
+ * ("Tipo: Arte aprovada"), como já era.
+ */
+const chipAdesivo = (pastel: string) =>
+  `[&>button]:rounded-full [&>button]:border-2 [&>button]:border-sticker-outline [&>button]:font-display [&>button]:font-semibold [&>button]:text-ink [&>button]:shadow-sticker-sm [&>button]:transition hover:[&>button]:-translate-y-0.5 ${pastel}`;
 
 function quando(iso: string) {
   if (!iso) return '';
@@ -190,12 +225,13 @@ function Notificacoes() {
   }
 
   return (
-    <FadeIn className="mx-auto w-full max-w-5xl space-y-6 p-6">
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">Notificações</h1>
-            <span className="text-sm text-muted-foreground">
+    <PageShell>
+      <PageHeader
+        title="Notificações"
+        description="Acompanhe os avisos sobre aprovações, comentários, convites e pagamentos."
+        actions={
+          <>
+            <span className="inline-flex items-center rounded-full bg-lilac-soft px-3 py-1 text-xs font-bold text-ink-soft">
               {/* O número do servidor, não o da página: contar as linhas
                   carregadas fazia a tela discordar do sino da lateral. */}
               {temFiltro
@@ -203,27 +239,25 @@ function Notificacoes() {
                 : `${total} ${total === 1 ? 'notificação' : 'notificações'}`}
               {naoLidas > 0 && ` · ${naoLidas} não ${naoLidas === 1 ? 'lida' : 'lidas'}`}
             </span>
-          </div>
-          {naoLidas > 0 && (
-            <Button onClick={marcarTodas}>
-              <CheckCheck className="mr-2 h-4 w-4" />
-              Marcar todas como lidas
-            </Button>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Acompanhe os avisos sobre aprovações, comentários, convites e pagamentos.
-        </p>
-      </header>
+            {naoLidas > 0 && (
+              <StickerButton tone="lilac" onClick={marcarTodas}>
+                <CheckCheck className="mr-2 h-4 w-4" />
+                Marcar todas como lidas
+              </StickerButton>
+            )}
+          </>
+        }
+      />
 
       {erro && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-semibold text-destructive">
           {erro}
         </div>
       )}
 
       {/* Uma linha de chips. As opções vêm do servidor: existe porque há linha. */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className={chipAdesivo('[&>button]:bg-lilac-soft')}>
         <ChipPopover label="Tipo" valor={tipo ? rotuloDoTipo(tipo) : null}>
           <div className="grid">
             <ChipOption label="Todos os tipos" selected={!tipo} onClick={() => setParam('tipo', null)} />
@@ -237,7 +271,9 @@ function Notificacoes() {
             ))}
           </div>
         </ChipPopover>
+        </div>
 
+        <div className={chipAdesivo('[&>button]:bg-pink-soft')}>
         <ChipPopover
           label="Status"
           valor={lida === undefined ? null : lida ? 'Lidas' : 'Não lidas'}
@@ -248,6 +284,7 @@ function Notificacoes() {
             <ChipOption label="Lidas" selected={lida === true} onClick={() => setParam('lida', 'true')} />
           </div>
         </ChipPopover>
+        </div>
 
         {/*
          * Canal só aparece quando há mais de um. Hoje o sistema só entrega
@@ -255,6 +292,7 @@ function Notificacoes() {
          * casavam com nada e um selo "Sistema" repetido em toda linha.
          */}
         {facetas.canais.length > 1 && (
+          <div className={chipAdesivo('[&>button]:bg-mint-soft')}>
           <ChipPopover label="Canal" valor={canal || null}>
             <div className="grid">
               <ChipOption label="Todos" selected={!canal} onClick={() => setParam('canal', null)} />
@@ -268,27 +306,30 @@ function Notificacoes() {
               ))}
             </div>
           </ChipPopover>
+          </div>
         )}
 
         {temFiltro && (
-          <Button variant="ghost" size="sm" onClick={() => router.replace('/notificacoes')}>
+          <StickerButton tone="ghost" size="sm" onClick={() => router.replace('/notificacoes')}>
             Limpar filtros
-          </Button>
+          </StickerButton>
         )}
       </div>
 
       {itens.length > 0 ? (
         <>
-          <ul className="divide-y rounded-xl border">
-            {itens.map((n) => (
-              <LinhaDeNotificacao
-                key={n.id}
-                n={n}
-                onAlternarLida={() => void alternarLida(n)}
-                onExcluir={() => setAExcluir(n)}
-              />
-            ))}
-          </ul>
+          <StitchedCard className="gap-0 px-6 py-5">
+            <ul className="divide-y divide-border/60">
+              {itens.map((n) => (
+                <LinhaDeNotificacao
+                  key={n.id}
+                  n={n}
+                  onAlternarLida={() => void alternarLida(n)}
+                  onExcluir={() => setAExcluir(n)}
+                />
+              ))}
+            </ul>
+          </StitchedCard>
 
           {paginas > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -297,18 +338,18 @@ function Notificacoes() {
               </span>
               <div className="flex items-center gap-2">
                 <Select value={String(limit)} onValueChange={(v) => setParam('limit', v)}>
-                  <SelectTrigger className="h-8 w-[120px]">{limit}/página</SelectTrigger>
+                  <SelectTrigger className="h-8 w-[120px] rounded-full font-semibold">{limit}/página</SelectTrigger>
                   <SelectContent>
                     {POR_PAGINA.map((n) => (
                       <SelectItem key={n} value={String(n)}>{n}/página</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <Button variant="outline" size="sm" disabled={page <= 1}
+                <Button variant="outline" size="sm" className="rounded-full font-semibold" disabled={page <= 1}
                         onClick={() => setParam('page', String(page - 1))}>
                   Anterior
                 </Button>
-                <Button variant="outline" size="sm" disabled={page >= paginas}
+                <Button variant="outline" size="sm" className="rounded-full font-semibold" disabled={page >= paginas}
                         onClick={() => setParam('page', String(page + 1))}>
                   Próxima
                 </Button>
@@ -317,17 +358,16 @@ function Notificacoes() {
           )}
         </>
       ) : (
-        <div className="grid place-items-center rounded-xl border border-dashed p-12 text-center">
-          <Bell className="mb-3 h-8 w-8 text-muted-foreground/60" />
-          <h2 className="mb-1 font-medium">
-            {temFiltro ? 'Nenhuma notificação com esses filtros' : 'Nada por aqui ainda'}
-          </h2>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {temFiltro
+        <EmptyState
+          title={temFiltro ? 'Nenhuma notificação com esses filtros' : 'Nada por aqui ainda'}
+          description={
+            temFiltro
               ? 'Tente limpar os filtros para ver tudo.'
-              : 'Quando um cliente responder uma arte ou comentar, o aviso aparece aqui.'}
-          </p>
-        </div>
+              : 'Quando um cliente responder uma arte ou comentar, o aviso aparece aqui.'
+          }
+          actionLabel={temFiltro ? 'Limpar filtros' : undefined}
+          onAction={temFiltro ? () => router.replace('/notificacoes') : undefined}
+        />
       )}
 
       {/*
@@ -348,7 +388,7 @@ function Notificacoes() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </FadeIn>
+    </PageShell>
   );
 }
 
@@ -370,29 +410,41 @@ function LinhaDeNotificacao({
 
   const corpo = (
     <>
-      <span className={`mt-0.5 shrink-0 rounded-md border p-1.5 ${n.lida ? 'text-muted-foreground' : 'text-foreground'}`}>
+      <span
+        className={`grid size-10 shrink-0 place-items-center rounded-full border-2 border-sticker-outline shadow-sticker-sm ${
+          n.lida ? 'bg-muted text-muted-foreground' : (TOM_POR_TIPO[n.tipo] ?? 'bg-lilac-soft text-lilac-deep')
+        }`}
+      >
         <Icone className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className={`truncate text-sm ${n.lida ? 'font-normal' : 'font-medium'}`}>{n.titulo}</span>
-          {!n.lida && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="não lida" />}
+          <span className={`truncate text-sm ${n.lida ? 'font-normal text-muted-foreground' : 'font-bold text-ink'}`}>{n.titulo}</span>
+          {!n.lida && (
+            <span className="size-2 shrink-0 rounded-full bg-pink-deep ring-2 ring-sticker-outline" aria-label="não lida" />
+          )}
         </div>
-        <p className="line-clamp-1 text-sm text-muted-foreground">{n.conteudo}</p>
+        <p className={`line-clamp-1 text-sm ${n.lida ? 'text-muted-foreground/80' : 'text-muted-foreground'}`}>{n.conteudo}</p>
         {/*
          * Sem selo de tipo: o título já diz qual é ("Arte aprovada ✅", "Novo
          * feedback em X"), e repeti-lo logo abaixo é uma terceira linha que não
          * acrescenta nada. Quem distingue os tipos de relance é o ícone; o
          * rótulo continua servindo onde faz falta, no filtro.
          */}
-        <p className="mt-1 text-xs text-muted-foreground">{quando(n.criadoEm)}</p>
+        <span className="mt-1.5 inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+          {quando(n.criadoEm)}
+        </span>
       </div>
-      {destino && <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground" />}
+      {destino && <ChevronRight className="mt-3 h-4 w-4 shrink-0 text-muted-foreground" />}
     </>
   );
 
   return (
-    <li className={`group flex items-start gap-2 px-3 py-3 transition hover:bg-accent/50 ${n.lida ? '' : 'bg-primary/[0.03]'}`}>
+    <li
+      className={`group -mx-3 flex items-start gap-2 rounded-2xl px-3 py-3.5 transition ${
+        n.lida ? 'hover:bg-lilac-soft/50' : 'bg-pink-soft/60 hover:bg-pink-soft'
+      }`}
+    >
       {destino ? (
         <Link href={destino} className="flex min-w-0 flex-1 items-start gap-3" onClick={() => !n.lida && onAlternarLida()}>
           {corpo}
@@ -403,14 +455,15 @@ function LinhaDeNotificacao({
 
       <div className="flex shrink-0 items-center gap-1">
         <Button
-          size="icon" variant="ghost" className="h-8 w-8"
+          size="icon" variant="ghost" className="h-8 w-8 rounded-full hover:bg-mint-soft"
           title={n.lida ? 'Marcar como não lida' : 'Marcar como lida'}
           onClick={onAlternarLida}
         >
-          <CheckCheck className={`h-4 w-4 ${n.lida ? 'text-muted-foreground' : 'text-primary'}`} />
+          <CheckCheck className={`h-4 w-4 ${n.lida ? 'text-muted-foreground' : 'text-mint-deep'}`} />
         </Button>
         <Button
-          size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive"
+          size="icon" variant="ghost"
+          className="h-8 w-8 rounded-full text-muted-foreground hover:bg-pink-soft hover:text-pink-deep"
           title="Excluir" onClick={onExcluir}
         >
           <Trash2 className="h-4 w-4" />

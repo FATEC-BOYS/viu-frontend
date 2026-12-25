@@ -1,13 +1,16 @@
 'use client';
 import { podeVerFinanceiro } from '@/lib/financeiro';
 
-import { FadeIn } from "@/components/layout/Motion";
+import PageShell from "@/components/layout/PageShell";
+import PageHeader from "@/components/layout/PageHeader";
+import StickerButton from "@/components/atoms/StickerButton";
+import StitchedCard from "@/components/atoms/StitchedCard";
+import EmptyState from "@/components/molecules/EmptyState";
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAll } from '@/lib/api';
 import { pagamentosApi } from '@/lib/pagamentos';
-import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Loader2 } from 'lucide-react';
 
@@ -145,70 +148,77 @@ export default function PrazosPage() {
     return (
       <div className="flex h-[50vh] flex-col items-center justify-center gap-3 text-center">
         <p className="text-sm text-muted-foreground">{erro}</p>
-        <Button onClick={() => location.reload()}>Recarregar</Button>
+        <StickerButton tone="lilac" onClick={() => location.reload()}>Recarregar</StickerButton>
       </div>
     );
   }
 
   return (
-    <FadeIn className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Prazos ✦</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{recadoDaAgenda(itens)}</p>
-      </div>
+    <PageShell>
+      <PageHeader title="Prazos" description={recadoDaAgenda(itens)} />
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* A agenda */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           {faixas.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-xl border border-dashed bg-pastel-menta/15 p-5">
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-pastel-menta text-base">
-                ✓
-              </span>
-              <div>
-                <p className="text-sm font-medium">
-                  {diaEscolhido ? 'Nada neste dia' : 'Nenhuma data marcada'}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {diaEscolhido
-                    ? 'Escolha outro dia no calendário, ou limpe o filtro.'
-                    : 'Prazos de projetos e tarefas com data aparecem aqui.'}
-                </p>
-              </div>
-            </div>
+            <EmptyState
+              title={diaEscolhido ? 'Nada neste dia' : 'Nenhuma data marcada'}
+              description={
+                diaEscolhido
+                  ? 'Escolha outro dia no calendário, ou limpe o filtro.'
+                  : 'Prazos de projetos e tarefas com data aparecem aqui.'
+              }
+              actionLabel={diaEscolhido ? 'Limpar filtro' : undefined}
+              onAction={diaEscolhido ? () => setDiaEscolhido(undefined) : undefined}
+            />
           ) : (
             faixas.map((faixa) => (
-              <section key={faixa.chave} className="flex flex-col gap-2 rounded-xl border bg-card p-4">
-                <h2 className="flex items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
-                  <span className={faixa.chave === 'atrasado' ? 'text-destructive' : undefined}>
+              <StitchedCard key={faixa.chave} className="gap-3 px-6 py-5">
+                <h2 className="flex items-center justify-between gap-2 font-display text-lg font-semibold">
+                  <span className={faixa.chave === 'atrasado' ? 'text-pink-deep' : 'text-ink'}>
                     {faixa.titulo}
                   </span>
-                  <span className="tabular-nums">{faixa.itens.length}</span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${
+                      faixa.chave === 'atrasado' ? 'bg-pink-soft text-pink-deep' : 'bg-lilac-soft text-ink-soft'
+                    }`}
+                  >
+                    {faixa.itens.length}
+                  </span>
                 </h2>
 
-                <ul className="flex flex-col">
+                <ul className="flex flex-col divide-y divide-border/60">
                   {faixa.itens.map((item) => (
-                    <li key={item.id} className="border-b last:border-b-0">
+                    <li key={item.id}>
                       <Link
                         href={item.href}
-                        className="flex items-stretch gap-3 rounded-md py-2.5 transition-colors hover:bg-muted/50"
+                        className="-mx-3 flex items-start gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-lilac-soft/50"
                       >
-                        <span aria-hidden className={`w-[3px] shrink-0 rounded-full ${PINO[item.tipo]}`} />
+                        <span
+                          aria-hidden
+                          className={`mt-1.5 size-2.5 shrink-0 rounded-full ring-2 ring-sticker-outline ${PINO[item.tipo]}`}
+                        />
                         {/*
                           `flex-wrap` com base de 13rem no título: no desktop a
                           data fica à direita, e no celular ela desce para a
                           própria linha em vez de espremer o nome do projeto
                           até virar "Site Institucionа…".
                         */}
-                        <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                           <span className="min-w-0 flex-1 basis-52">
-                            <span className="block truncate text-sm font-medium">{item.titulo}</span>
-                            <span className="block truncate text-xs text-muted-foreground">
+                            <span className="block truncate text-sm font-bold text-ink">{item.titulo}</span>
+                            <span className="block truncate text-xs font-semibold text-muted-foreground">
                               {ROTULO[item.tipo]}
                               {item.apoio ? ` · ${item.apoio}` : ''}
                             </span>
                           </span>
-                          <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                          <span
+                            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
+                              faixa.chave === 'atrasado'
+                                ? 'bg-pink-soft text-pink-deep'
+                                : 'bg-butter-soft text-ink-soft'
+                            }`}
+                          >
                             {quandoPorExtenso(item.quando)}
                           </span>
                         </span>
@@ -216,14 +226,14 @@ export default function PrazosPage() {
                     </li>
                   ))}
                 </ul>
-              </section>
+              </StitchedCard>
             ))
           )}
         </div>
 
         {/* O calendário: dá a forma do mês e filtra um dia */}
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
+        <StitchedCard className="gap-3 px-6 py-5">
+          <h2 className="font-display text-lg font-semibold text-ink">
             Calendário
           </h2>
           <Calendar
@@ -233,16 +243,16 @@ export default function PrazosPage() {
             // Marca os dias que têm compromisso: sem isto o calendário é um
             // seletor às cegas, e quem clica descobre o vazio depois.
             modifiers={{ temItem: diasComItem }}
-            modifiersClassNames={{ temItem: 'font-semibold underline decoration-primary decoration-2 underline-offset-4' }}
+            modifiersClassNames={{ temItem: 'font-bold underline decoration-pink-deep decoration-2 underline-offset-4' }}
             className="w-full p-0"
           />
           {diaEscolhido && (
-            <Button variant="outline" size="sm" onClick={() => setDiaEscolhido(undefined)}>
+            <StickerButton tone="ghost" size="sm" className="w-full" onClick={() => setDiaEscolhido(undefined)}>
               Limpar filtro
-            </Button>
+            </StickerButton>
           )}
-        </section>
+        </StitchedCard>
       </div>
-    </FadeIn>
+    </PageShell>
   );
 }
