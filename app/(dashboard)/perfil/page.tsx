@@ -359,14 +359,12 @@ export default function PerfilPage() {
                   onChange={e => setFormData(p => ({ ...p, telefone: e.target.value }))}
                   disabled={!editMode} placeholder="(11) 99999-9999" />
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:self-end sm:pb-2">
                 <Label>Status da Conta</Label>
-                <div>
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold shadow-sticker-sm ${usuario.ativo ? 'bg-mint-soft' : 'bg-butter-soft'}`}>
-                    <span aria-hidden className={`size-2 rounded-full ${usuario.ativo ? 'bg-mint-deep' : 'bg-butter-deep'}`} />
-                    {usuario.ativo ? 'Ativa' : 'Inativa'}
-                  </span>
-                </div>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold shadow-sticker-sm ${usuario.ativo ? 'bg-mint-soft' : 'bg-butter-soft'}`}>
+                  <span aria-hidden className={`size-2 rounded-full ${usuario.ativo ? 'bg-mint-deep' : 'bg-butter-deep'}`} />
+                  {usuario.ativo ? 'Ativa' : 'Inativa'}
+                </span>
               </div>
             </div>
           </CardContent>
