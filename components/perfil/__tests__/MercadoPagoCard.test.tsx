@@ -72,3 +72,34 @@ describe('Desvincular Mercado Pago', () => {
     expect(screen.getByText('Conta de teste conectada')).toBeInTheDocument()
   })
 })
+
+
+describe('Vínculo de produção autorizado pelo backend', () => {
+  it('exibe conta real conectada e confirma desvinculação no mesmo modo', async () => {
+    vi.mocked(obterStatusMarketplace).mockResolvedValue({ disponivel: true, conectado: true, modoTeste: false })
+    vi.mocked(desvincularMarketplace).mockResolvedValue({ disponivel: true, conectado: false, modoTeste: false, expiraEm: null })
+    render(<MercadoPagoCard />)
+    expect(await screen.findByText('Conta conectada')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Desvincular Mercado Pago' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar desvinculação' }))
+    expect(await screen.findByRole('button', { name: 'Conectar Mercado Pago' })).toBeEnabled()
+  })
+
+  it('recusa resposta de desvinculação de outro ambiente', async () => {
+    vi.mocked(obterStatusMarketplace).mockResolvedValue({ disponivel: true, conectado: true, modoTeste: false })
+    vi.mocked(desvincularMarketplace).mockResolvedValue({ disponivel: true, conectado: false, modoTeste: true })
+    render(<MercadoPagoCard />)
+    expect(await screen.findByText('Conta conectada')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Desvincular Mercado Pago' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar desvinculação' }))
+    expect(await screen.findByText('Não foi possível confirmar a desvinculação. Tente novamente.')).toBeInTheDocument()
+    expect(screen.getByText('Conta conectada')).toBeInTheDocument()
+  })
+
+  it('mantém o cartão oculto se a API não informar o modo', async () => {
+    vi.mocked(obterStatusMarketplace).mockResolvedValue({ disponivel: true, conectado: false })
+    render(<MercadoPagoCard />)
+    await waitFor(() => expect(obterStatusMarketplace).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Conectar Mercado Pago' })).toBeNull()
+  })
+})
