@@ -36,6 +36,7 @@ interface UsuarioPerfil {
   telefone: string | null
   avatar: string | null
   tipo: 'DESIGNER' | 'CLIENTE' | 'ADMIN'
+  financeiroApenasAdmin?: boolean
   ativo: boolean
   criadoEm: string
 }
@@ -137,8 +138,8 @@ export default function PerfilPage() {
         const [assinaturaRes, saldoRes] = await Promise.allSettled([
           // Só designer assina o VIU — mesma condição do saldo, logo abaixo,
           // que já estava certa.
-          podeVerFinanceiro(u.tipo) ? pagamentosApi.getMinhaAssinatura() : Promise.resolve(null),
-          podeVerFinanceiro(u.tipo) ? pagamentosApi.getSaldo() : Promise.resolve(null),
+          podeVerFinanceiro(u) && u.tipo !== 'CLIENTE' ? pagamentosApi.getMinhaAssinatura() : Promise.resolve(null),
+          podeVerFinanceiro(u) && u.tipo !== 'CLIENTE' ? pagamentosApi.getSaldo() : Promise.resolve(null),
         ])
         if (assinaturaRes.status === 'fulfilled') setAssinatura(assinaturaRes.value?.data ?? null)
         else setAssinatura(null)
@@ -398,7 +399,7 @@ export default function PerfilPage() {
             tela onde o designer paga o VIU. O menu do cliente exclui Planos e
             Assinatura de propósito; era por aqui que voltavam.
           */}
-          {podeVerFinanceiro(usuario.tipo) && (
+          {podeVerFinanceiro(usuario) && usuario.tipo !== 'CLIENTE' && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
             <Card>
               <CardHeader className="pb-3">
@@ -455,7 +456,7 @@ export default function PerfilPage() {
           )}
 
           {/* --- saldo designer card --- */}
-          {podeVerFinanceiro(usuario.tipo) && (
+          {podeVerFinanceiro(usuario) && usuario.tipo !== 'CLIENTE' && (
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
               <Card className="border-primary/20 bg-primary/5">
                 <CardHeader className="pb-3">

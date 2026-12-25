@@ -127,7 +127,7 @@ export default function ProjetoPage() {
     const pedida = searchParams.get("tab") as ProjetoTabKey | null;
     return pedida && ABAS_VALIDAS.includes(pedida) ? pedida : "overview";
   });
-  const tab = tabEscolhida === "billing" && !podeVerFinanceiro(user?.tipo) ? "overview" : tabEscolhida;
+  const tab = tabEscolhida === "billing" && !podeVerFinanceiro(user) ? "overview" : tabEscolhida;
   const [acessosAberto, setAcessosAberto] = useState(false);
   /**
    * "Editar" no cabeçalho empurrava `?edit=1` e ninguém lia o parâmetro — o

@@ -122,6 +122,9 @@ export const perfilUsuarioSchema = z
     avatar: z.string().nullable().optional(),
     tipo: z.enum(['DESIGNER', 'CLIENTE', 'ADMIN']),
     emailVerificado: z.boolean().optional(),
+    // Estado do piloto financeiro no servidor (FINANCEIRO_APENAS_ADMIN).
+    // Opcional: back antigo não manda, e aí o front assume só-ADM.
+    financeiroApenasAdmin: z.boolean().optional(),
     impersonacao: z
       .object({
         adminId: z.string().min(1),

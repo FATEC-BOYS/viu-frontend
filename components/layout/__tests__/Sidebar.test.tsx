@@ -25,7 +25,7 @@ import { Sidebar } from '../Sidebar'
  * refazer nove chamadas a cada troca de referência do contexto), o fixture
  * virou um usuário sem identidade e os contadores pararam de ser buscados.
  */
-const mockUser = vi.hoisted(() => ({ atual: null as { id: string; tipo: string } | null }))
+const mockUser = vi.hoisted(() => ({ atual: null as { id: string; tipo: string; financeiroApenasAdmin?: boolean } | null }))
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: mockUser.atual }),
@@ -41,8 +41,8 @@ vi.mock('@/lib/convites', () => ({
 
 import { api } from '@/lib/api'
 
-function renderComo(tipo: 'DESIGNER' | 'CLIENTE' | 'ADMIN') {
-  mockUser.atual = { id: 'cusuario00000001', tipo }
+function renderComo(tipo: 'DESIGNER' | 'CLIENTE' | 'ADMIN', financeiroApenasAdmin?: boolean) {
+  mockUser.atual = { id: 'cusuario00000001', tipo, financeiroApenasAdmin }
   return render(<Sidebar />)
 }
 
@@ -355,6 +355,30 @@ describe('financeiro reservado ao ADM no piloto', () => {
     for (const nome of [/^faturas$/i, /^saques$/i, /^extrato$/i, /^disputas$/i, /^assinatura$/i, /^planos$/i]) {
       expect(link(nome)).not.toBeInTheDocument()
       expect(screen.queryByText(nome)).not.toBeInTheDocument()
+    }
+  })
+
+  it.each(['DESIGNER', 'CLIENTE'] as const)('flag ligada no servidor também oculta para %s', tipo => {
+    renderComo(tipo, true)
+    expect(screen.queryByText('Financeiro')).not.toBeInTheDocument()
+    expect(link(/^faturas$/i)).not.toBeInTheDocument()
+  })
+
+  it('piloto desligado devolve a seção Financeiro ao designer', () => {
+    renderComo('DESIGNER', false)
+    expect(screen.getByText('Financeiro')).toBeInTheDocument()
+    for (const nome of [/^faturas$/i, /^saques$/i, /^extrato$/i, /^disputas$/i, /^assinatura$/i, /^planos$/i]) {
+      expect(link(nome)).toBeInTheDocument()
+    }
+  })
+
+  it('piloto desligado dá ao cliente só o lado dele: faturas e disputas', () => {
+    renderComo('CLIENTE', false)
+    expect(screen.getByText('Financeiro')).toBeInTheDocument()
+    expect(link(/^faturas$/i)).toBeInTheDocument()
+    expect(link(/^disputas$/i)).toBeInTheDocument()
+    for (const nome of [/^saques$/i, /^extrato$/i, /^assinatura$/i, /^planos$/i]) {
+      expect(link(nome)).not.toBeInTheDocument()
     }
   })
 })
