@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, FolderOpen, Loader2, MailOpen, Users2, X } from 'lucide-react'
+import { Check, FolderOpen, Loader2, Users2, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import PageHeader from '@/components/layout/PageHeader'
-import EmptyState from '@/components/layout/EmptyState'
-import { FadeIn } from '@/components/layout/Motion'
+import PageShell from '@/components/layout/PageShell'
+import EmptyState from '@/components/molecules/EmptyState'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import StickerButton from '@/components/atoms/StickerButton'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   convitesApi,
@@ -119,7 +120,7 @@ export default function ConvitesPage() {
   const vazio = projetos.length === 0 && equipes.length === 0
 
   return (
-    <FadeIn className="space-y-6 p-6">
+    <PageShell>
       <PageHeader
         title="Convites"
         description="Confira quem convidou você para um projeto ou equipe e escolha se quer participar."
@@ -131,62 +132,85 @@ export default function ConvitesPage() {
         * olha a tela.
         */}
       {naoCarregou.length > 0 && !carregando && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-          <p className="flex-1 text-sm text-amber-700 dark:text-amber-300">
+        <StitchedCard className="flex-row flex-wrap items-center gap-3 bg-butter-soft/70 px-5 py-4">
+          <p className="min-w-0 flex-1 text-sm font-semibold">
             Não foi possível carregar seus convites {naoCarregou.join(' e ')}. O que está abaixo
             pode estar incompleto.
           </p>
-          <Button size="sm" variant="outline" onClick={carregar}>
+          <StickerButton tone="ghost" size="sm" onClick={carregar}>
             Tentar de novo
-          </Button>
-        </div>
+          </StickerButton>
+        </StitchedCard>
       )}
 
       {carregando || authLoading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin text-lilac-deep" aria-hidden />
           Carregando convites…
         </div>
       ) : vazio ? (
         <EmptyState
-          icon={MailOpen}
           title="Nenhum convite pendente"
           description="Quando alguém convidar você para um projeto ou equipe, o convite aparece aqui — e também chega por e-mail."
         />
       ) : (
         <div className="space-y-8">
           {projetos.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <FolderOpen className="h-4 w-4" aria-hidden />
-                Projetos
+            <section className="space-y-4">
+              <h2 className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-lilac-soft text-lilac-deep shadow-sticker-sm"
+                >
+                  <FolderOpen className="h-4 w-4" />
+                </span>
+                <span className="font-display text-xl font-semibold leading-tight">Projetos</span>
+                <Badge variant="lilac" className="tabular-nums">
+                  {projetos.length}
+                </Badge>
               </h2>
-              <ul className="grid gap-3">
-                {projetos.map((convite) => (
-                  <li
-                    key={convite.id}
-                    className="flex flex-wrap items-center gap-3 rounded-xl border p-4"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate font-medium">{convite.projeto.nome}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {convite.convidadoPor?.nome
-                          ? `Convite de ${convite.convidadoPor.nome}`
-                          : 'Convite de projeto'}
-                        {' • '}
-                        {formatExpiracao(convite.expiraEm)}
-                      </p>
-                      {convite.projeto.descricao && (
-                        <p className="line-clamp-2 text-sm text-muted-foreground">
-                          {convite.projeto.descricao}
+              <ul className="grid gap-4 pt-1">
+                {projetos.map((convite, indice) => (
+                  <li key={convite.id}>
+                    <StitchedCard
+                      washi={indice === 0}
+                      className="flex-row flex-wrap items-center gap-4 px-6 py-5"
+                    >
+                      <span
+                        aria-hidden
+                        className="grid size-12 shrink-0 place-items-center rounded-full bg-lilac-soft text-lilac-deep shadow-sticker-sm"
+                      >
+                        <FolderOpen className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1 basis-56 space-y-1.5">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="min-w-0 truncate font-display text-lg font-semibold leading-tight">
+                            {convite.projeto.nome}
+                          </span>
+                          <Badge variant="lilac">Projeto</Badge>
                         </p>
-                      )}
-                    </div>
-                    <AcoesConvite
-                      ocupado={respondendo?.id === convite.id ? respondendo.acao : null}
-                      onAceitar={() => responderProjeto(convite, 'aceitar')}
-                      onRecusar={() => setRecusando({ tipo: 'projeto', convite })}
-                    />
+                        <p className="text-sm font-semibold text-muted-foreground">
+                          {convite.convidadoPor?.nome
+                            ? `Convite de ${convite.convidadoPor.nome}`
+                            : 'Convite de projeto'}
+                        </p>
+                        {formatExpiracao(convite.expiraEm) && (
+                          <p>
+                            <Badge variant="butter">{formatExpiracao(convite.expiraEm)}</Badge>
+                          </p>
+                        )}
+                        {convite.projeto.descricao && (
+                          <p className="line-clamp-2 text-sm text-muted-foreground">
+                            {convite.projeto.descricao}
+                          </p>
+                        )}
+                      </div>
+                      <AcoesConvite
+                        ocupado={respondendo?.id === convite.id ? respondendo.acao : null}
+                        onAceitar={() => responderProjeto(convite, 'aceitar')}
+                        onRecusar={() => setRecusando({ tipo: 'projeto', convite })}
+                      />
+                    </StitchedCard>
                   </li>
                 ))}
               </ul>
@@ -194,37 +218,57 @@ export default function ConvitesPage() {
           )}
 
           {equipes.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <Users2 className="h-4 w-4" aria-hidden />
-                Equipes
+            <section className="space-y-4">
+              <h2 className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-pink-soft text-pink-deep shadow-sticker-sm"
+                >
+                  <Users2 className="h-4 w-4" />
+                </span>
+                <span className="font-display text-xl font-semibold leading-tight">Equipes</span>
+                <Badge variant="pink" className="tabular-nums">
+                  {equipes.length}
+                </Badge>
               </h2>
-              <ul className="grid gap-3">
-                {equipes.map((convite) => (
-                  <li
-                    key={convite.id}
-                    className="flex flex-wrap items-center gap-3 rounded-xl border p-4"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="flex items-center gap-2 truncate font-medium">
-                        {convite.equipe.nome}
-                        <Badge variant="outline" className="rounded-full">
-                          {formatPapel(convite.papel)}
-                        </Badge>
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {convite.convidadoPor?.nome
-                          ? `Convite de ${convite.convidadoPor.nome}`
-                          : 'Convite de equipe'}
-                        {' • '}
-                        {formatExpiracao(convite.expiraEm)}
-                      </p>
-                    </div>
-                    <AcoesConvite
-                      ocupado={respondendo?.id === convite.id ? respondendo.acao : null}
-                      onAceitar={() => responderEquipe(convite, 'aceitar')}
-                      onRecusar={() => setRecusando({ tipo: 'equipe', convite })}
-                    />
+              <ul className="grid gap-4 pt-1">
+                {equipes.map((convite, indice) => (
+                  <li key={convite.id}>
+                    <StitchedCard
+                      washi={projetos.length === 0 && indice === 0}
+                      className="flex-row flex-wrap items-center gap-4 px-6 py-5"
+                    >
+                      <span
+                        aria-hidden
+                        className="grid size-12 shrink-0 place-items-center rounded-full bg-pink-soft text-pink-deep shadow-sticker-sm"
+                      >
+                        <Users2 className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1 basis-56 space-y-1.5">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="min-w-0 truncate font-display text-lg font-semibold leading-tight">
+                            {convite.equipe.nome}
+                          </span>
+                          <Badge variant="pink">Equipe</Badge>
+                          <Badge variant="sky">{formatPapel(convite.papel)}</Badge>
+                        </p>
+                        <p className="text-sm font-semibold text-muted-foreground">
+                          {convite.convidadoPor?.nome
+                            ? `Convite de ${convite.convidadoPor.nome}`
+                            : 'Convite de equipe'}
+                        </p>
+                        {formatExpiracao(convite.expiraEm) && (
+                          <p>
+                            <Badge variant="butter">{formatExpiracao(convite.expiraEm)}</Badge>
+                          </p>
+                        )}
+                      </div>
+                      <AcoesConvite
+                        ocupado={respondendo?.id === convite.id ? respondendo.acao : null}
+                        onAceitar={() => responderEquipe(convite, 'aceitar')}
+                        onRecusar={() => setRecusando({ tipo: 'equipe', convite })}
+                      />
+                    </StitchedCard>
                   </li>
                 ))}
               </ul>
@@ -270,7 +314,7 @@ export default function ConvitesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </FadeIn>
+    </PageShell>
   )
 }
 
@@ -284,23 +328,23 @@ function AcoesConvite({
   onRecusar: () => void
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" onClick={onRecusar} disabled={ocupado !== null}>
+    <div className="flex flex-wrap items-center gap-3">
+      <StickerButton tone="ghost" onClick={onRecusar} disabled={ocupado !== null}>
         {ocupado === 'recusar' ? (
-          <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden />
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
         ) : (
-          <X className="mr-1 h-4 w-4" aria-hidden />
+          <X className="h-4 w-4" aria-hidden />
         )}
         Recusar
-      </Button>
-      <Button size="sm" onClick={onAceitar} disabled={ocupado !== null}>
+      </StickerButton>
+      <StickerButton tone="mint" onClick={onAceitar} disabled={ocupado !== null}>
         {ocupado === 'aceitar' ? (
-          <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden />
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
         ) : (
-          <Check className="mr-1 h-4 w-4" aria-hidden />
+          <Check className="h-4 w-4" aria-hidden />
         )}
         Aceitar
-      </Button>
+      </StickerButton>
     </div>
   )
 }

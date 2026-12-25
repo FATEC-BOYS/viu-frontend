@@ -3,7 +3,6 @@ import AdminOnly from '@/components/layout/AdminOnly';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { iniciais } from "@/lib/iniciais";
-import { FadeIn } from "@/components/layout/Motion";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,14 +11,18 @@ import { telefoneLegivel } from "@/lib/whatsapp";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Plus, Loader2, Settings2, Phone, Mail, Calendar, ChevronRight, Trash2, Undo2, Pencil, UserRound,
+  Plus, Loader2, Settings2, Phone, Mail, Calendar, ChevronRight, Trash2, Undo2, Pencil,
+  Search, LayoutGrid, SquareKanban, ArrowUp, ArrowDown, X, HeartCrack,
 } from "lucide-react";
-import EmptyState from "@/components/layout/EmptyState";
+import PageShell from "@/components/layout/PageShell";
+import PageHeader from "@/components/layout/PageHeader";
+import StickerButton from "@/components/atoms/StickerButton";
+import StitchedCard from "@/components/atoms/StitchedCard";
+import StitchedInput from "@/components/atoms/StitchedInput";
+import EmptyState from "@/components/molecules/EmptyState";
 
 import ClienteWizard from "@/components/clientes/ClienteWizard";
 
@@ -56,18 +59,30 @@ const formatBRLFromCents = (v?: number | null) =>
     ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v / 100)
     : "—";
 
+/*
+ * Select na mesma linguagem da busca: pill costurada (tracejado lilás sobre
+ * papel), altura alinhada aos botões-adesivo da fileira de filtros. A altura
+ * vai no seletor `data-[size]` porque é ele que o primitivo usa — um `h-11`
+ * solto perde na especificidade e o select fica mais baixo que o resto.
+ */
+const CLASSE_SELECT =
+  "w-full rounded-full border-2 border-dashed border-lilac bg-paper px-4 font-semibold shadow-sticker-sm data-[size=default]:h-11 dark:bg-paper";
+
 /* ============================== Bulk Bar ============================== */
 function BulkBarClientes({
   count, onClose, onRestaurar, onRomper,
 }: { count: number; onClose: () => void; onRestaurar: () => void; onRomper: () => void; }) {
   if (count === 0) return null;
   return (
-    <div className="sticky top-0 z-10 mb-4 rounded-md border bg-card p-2 shadow-sm flex items-center justify-between">
-      <span className="text-sm">Selecionados: <b>{count}</b></span>
-      <div className="flex items-center gap-2">
-        <Button size="sm" variant="outline" onClick={onRestaurar}>Restaurar vínculo</Button>
-        <Button size="sm" variant="outline" onClick={onRomper}><Undo2 className="h-4 w-4 mr-1" /> Romper vínculo</Button>
-        <Button size="sm" variant="ghost" onClick={onClose}><Settings2 className="h-4 w-4 mr-1" /> Fechar</Button>
+    <div className="sticky top-4 z-20 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[2rem] border-2 border-dashed border-stitch bg-lilac-soft px-4 py-2.5 shadow-sticker-sm sm:rounded-full">
+      <span className="flex items-center gap-2 pl-1 text-sm font-semibold">
+        Selecionados
+        <Badge variant="pink">{count}</Badge>
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <StickerButton tone="mint" size="sm" onClick={onRestaurar}>Restaurar vínculo</StickerButton>
+        <StickerButton tone="ghost" size="sm" onClick={onRomper}><Undo2 className="h-4 w-4" /> Romper vínculo</StickerButton>
+        <StickerButton tone="ghost" size="sm" onClick={onClose}><X className="h-4 w-4" /> Fechar</StickerButton>
       </div>
     </div>
   );
@@ -75,9 +90,12 @@ function BulkBarClientes({
 
 /* ============================== Card ============================== */
 function ClienteCard({
-  c, selectMode, selected, onToggle, onEdit, onDelete,
+  c, destaque = false, selectMode, selected, onToggle, onEdit, onDelete,
 }: {
-  c: Cliente; selectMode: boolean; selected: boolean;
+  c: Cliente;
+  /* Washi é destaque de um card só por tela (DESIGN.md): o primeiro da grade. */
+  destaque?: boolean;
+  selectMode: boolean; selected: boolean;
   onToggle: () => void; onEdit: () => void; onDelete: () => void;
 }) {
   const totalProjetos = c.projetos.length;
@@ -88,89 +106,124 @@ function ClienteCard({
      mesma função que a tela de detalhe usa. Ver o comentário de lá. */
   const prazo = prazoEmAberto(c.projetos);
 
+  /* Os três números como adesivos pastel colados no card, cada um com seu
+     tom e um girinho — endireitam no hover do card. Fundo `-soft` com texto
+     `ink` é o par que continua legível no escuro da Abigail. */
+  const stats = [
+    { valor: totalProjetos, rotulo: "Projetos", tom: "bg-pink-soft", giro: "-rotate-1" },
+    { valor: concluidos, rotulo: "Concluídos", tom: "bg-mint-soft", giro: "rotate-1" },
+    { valor: ativos, rotulo: "Ativos", tom: "bg-butter-soft", giro: "-rotate-1" },
+  ];
+
   return (
-    <div className={`group rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md card-interativo ${selected ? "ring-2 ring-primary ring-offset-2" : ""}`}>
+    <StitchedCard
+      washi={destaque}
+      className={`group h-full gap-4 px-5 py-5 hover:-translate-y-1 ${selected ? "ring-2 ring-lilac-deep ring-offset-2 ring-offset-background" : ""}`}
+    >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            {/* <img> cru mostrava o ícone de imagem quebrada quando a URL do
-                avatar falhava; o Avatar do Radix cai nas iniciais sozinho */}
-            <Avatar className="h-10 w-10 shrink-0">
-              <AvatarImage src={c.avatar || undefined} alt={c.nome} className="object-cover" />
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                {iniciais(c.nome)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              {/*
-                O nome fica com a linha inteira.
+        <div className="flex min-w-0 items-center gap-3">
+          {/* <img> cru mostrava o ícone de imagem quebrada quando a URL do
+              avatar falhava; o Avatar do Radix cai nas iniciais sozinho */}
+          <Avatar className="size-12 shrink-0 ring-4 ring-pink/50">
+            <AvatarImage src={c.avatar || undefined} alt={c.nome} className="object-cover" />
+            <AvatarFallback className="bg-pink-soft font-display text-base font-semibold text-ink">
+              {iniciais(c.nome)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            {/*
+              O nome fica com a linha inteira.
 
-                Ele dividia espaço com um badge `shrink-0` de ~90px, dentro de
-                um cartão de grade que já é estreito — e o nome, que é a única
-                coisa que identifica o cliente numa tela chamada "Clientes",
-                era quem absorvia toda a perda: sobrava "Mari…", "Joã…".
+              Ele dividia espaço com um badge `shrink-0` de ~90px, dentro de
+              um cartão de grade que já é estreito — e o nome, que é a única
+              coisa que identifica o cliente numa tela chamada "Clientes",
+              era quem absorvia toda a perda: sobrava "Mari…", "Joã…".
 
-                E o badge só aparece quando diz algo. "Vínculo ativo" estava em
-                todos os cartões; uma pílula que se repete em toda linha não
-                informa, só cobra largura. O vínculo rompido é a exceção — essa
-                sim precisa saltar.
+              E o badge só aparece quando diz algo. "Vínculo ativo" estava em
+              todos os cartões; uma pílula que se repete em toda linha não
+              informa, só cobra largura. O vínculo rompido é a exceção — essa
+              sim precisa saltar.
+            */}
+            <div className="flex items-center gap-2">
+              <h4 className="min-w-0 truncate font-display text-lg font-semibold leading-tight">{c.nome}</h4>
+              {!c.vinculado && (
+                <Badge variant="butter" className="shrink-0 dark:text-[#7a5510]">
+                  <HeartCrack /> Vínculo rompido
+                </Badge>
+              )}
+            </div>
+            {/*
+              * E-mail e telefone, um por linha.
+              *
+              * Lado a lado eles dividiam ~250px dentro de um cartão de 367px
+              * e os DOIS eram cortados — medido: e-mail 104px de 125px,
+              * telefone 60px de 73px. Nenhum dos dois ficava legível, e são
+              * os dois caminhos para falar com a pessoa, que é para o que
+              * esta tela serve. Empilhados cada um tem a largura inteira; o
+              * cartão cresce uma linha, que é barato perto de um e-mail que
+              * não dá para ler.
+              *
+              * A altura mínima reserva a segunda linha mesmo sem telefone,
+              * para os adesivos de número alinharem entre cards vizinhos.
               */}
-              <div className="flex items-center gap-2">
-                <h4 className="min-w-0 truncate font-medium">{c.nome}</h4>
-                {!c.vinculado && (
-                  <Badge variant="destructive" className="shrink-0">
-                    Vínculo rompido
-                  </Badge>
-                )}
-              </div>
-              {/*
-                * E-mail e telefone, um por linha.
-                *
-                * Lado a lado eles dividiam ~250px dentro de um cartão de 367px
-                * e os DOIS eram cortados — medido: e-mail 104px de 125px,
-                * telefone 60px de 73px. Nenhum dos dois ficava legível, e são
-                * os dois caminhos para falar com a pessoa, que é para o que
-                * esta tela serve. Empilhados cada um tem a largura inteira; o
-                * cartão cresce uma linha, que é barato perto de um e-mail que
-                * não dá para ler.
-                */}
-              <div className="flex min-w-0 flex-col gap-0.5 text-xs text-muted-foreground">
-                <span className="flex min-w-0 items-center gap-1">
-                  <Mail className="h-3 w-3 shrink-0" />
-                  <span className="truncate" title={c.email}>{c.email}</span>
-                </span>
-                {c.telefone && (
-                  <span className="flex min-w-0 items-center gap-1">
-                    <Phone className="h-3 w-3 shrink-0" />
-                    {/* O `title` que o e-mail já tinha: os dois são cortados
-                        nesta linha, e os dois são para onde se liga. */}
-                    <span className="truncate" title={telefoneLegivel(c.telefone)}>
-                      {telefoneLegivel(c.telefone)}
-                    </span>
+            <div className="flex min-h-9 min-w-0 flex-col justify-center gap-0.5 text-xs font-semibold text-muted-foreground">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-lilac-deep" />
+                <span className="truncate" title={c.email}>{c.email}</span>
+              </span>
+              {c.telefone && (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-lilac-deep" />
+                  {/* O `title` que o e-mail já tinha: os dois são cortados
+                      nesta linha, e os dois são para onde se liga. */}
+                  <span className="truncate" title={telefoneLegivel(c.telefone)}>
+                    {telefoneLegivel(c.telefone)}
                   </span>
-                )}
-              </div>
+                </span>
+              )}
             </div>
           </div>
         </div>
         {selectMode ? (
-          <input type="checkbox" className="mt-1" checked={selected} onChange={onToggle} />
+          <input
+            type="checkbox"
+            className="mt-1 size-5 shrink-0 cursor-pointer accent-[var(--pink-deep)]"
+            checked={selected}
+            onChange={onToggle}
+            aria-label={`Selecionar ${c.nome}`}
+          />
         ) : (
-          <div className="flex items-center gap-1 shrink-0">
-            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onEdit} aria-label={`Editar ${c.nome}`}>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label={`Editar ${c.nome}`}
+              className="grid size-9 place-items-center rounded-full bg-lilac-soft text-ink shadow-sticker-sm transition hover:-translate-y-0.5 hover:bg-lilac focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <Pencil className="h-4 w-4" />
-            </Button>
-            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onDelete} aria-label={`Remover ${c.nome}`}>
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label={`Remover ${c.nome}`}
+              className="grid size-9 place-items-center rounded-full bg-lilac-soft text-ink shadow-sticker-sm transition hover:-translate-y-0.5 hover:bg-pink-soft hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mt-3 text-center">
-        <div><div className="text-lg font-bold">{totalProjetos}</div><p className="text-[11px] text-muted-foreground">Projetos</p></div>
-        <div><div className="text-lg font-bold">{concluidos}</div><p className="text-[11px] text-muted-foreground">Concluídos</p></div>
-        <div><div className="text-lg font-bold">{ativos}</div><p className="text-[11px] text-muted-foreground">Ativos</p></div>
+      <div className="grid grid-cols-3 gap-2.5 text-center">
+        {stats.map((s) => (
+          <div
+            key={s.rotulo}
+            className={`rounded-2xl px-2 py-2.5 shadow-sticker-sm transition-transform duration-300 group-hover:rotate-0 ${s.tom} ${s.giro}`}
+          >
+            <div className="font-display text-xl font-semibold leading-none">{s.valor}</div>
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-ink/75">{s.rotulo}</p>
+          </div>
+        ))}
       </div>
 
       {/*
@@ -183,12 +236,9 @@ function ClienteCard({
         * tem projetos, orçamento e prazo — o caminho oposto ao que a tela de
         * detalhe tomou, onde cinco cartões de número viraram uma frase.
         */}
-      {/* `gap-2` e valores que não encolhem: sem isso o rótulo encostava no
-          número — lia-se "OrçamentoR$ 8.000,00" — e "Próximo prazo" quebrava
-          em duas linhas para caber. */}
-      <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         {/*
-          * "Atrasado" em vermelho quando passou.
+          * "Atrasado" em rosa forte quando passou.
           *
           * A data sozinha não decide nada: "01/10/2025" tinha a mesma cara de
           * um prazo que vence mês que vem, e esta é a tela onde se varre a
@@ -196,29 +246,97 @@ function ClienteCard({
           * porque a frase por extenso ("atrasado há 375 dias") não cabe ao
           * lado do orçamento — e, ao abrir o cliente, é ela que aparece.
           */}
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className={`flex min-w-0 items-center gap-1 ${prazo?.atrasado ? "text-destructive" : "text-muted-foreground"}`}
-          >
-            <Calendar className="h-3 w-3 shrink-0" />
-            <span className="truncate">{prazo?.atrasado ? "Atrasado" : "Prazo"}</span>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold shadow-sticker-sm ${
+            prazo?.atrasado
+              ? "bg-pink text-[#7a2d52] dark:bg-pink-soft dark:text-pink"
+              : "bg-sky-soft text-ink"
+          }`}
+        >
+          <Calendar className="h-3.5 w-3.5 shrink-0" />
+          {prazo?.atrasado ? "Atrasado" : "Prazo"}
+          <span className="font-extrabold">{prazo?.dia ?? "—"}</span>
+        </span>
+        <AdminOnly>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-lilac-soft px-3 py-1 font-semibold text-ink shadow-sticker-sm">
+            <span className="text-muted-foreground">Orçamento</span>
+            <span className="font-extrabold">{formatBRLFromCents(orcamentoTotal)}</span>
           </span>
-          <span className={`shrink-0 font-medium ${prazo?.atrasado ? "text-destructive" : ""}`}>
-            {prazo?.dia ?? "—"}
-          </span>
-        </div>
-<AdminOnly>        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-muted-foreground">Orçamento</span>
-          <span className="shrink-0 font-semibold">{formatBRLFromCents(orcamentoTotal)}</span>
-        </div></AdminOnly>
+        </AdminOnly>
       </div>
 
-      <div className="mt-3 flex justify-end">
-        <Button asChild size="sm" variant="ghost">
-          <Link href={`/clientes/${c.id}`}>Abrir <ChevronRight className="h-3.5 w-3.5 ml-1" /></Link>
-        </Button>
+      {/* `mt-auto` cola o Abrir no rodapé: na grade de alturas iguais, o
+          botão fica na mesma linha em todos os cards da fileira. */}
+      <div className="mt-auto flex justify-end pt-1">
+        <StickerButton tone="lilac" size="sm" asChild>
+          <Link href={`/clientes/${c.id}`}>Abrir <ChevronRight className="h-3.5 w-3.5" /></Link>
+        </StickerButton>
       </div>
-    </div>
+    </StitchedCard>
+  );
+}
+
+/* ============================== Quadro ============================== */
+/*
+ * Mini card do quadro: mesma linguagem do cartão (costura, avatar com anel
+ * pastel, Abrir lilás), só que em uma linha. As ações de vínculo continuam
+ * sendo as mesmas chamadas inline de antes — mudou a roupa, não o gesto.
+ */
+function ClienteMiniCard({
+  c, acaoRotulo, onAcao,
+}: {
+  c: Cliente; acaoRotulo: string; onAcao: () => void;
+}) {
+  return (
+    <StitchedCard className="gap-0 px-4 py-3.5 hover:-translate-y-0.5">
+      <div className="flex flex-wrap items-center gap-3">
+        <Avatar className="size-9 shrink-0 ring-[3px] ring-pink/50">
+          <AvatarImage src={c.avatar || undefined} alt={c.nome} className="object-cover" />
+          <AvatarFallback className="bg-pink-soft font-display text-xs font-semibold text-ink">
+            {iniciais(c.nome)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display font-semibold leading-tight">{c.nome}</p>
+          <p className="truncate text-xs font-semibold text-muted-foreground" title={c.email}>{c.email}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <StickerButton tone="ghost" size="sm" onClick={onAcao}>{acaoRotulo}</StickerButton>
+          <StickerButton tone="lilac" size="sm" asChild>
+            <Link href={`/clientes/${c.id}`}>Abrir</Link>
+          </StickerButton>
+        </div>
+      </div>
+    </StitchedCard>
+  );
+}
+
+function ColunaQuadro({
+  titulo, tom, clientes, children,
+}: {
+  titulo: string;
+  /* Véu pastel da coluna + ponto do cabeçalho, no mesmo tom. */
+  tom: { veu: string; ponto: string };
+  clientes: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`rounded-[var(--radius)] border border-border p-4 ${tom.veu}`}>
+      <header className="flex items-center gap-2 px-1 pb-3 pt-1">
+        <span aria-hidden className={`size-2.5 rounded-full shadow-sticker-sm ${tom.ponto}`} />
+        <h4 className="font-display text-base font-semibold">{titulo}</h4>
+        <span className="ml-auto rounded-full bg-card px-2.5 py-0.5 text-xs font-extrabold shadow-sticker-sm">
+          {clientes}
+        </span>
+      </header>
+      <div className="space-y-3">
+        {clientes === 0 ? (
+          <p className="rounded-2xl border-2 border-dashed border-stitch px-4 py-6 text-center text-sm font-semibold text-muted-foreground">
+            Nenhum cliente por aqui.
+          </p>
+        ) : children}
+      </div>
+    </section>
   );
 }
 
@@ -377,38 +495,41 @@ export default function ClientesPage() {
 
   // loading / error
   if (loading) {
+    const veus = ["bg-pink-soft/60", "bg-mint-soft/60", "bg-butter-soft/60"];
     return (
-      <div className="flex flex-col gap-3 items-center justify-center h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <p className="ml-2 text-sm text-muted-foreground">{loaderLine}</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full max-w-6xl mt-6">
+      <PageShell>
+        <div className="flex flex-col items-center gap-3 pt-8">
+          <Loader2 className="h-8 w-8 animate-spin text-lilac-deep" />
+          <p className="text-sm font-semibold text-muted-foreground">{loaderLine}</p>
+        </div>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-md border bg-muted/30" />
+            <div
+              key={i}
+              className={`h-44 animate-pulse rounded-[var(--radius)] border-2 border-dashed border-stitch ${veus[i % veus.length]}`}
+            />
           ))}
         </div>
-      </div>
+      </PageShell>
     );
   }
   if (error) {
     const semServidor = error.status === 0;
     return (
-      <div className="flex h-[50vh] items-center justify-center px-6 text-center">
-        <div className="max-w-md space-y-2">
-          <p className="text-lg font-medium">
+      <PageShell>
+        <StitchedCard washi className="mx-auto mt-10 max-w-md items-center gap-2 px-6 py-8 text-center">
+          <p className="font-display text-xl font-semibold">
             {semServidor ? "Não foi possível conectar ao VIU" : "Não foi possível carregar seus clientes"}
           </p>
-          <p className="text-sm text-muted-foreground">{error.mensagem}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{error.mensagem}</p>
           {semServidor && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm font-semibold text-muted-foreground">
               Verifique sua conexão e tente novamente. Se o problema continuar, tente mais tarde.
             </p>
           )}
-          <div className="pt-3">
-            <Button onClick={reload}>Tentar de novo</Button>
-          </div>
-
-        </div>
-      </div>
+          <StickerButton tone="pink" className="mt-3" onClick={reload}>Tentar de novo</StickerButton>
+        </StitchedCard>
+      </PageShell>
     );
   }
 
@@ -420,94 +541,136 @@ export default function ClientesPage() {
     setPrazoPreset("todos");
   };
 
+  const vinculados = filtered.filter((c) => c.vinculado);
+  const rompidos = filtered.filter((c) => !c.vinculado);
+
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Clientes ✦</h1>
-          <Badge variant="secondary" className="h-6">{estatisticas.total} clientes</Badge>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {rows.length > 0 && <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-            <TabsList>
-              <TabsTrigger value="cards">Cartões</TabsTrigger>
-              <TabsTrigger value="board">Quadro</TabsTrigger>
-            </TabsList>
-          </Tabs>}
-          <Button onClick={() => setOpenClienteWizard(true)}>
-            <Plus className="h-4 w-4 mr-2" /> Novo cliente
-          </Button>
-        </div>
-      </div>
-
-      <p className="text-sm text-muted-foreground">Encontre os contatos e os projetos de cada cliente.</p>
+    <PageShell>
+      {/* Header: o Sparkle vem do PageHeader — nada de ✦ no título. */}
+      <PageHeader
+        title={
+          <>
+            Clientes
+            <Badge variant="pink">
+              {estatisticas.total} {estatisticas.total === 1 ? "cliente" : "clientes"}
+            </Badge>
+          </>
+        }
+        description="Encontre os contatos e os projetos de cada cliente."
+        actions={
+          <>
+            {rows.length > 0 && (
+              <div
+                role="group"
+                aria-label="Modo de visualização"
+                className="flex items-center gap-1 rounded-full border-2 border-dashed border-stitch bg-lilac-soft/70 p-1"
+              >
+                {(
+                  [
+                    { valor: "cards", rotulo: "Cartões", Icone: LayoutGrid },
+                    { valor: "board", rotulo: "Quadro", Icone: SquareKanban },
+                  ] as const
+                ).map(({ valor, rotulo, Icone }) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    aria-pressed={mode === valor}
+                    onClick={() => setMode(valor)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 font-display text-sm font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      mode === valor
+                        ? "bg-card text-ink shadow-sticker-sm"
+                        : "text-muted-foreground hover:text-ink"
+                    }`}
+                  >
+                    <Icone className="h-4 w-4" />
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+            )}
+            <StickerButton tone="pink" onClick={() => setOpenClienteWizard(true)}>
+              <Plus className="h-4 w-4" /> Novo cliente
+            </StickerButton>
+          </>
+        }
+      />
 
       {/* Filtros só ajudam quando há clientes para encontrar. */}
-      {rows.length > 0 && <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[260px]">
-          <Input
-            placeholder="Buscar por nome, e-mail, telefone ou projeto…"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative min-w-[240px] flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-lilac-deep" />
+            <StitchedInput
+              placeholder="Buscar por nome, e-mail, telefone ou projeto…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="rounded-full border-2 border-dashed pl-11 shadow-sticker-sm"
+            />
+          </div>
+
+          <Select value={statusFilter} onValueChange={(v: StatusFiltro) => setStatusFilter(v)}>
+            <SelectTrigger className={`${CLASSE_SELECT} sm:w-[170px]`}><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              <SelectItem value="vinculado">Vínculo ativo</SelectItem>
+              <SelectItem value="rompido">Vínculo rompido</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={prazoPreset} onValueChange={(v: any) => setPrazoPreset(v)}>
+            <SelectTrigger className={`${CLASSE_SELECT} sm:w-[170px]`}><SelectValue placeholder="Prazo" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os prazos</SelectItem>
+              <SelectItem value="7">Até 7 dias</SelectItem>
+              <SelectItem value="30">Até 30 dias</SelectItem>
+              <SelectItem value="90">Até 90 dias</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={orderBy} onValueChange={(v: any) => setOrderBy(v)}>
+            <SelectTrigger className={`${CLASSE_SELECT} sm:w-[180px]`}><SelectValue placeholder="Ordenar por" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="criadoEm">Mais recente</SelectItem>
+              <SelectItem value="nome">Nome</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <StickerButton
+            tone="ghost"
+            size="sm"
+            className="h-11 px-4"
+            aria-pressed={ascending}
+            onClick={() => setAscending((s) => !s)}
+          >
+            {ascending ? <>Asc <ArrowUp className="h-3.5 w-3.5" /></> : <>Desc <ArrowDown className="h-3.5 w-3.5" /></>}
+          </StickerButton>
+
+          <StickerButton
+            tone={selectMode ? "lilac" : "ghost"}
+            size="sm"
+            className="h-11 px-4"
+            aria-pressed={selectMode}
+            onClick={() => { setSelectMode((s) => !s); setSelected({}); }}
+          >
+            <Settings2 className="h-4 w-4" />
+            {selectMode ? "Cancelar seleção" : "Selecionar"}
+          </StickerButton>
         </div>
+      )}
 
-        <Select value={statusFilter} onValueChange={(v: StatusFiltro) => setStatusFilter(v)}>
-          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos</SelectItem>
-            <SelectItem value="vinculado">Vínculo ativo</SelectItem>
-            <SelectItem value="rompido">Vínculo rompido</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={prazoPreset} onValueChange={(v: any) => setPrazoPreset(v)}>
-          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Prazo" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos os prazos</SelectItem>
-            <SelectItem value="7">Até 7 dias</SelectItem>
-            <SelectItem value="30">Até 30 dias</SelectItem>
-            <SelectItem value="90">Até 90 dias</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={orderBy} onValueChange={(v: any) => setOrderBy(v)}>
-          <SelectTrigger className="w-[180px]"><SelectValue placeholder="Ordenar por" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="criadoEm">Mais recente</SelectItem>
-            <SelectItem value="nome">Nome</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Button variant="outline" size="sm" onClick={() => setAscending((s) => !s)}>
-          {ascending ? "Asc ↑" : "Desc ↓"}
-        </Button>
-
-        <Button variant={selectMode ? "secondary" : "outline"} size="sm" onClick={() => { setSelectMode((s) => !s); setSelected({}); }}>
-          <Settings2 className="h-4 w-4 mr-2" />
-          {selectMode ? "Cancelar seleção" : "Selecionar"}
-        </Button>
-      </div>
-
-      }
       {/* Conteúdo por modo */}
       <Tabs value={mode}>
         <TabsContent value="cards" className="mt-0">
           {empty ? (
             temFiltroCliente ? (
               <EmptyState
-                variante="filtro"
                 title="Nenhum cliente com esses filtros"
-                description="Tente outro termo ou limpe os filtros."
+                description="Tente outro termo ou limpe os filtros para ver a carteira inteira de novo."
                 actionLabel="Limpar filtros"
                 onAction={limparFiltrosCliente}
               />
             ) : (
               <EmptyState
-                icon={UserRound}
-                tom="pessego"
                 title="Nenhum cliente ainda"
                 description="Os clientes adicionados ao criar projetos aparecem aqui automaticamente. Você também pode salvar um contato antes de criar o projeto."
                 actionLabel="Adicionar cliente"
@@ -523,10 +686,11 @@ export default function ClientesPage() {
                 onRomper={() => bulkToggleVinculo(false)}
               />
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {filtered.map((c) => (
+                {filtered.map((c, i) => (
                   <ClienteCard
                     key={c.id}
                     c={c}
+                    destaque={i === 0}
                     selectMode={selectMode}
                     selected={!!selected[c.id]}
                     onToggle={() => setSelected((prev) => ({ ...prev, [c.id]: !prev[c.id] }))}
@@ -540,54 +704,54 @@ export default function ClientesPage() {
         </TabsContent>
 
         <TabsContent value="board" className="mt-0">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-md border p-3">
-              <h4 className="text-sm font-semibold mb-2">Vínculo ativo</h4>
-              <div className="space-y-3">
-                {filtered.filter(c => c.vinculado).map(c => (
-                  <div key={c.id} className="border rounded-md p-2 flex items-center justify-between">
-                    <span className="truncate">{c.nome}</span>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={async () => {
-                        setRows(prev => prev.map(x => x.id === c.id ? { ...x, vinculado: false } : x));
-                        try {
-                          await clientesApi.romperVinculo(c.id);
-                        } catch (e: any) {
-                          toast.error(e?.message ?? "Falhou");
-                          await reload();
-                        }
-                      }}>Romper vínculo</Button>
-                      <Button asChild size="sm" variant="ghost"><Link href={`/clientes/${c.id}`}>Abrir</Link></Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="rounded-md border p-3">
-              <h4 className="text-sm font-semibold mb-2">Vínculo rompido</h4>
-              <div className="space-y-3">
-                {filtered.filter(c => !c.vinculado).map(c => (
-                  <div key={c.id} className="border rounded-md p-2 flex items-center justify-between">
-                    <span className="truncate">{c.nome}</span>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={async () => {
-                        setRows(prev => prev.map(x => x.id === c.id ? { ...x, vinculado: true } : x));
-                        try {
-                          await clientesApi.restaurarVinculo(c.id);
-                        } catch (e: any) {
-                          toast.error(e?.message ?? "Falhou");
-                          await reload();
-                        }
-                      }}>Restaurar vínculo</Button>
-                      <Button asChild size="sm" variant="ghost"><Link href={`/clientes/${c.id}`}>Abrir</Link></Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <ColunaQuadro
+              titulo="Vínculo ativo"
+              tom={{ veu: "bg-mint-soft/50", ponto: "bg-mint-deep" }}
+              clientes={vinculados.length}
+            >
+              {vinculados.map((c) => (
+                <ClienteMiniCard
+                  key={c.id}
+                  c={c}
+                  acaoRotulo="Romper vínculo"
+                  onAcao={async () => {
+                    setRows(prev => prev.map(x => x.id === c.id ? { ...x, vinculado: false } : x));
+                    try {
+                      await clientesApi.romperVinculo(c.id);
+                    } catch (e: any) {
+                      toast.error(e?.message ?? "Falhou");
+                      await reload();
+                    }
+                  }}
+                />
+              ))}
+            </ColunaQuadro>
+
+            <ColunaQuadro
+              titulo="Vínculo rompido"
+              tom={{ veu: "bg-butter-soft/60", ponto: "bg-butter-deep" }}
+              clientes={rompidos.length}
+            >
+              {rompidos.map((c) => (
+                <ClienteMiniCard
+                  key={c.id}
+                  c={c}
+                  acaoRotulo="Restaurar vínculo"
+                  onAcao={async () => {
+                    setRows(prev => prev.map(x => x.id === c.id ? { ...x, vinculado: true } : x));
+                    try {
+                      await clientesApi.restaurarVinculo(c.id);
+                    } catch (e: any) {
+                      toast.error(e?.message ?? "Falhou");
+                      await reload();
+                    }
+                  }}
+                />
+              ))}
+            </ColunaQuadro>
           </div>
         </TabsContent>
-
       </Tabs>
 
       {/* Wizard de cliente */}
@@ -599,6 +763,6 @@ export default function ClientesPage() {
           reload();
         }}
       />
-    </FadeIn>
+    </PageShell>
   );
 }
