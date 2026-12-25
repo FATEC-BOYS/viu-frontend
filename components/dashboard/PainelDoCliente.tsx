@@ -85,7 +85,7 @@ function FilaVazia({ temProjeto }: { temProjeto: boolean }) {
       <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
         {temProjeto
           ? 'Quando o designer mandar uma peça para sua revisão, ela aparece aqui em cima.'
-          : 'Assim que um designer te incluir num projeto, o trabalho dele aparece por aqui.'}
+          : 'Recebeu uma arte? Abra pelo link que te mandaram. Os projetos em que o designer cadastrar este e-mail aparecem aqui.'}
       </p>
     </section>
   )
@@ -154,7 +154,7 @@ export default function PainelDoCliente({
   usuarioId: string | null
 }) {
   const { user } = useAuth()
-  const financeiro = podeVerFinanceiro(user?.tipo)
+  const financeiro = podeVerFinanceiro(user)
   const [projetos, setProjetos] = useState<ProjetoDoCliente[]>([])
   const [faturas, setFaturas] = useState<Fatura[]>([])
   const [carregando, setCarregando] = useState(true)

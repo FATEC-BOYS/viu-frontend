@@ -26,10 +26,10 @@ export default function PeopleStack({
         <Avatar
           key={`${p.papel}-${p.nome}`}
           title={`${p.papel}: ${p.nome}`}
-          className="h-6 w-6 ring-2 ring-background"
+          className="h-6 w-6 ring-2 ring-sticker-outline"
         >
           <AvatarImage src={p.avatar || undefined} alt={p.nome} className="object-cover" />
-          <AvatarFallback className="bg-muted text-[10px] font-medium">
+          <AvatarFallback className="bg-lilac text-[10px] font-extrabold text-[#46307a] dark:text-[#e6dbff]">
             {iniciais(p.nome)}
           </AvatarFallback>
         </Avatar>

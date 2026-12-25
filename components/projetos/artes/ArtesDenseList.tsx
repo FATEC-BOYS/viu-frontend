@@ -86,7 +86,7 @@ export default function ArtesDenseList({
                     <Badge variant={tomDoStatus(a.status)} className="shrink-0">
                       {rotuloArte(a.status)}
                     </Badge>
-                    <Badge variant="lilac" className="shrink-0">v{a.versao}</Badge>
+                    <Badge variant="neutral" className="shrink-0">v{a.versao}</Badge>
                   </div>
                   <div className="truncate text-xs font-semibold text-muted-foreground">
                     {rotuloTipoArte(a.tipo)} · {a.autor?.nome ?? "—"} ·{" "}

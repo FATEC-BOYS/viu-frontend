@@ -7,9 +7,9 @@ import { Check, Zap, Crown, Star, Loader2, AlertCircle, CreditCard } from 'lucid
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
-import { pagamentosApi, Plano, formatReais } from '@/lib/pagamentos'
+import { pagamentosApi, Plano, type Vigencia, formatReais } from '@/lib/pagamentos'
+import { ctaDoPlano, resumoDoPlanoAtual, type CtaDoPlano } from '@/lib/planos'
 import { useAuth } from '@/contexts/AuthContext'
 
 const PLAN_ICONS = [Star, Zap, Crown]
@@ -25,9 +25,10 @@ function formatarLimite(valor: number | null | undefined, plural: string, ilimit
   return `Até ${valor} ${plural}`
 }
 
-function PlanoCard({ plano, index, onAssinar, loading }: {
+function PlanoCard({ plano, index, cta, onAssinar, loading }: {
   plano: Plano
   index: number
+  cta: CtaDoPlano
   onAssinar: (id: string) => void
   loading: string | null
 }) {
@@ -58,9 +59,11 @@ function PlanoCard({ plano, index, onAssinar, loading }: {
 
       <div
         className={`relative overflow-hidden rounded-2xl border bg-card p-6 h-full flex flex-col transition-shadow ${
-          isPopular
-            ? 'border-primary ring-1 ring-primary/20 shadow-lg shadow-primary/10'
-            : 'border-border hover:shadow-md'
+          cta.atual
+            ? 'border-primary ring-2 ring-primary/30 shadow-lg shadow-primary/10'
+            : isPopular
+              ? 'border-primary ring-1 ring-primary/20 shadow-lg shadow-primary/10'
+              : 'border-border hover:shadow-md'
         }`}
       >
         {/* brilho interno do plano em destaque, na cor do tema */}
@@ -83,6 +86,11 @@ function PlanoCard({ plano, index, onAssinar, loading }: {
               <h3 className="font-semibold text-sm text-foreground">{plano.nome}</h3>
               <p className="text-xs text-muted-foreground capitalize">{plano.tipo.toLowerCase()}</p>
             </div>
+            {cta.atual && (
+              <Badge variant="outline" className="ml-auto border-primary/40 text-primary">
+                Plano atual
+              </Badge>
+            )}
           </div>
 
           <div className="mb-5">
@@ -113,17 +121,15 @@ function PlanoCard({ plano, index, onAssinar, loading }: {
           </ul>
 
           <Button
-            variant={isPopular ? 'default' : 'secondary'}
+            variant={isPopular || cta.rotulo === 'Fazer upgrade' ? 'default' : 'secondary'}
             className="w-full rounded-xl font-semibold"
-            disabled={loading === plano.id || !plano.ativo}
+            disabled={loading === plano.id || cta.desabilitado}
             onClick={() => onAssinar(plano.id)}
           >
             {loading === plano.id ? (
               <Loader2 className="h-4 w-4 animate-spin" />
-            ) : plano.precoMensal === 0 ? (
-              'Começar grátis'
             ) : (
-              'Assinar agora'
+              cta.rotulo
             )}
           </Button>
         </div>
@@ -144,6 +150,7 @@ function FeatureItem({ children }: { children: React.ReactNode }) {
 export default function PlanosPage() {
   const { user } = useAuth()
   const [planos, setPlanos] = useState<Plano[]>([])
+  const [vigencia, setVigencia] = useState<Vigencia | null>(null)
   const [loading, setLoading] = useState(true)
   const [assinating, setAssinating] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -184,6 +191,16 @@ export default function PlanosPage() {
       .then(res => setPlanos(res.data ?? []))
       .catch(() => setError('Erro ao carregar planos'))
       .finally(() => setLoading(false))
+    /*
+     * O plano atual decide o rótulo de cada botão (upgrade, plano atual,
+     * checkout pendente). Falhar esta leitura não pode derrubar a tela:
+     * sem ela os botões voltam ao padrão e quem recusa, com a frase certa,
+     * é o servidor — inclusive no piloto financeiro, em que esta rota
+     * responde 403 para quem não é admin.
+     */
+    pagamentosApi.getMinhaAssinatura()
+      .then(res => setVigencia(res.data))
+      .catch(() => setVigencia(null))
   }, [usuarioId, tipo])
 
   async function handleAssinar(planoId: string) {
@@ -192,11 +209,23 @@ export default function PlanosPage() {
       const res = await pagamentosApi.assinar(planoId)
       if (res.data.checkoutUrl) {
         window.open(res.data.checkoutUrl, '_blank')
+        toast.success('Checkout aberto em nova aba. Seu plano muda quando o pagamento for confirmado.')
       } else {
         toast.success('Assinatura ativada com sucesso!')
       }
-    } catch {
-      toast.error('Erro ao assinar plano. Tente novamente.')
+      // Relê a vigência: o cartão vira "Checkout pendente" (ou "Plano
+      // atual") sem precisar recarregar a página.
+      pagamentosApi.getMinhaAssinatura()
+        .then(atual => setVigencia(atual.data))
+        .catch(() => {})
+    } catch (e: any) {
+      /*
+       * A frase do servidor, não um genérico. Era "Erro ao assinar plano.
+       * Tente novamente." para tudo — inclusive para a recusa que dizia
+       * exatamente o que fazer (cancelar a atual, concluir o checkout
+       * pendente). Tentar de novo, nesses casos, nunca ia funcionar.
+       */
+      toast.error(e?.message ?? 'Erro ao assinar plano. Tente novamente.')
     } finally {
       setAssinating(null)
     }
@@ -241,6 +270,11 @@ export default function PlanosPage() {
       >
         <h1 className="text-2xl font-semibold tracking-tight">Escolha seu plano</h1>
         <p className="text-sm text-muted-foreground">Compare os limites e as taxas para escolher o plano do seu trabalho.</p>
+        {resumoDoPlanoAtual(vigencia) && (
+          <p className="mx-auto max-w-xl rounded-xl border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm text-foreground">
+            {resumoDoPlanoAtual(vigencia)}
+          </p>
+        )}
       </motion.div>
 
       {/* Cards */}
@@ -295,6 +329,7 @@ export default function PlanosPage() {
                 key={plano.id}
                 plano={plano}
                 index={i}
+                cta={ctaDoPlano(plano, vigencia)}
                 onAssinar={handleAssinar}
                 loading={assinating}
               />

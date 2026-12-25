@@ -22,6 +22,12 @@ export type UserProfile = {
   tipo: 'DESIGNER' | 'CLIENTE' | 'ADMIN'
   emailVerificado?: boolean
   /**
+   * Piloto financeiro do servidor (`FINANCEIRO_APENAS_ADMIN`), vindo das
+   * respostas de sessão. Ausente = desconhecido: o front assume só-ADM
+   * até o servidor confirmar (ver lib/financeiro.ts).
+   */
+  financeiroApenasAdmin?: boolean
+  /**
    * Preenchido quando um admin está DENTRO desta conta, em modo leitura.
    *
    * Vem de `/auth/me` porque é a única rota que toda tela consulta — a faixa de
@@ -41,6 +47,8 @@ type AuthContextType = {
    * userId + código sozinhos.
    */
   completeTwoFactorLogin: (desafio2FA: string, code: string) => Promise<void>
+  /** Entrada do cliente pelo link da arte, com o código que chegou no e-mail. */
+  entrarComCodigo: (tokenDoLink: string, codigo: string) => Promise<void>
   /**
    * Encerra a sessão no servidor e só então sai da tela.
    * Devolve `true` quando o servidor confirmou (ou já não havia sessão) e
@@ -77,7 +85,13 @@ function lerPerfilEmCache(): UserProfile | null {
     // Cache adulterado/velho não vira interface logada: sem o mínimo do
     // perfil, ele é descartado e quem decide é o /auth/me.
     const perfil = perfilUsuarioSchema.safeParse(JSON.parse(raw))
-    return perfil.success ? (perfil.data as UserProfile) : null
+    if (!perfil.success) return null
+    // A flag do piloto NÃO vem do cache: ela pode ter virado no servidor
+    // desde a última visita, e o financeiro não pode piscar para quem não
+    // é ADM com base numa foto velha. Sem ela, vale só-ADM até o /auth/me.
+    const resto = { ...(perfil.data as UserProfile) }
+    delete resto.financeiroApenasAdmin
+    return resto
   } catch {
     return null
   }
@@ -282,6 +296,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     guardarPerfil(validado.data.data.usuario as UserProfile)
   }, [])
 
+  const entrarComCodigo = useCallback(async (tokenDoLink: string, codigo: string) => {
+    const bruto = await api.post<unknown>(
+      `/links/${encodeURIComponent(tokenDoLink)}/acesso/entrar`,
+      { codigo },
+      { redirecionarNo401: false },
+    )
+    const validado = respostaSessaoSchema.safeParse(bruto)
+    if (!validado.success) {
+      throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, bruto)
+    }
+    await confirmarSessaoAposLogin()
+    setUser(validado.data.data.usuario as UserProfile)
+    guardarPerfil(validado.data.data.usuario as UserProfile)
+  }, [])
+
   /**
    * Busca o perfil no servidor de novo.
    *
@@ -369,7 +398,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router])
 
   return (
-    <AuthContext.Provider value={{ user, signIn, completeTwoFactorLogin, signOut, updateUser, recarregar, loading }}>
+    <AuthContext.Provider value={{ user, signIn, completeTwoFactorLogin, entrarComCodigo, signOut, updateUser, recarregar, loading }}>
       {children}
     </AuthContext.Provider>
   )

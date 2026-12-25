@@ -1,16 +1,17 @@
 'use client';
 
 import PageHeader from "@/components/layout/PageHeader";
-import { FadeIn } from "@/components/layout/Motion";
+import PageShell from "@/components/layout/PageShell";
+import StickerButton from '@/components/atoms/StickerButton';
+import StitchedCard from '@/components/atoms/StitchedCard';
+import StitchedInput from '@/components/atoms/StitchedInput';
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import {
-  Card, CardContent, CardHeader, CardTitle,
+  CardContent, CardHeader, CardTitle,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -33,6 +34,10 @@ import { Trash2, Loader2, ShieldCheck, ShieldOff, KeyRound, Copy, Check } from '
 
 /** ---------- Seção 2FA ---------- */
 type TwoFAStep = 'idle' | 'setup' | 'verify' | 'disable' | 'regenerate' | 'show-backup';
+
+/* Destrutivo sem gritar: rosa suave com texto de perigo, não bloco vermelho. */
+const DESTRUTIVO_SUAVE =
+  'bg-pink-soft text-destructive shadow-sticker-sm hover:bg-pink hover:text-destructive';
 
 function TwoFactorSection() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -144,34 +149,37 @@ function TwoFactorSection() {
         contra o bloco todo, flutuando ao lado do "(2FA)". Colado ao título ele
         diz o que veio dizer — o estado daquilo — em qualquer largura.
       */}
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-medium">Autenticação de dois fatores (2FA)</h3>
-          <Badge variant={enabled ? 'default' : 'secondary'}>
-            {enabled ? 'Ativado' : 'Desativado'}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span aria-hidden className="grid size-10 shrink-0 -rotate-3 place-items-center rounded-2xl bg-mint-soft text-mint-deep shadow-sticker-sm">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <h3 className="font-display text-base font-semibold">Autenticação de dois fatores (2FA)</h3>
+          <Badge variant={enabled ? 'mint' : 'butter'}>
+            {enabled ? 'Ativo' : 'Inativo'}
           </Badge>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm font-semibold text-muted-foreground">
           Proteja sua conta exigindo um código adicional no login.
         </p>
       </div>
 
       {/* idle — botões de ação */}
       {step === 'idle' && (
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex flex-wrap gap-3">
           {!enabled ? (
-            <Button size="sm" onClick={handleSetup} disabled={working}>
-              {working ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
+            <StickerButton tone="mint" size="sm" onClick={handleSetup} disabled={working}>
+              {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
               Configurar 2FA
-            </Button>
+            </StickerButton>
           ) : (
             <>
-              <Button size="sm" variant="outline" onClick={() => setStep('regenerate')}>
-                <KeyRound className="h-4 w-4 mr-2" /> Regenerar códigos de backup
-              </Button>
-              <Button size="sm" variant="destructive" onClick={() => setStep('disable')}>
-                <ShieldOff className="h-4 w-4 mr-2" /> Desativar 2FA
-              </Button>
+              <StickerButton tone="ghost" size="sm" onClick={() => setStep('regenerate')}>
+                <KeyRound className="h-4 w-4" /> Regenerar códigos de backup
+              </StickerButton>
+              <StickerButton tone="ghost" size="sm" className={DESTRUTIVO_SUAVE} onClick={() => setStep('disable')}>
+                <ShieldOff className="h-4 w-4" /> Desativar 2FA
+              </StickerButton>
             </>
           )}
         </div>
@@ -179,29 +187,29 @@ function TwoFactorSection() {
 
       {/* setup — QR Code */}
       {step === 'setup' && setupData && (
-        <div className="space-y-4 rounded-lg border p-4">
-          <p className="text-sm font-medium">1. Escaneie o QR code com seu app autenticador</p>
+        <div className="space-y-4 rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/30 p-5">
+          <p className="font-display text-sm font-semibold">1. Escaneie o QR code com seu app autenticador</p>
           <div className="flex justify-center">
-            <img src={setupData.qrCode} alt="QR Code 2FA" className="h-48 w-48 rounded border" />
+            <img src={setupData.qrCode} alt="QR Code 2FA" className="h-48 w-48 rounded-3xl border-2 border-lilac bg-white p-2 shadow-sticker-sm" />
           </div>
-          <p className="text-xs text-muted-foreground text-center">
-            Ou insira manualmente: <code className="font-mono bg-muted px-1 rounded text-xs">{setupData.manualEntryKey}</code>
+          <p className="text-center text-xs font-semibold text-muted-foreground">
+            Ou insira manualmente: <code className="rounded-full bg-lilac-soft px-2 py-0.5 font-mono text-xs">{setupData.manualEntryKey}</code>
           </p>
 
-          <p className="text-sm font-medium">2. Salve seus códigos de backup</p>
-          <div className="grid grid-cols-2 gap-1">
+          <p className="font-display text-sm font-semibold">2. Salve seus códigos de backup</p>
+          <div className="grid grid-cols-2 gap-1.5">
             {setupData.backupCodes.map((c) => (
-              <code key={c} className="text-xs font-mono bg-muted rounded px-2 py-1">{c}</code>
+              <code key={c} className="rounded-xl border border-border bg-paper px-2.5 py-1.5 text-center font-mono text-xs font-semibold">{c}</code>
             ))}
           </div>
-          <Button size="sm" variant="outline" className="w-full" onClick={() => copyBackupCodes(setupData.backupCodes)}>
-            {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
+          <StickerButton tone="ghost" size="sm" className="w-full" onClick={() => copyBackupCodes(setupData.backupCodes)}>
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? 'Copiado!' : 'Copiar códigos'}
-          </Button>
+          </StickerButton>
 
-          <p className="text-sm font-medium">3. Confirme com o código gerado</p>
+          <p className="font-display text-sm font-semibold">3. Confirme com o código gerado</p>
           <form onSubmit={handleEnable} className="space-y-3">
-            <Input
+            <StitchedInput
               type="text"
               inputMode="numeric"
               placeholder="000000"
@@ -211,12 +219,12 @@ function TwoFactorSection() {
               disabled={working}
               className="text-center tracking-widest"
             />
-            {error && <p className="text-xs text-destructive text-center">{error}</p>}
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" className="flex-1" onClick={reset} disabled={working}>Cancelar</Button>
-              <Button type="submit" className="flex-1" disabled={working || code.length < 6}>
+            {error && <p className="text-center text-xs font-semibold text-destructive">{error}</p>}
+            <div className="flex flex-wrap gap-3">
+              <StickerButton type="button" tone="ghost" className="flex-1" onClick={reset} disabled={working}>Cancelar</StickerButton>
+              <StickerButton type="submit" tone="mint" className="flex-1" disabled={working || code.length < 6}>
                 {working ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Ativar 2FA'}
-              </Button>
+              </StickerButton>
             </div>
           </form>
         </div>
@@ -224,49 +232,49 @@ function TwoFactorSection() {
 
       {/* disable */}
       {step === 'disable' && (
-        <form onSubmit={handleDisable} className="space-y-3 rounded-lg border border-destructive/30 p-4">
-          <p className="text-sm text-destructive font-medium">Confirme sua senha para desativar o 2FA</p>
-          <Input type="password" placeholder="Sua senha atual" value={password} onChange={(e) => setPassword(e.target.value)} disabled={working} />
-          {error && <p className="text-xs text-destructive">{error}</p>}
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="flex-1" onClick={reset} disabled={working}>Cancelar</Button>
-            <Button type="submit" variant="destructive" className="flex-1" disabled={working || !password}>
+        <form onSubmit={handleDisable} className="space-y-3 rounded-[var(--radius)] border-2 border-dashed border-pink bg-pink-soft/50 p-5">
+          <p className="font-display text-sm font-semibold text-destructive">Confirme sua senha para desativar o 2FA</p>
+          <StitchedInput type="password" placeholder="Sua senha atual" value={password} onChange={(e) => setPassword(e.target.value)} disabled={working} />
+          {error && <p className="text-xs font-semibold text-destructive">{error}</p>}
+          <div className="flex flex-wrap gap-3">
+            <StickerButton type="button" tone="ghost" className="flex-1" onClick={reset} disabled={working}>Cancelar</StickerButton>
+            <StickerButton type="submit" tone="ghost" className={`flex-1 ${DESTRUTIVO_SUAVE}`} disabled={working || !password}>
               {working ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Desativar'}
-            </Button>
+            </StickerButton>
           </div>
         </form>
       )}
 
       {/* regenerate */}
       {step === 'regenerate' && (
-        <form onSubmit={handleRegenerate} className="space-y-3 rounded-lg border p-4">
-          <p className="text-sm font-medium">Confirme sua senha para gerar novos códigos</p>
-          <p className="text-xs text-muted-foreground">Os códigos atuais serão invalidados.</p>
-          <Input type="password" placeholder="Sua senha atual" value={password} onChange={(e) => setPassword(e.target.value)} disabled={working} />
-          {error && <p className="text-xs text-destructive">{error}</p>}
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="flex-1" onClick={reset} disabled={working}>Cancelar</Button>
-            <Button type="submit" className="flex-1" disabled={working || !password}>
+        <form onSubmit={handleRegenerate} className="space-y-3 rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/30 p-5">
+          <p className="font-display text-sm font-semibold">Confirme sua senha para gerar novos códigos</p>
+          <p className="text-xs font-semibold text-muted-foreground">Os códigos atuais serão invalidados.</p>
+          <StitchedInput type="password" placeholder="Sua senha atual" value={password} onChange={(e) => setPassword(e.target.value)} disabled={working} />
+          {error && <p className="text-xs font-semibold text-destructive">{error}</p>}
+          <div className="flex flex-wrap gap-3">
+            <StickerButton type="button" tone="ghost" className="flex-1" onClick={reset} disabled={working}>Cancelar</StickerButton>
+            <StickerButton type="submit" tone="lilac" className="flex-1" disabled={working || !password}>
               {working ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Gerar novos códigos'}
-            </Button>
+            </StickerButton>
           </div>
         </form>
       )}
 
       {/* show-backup */}
       {step === 'show-backup' && (
-        <div className="space-y-3 rounded-lg border p-4">
-          <p className="text-sm font-medium">Novos códigos de backup — salve agora</p>
-          <div className="grid grid-cols-2 gap-1">
+        <div className="space-y-3 rounded-[var(--radius)] border-2 border-dashed border-stitch bg-mint-soft/40 p-5">
+          <p className="font-display text-sm font-semibold">Novos códigos de backup — salve agora</p>
+          <div className="grid grid-cols-2 gap-1.5">
             {shownCodes.map((c) => (
-              <code key={c} className="text-xs font-mono bg-muted rounded px-2 py-1">{c}</code>
+              <code key={c} className="rounded-xl border border-border bg-paper px-2.5 py-1.5 text-center font-mono text-xs font-semibold">{c}</code>
             ))}
           </div>
-          <Button size="sm" variant="outline" className="w-full" onClick={() => copyBackupCodes(shownCodes)}>
-            {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
+          <StickerButton tone="ghost" size="sm" className="w-full" onClick={() => copyBackupCodes(shownCodes)}>
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? 'Copiado!' : 'Copiar códigos'}
-          </Button>
-          <Button size="sm" className="w-full" onClick={reset}>Concluir</Button>
+          </StickerButton>
+          <StickerButton tone="mint" size="sm" className="w-full" onClick={reset}>Concluir</StickerButton>
         </div>
       )}
     </section>
@@ -308,39 +316,45 @@ export default function ConfiguracoesPage() {
   };
 
   return (
-    <FadeIn className="mx-auto w-full max-w-3xl p-6 space-y-6">
+    <PageShell>
       <PageHeader
         title="Configurações"
         description="Segurança da conta: autenticação de dois fatores e exclusão."
       />
 
-      <Card className="shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Segurança</CardTitle>
+      <StitchedCard washi>
+        <CardHeader className="pb-0">
+          <CardTitle className="font-display text-lg font-semibold">Segurança</CardTitle>
         </CardHeader>
         <CardContent>
           <TwoFactorSection />
         </CardContent>
-      </Card>
+      </StitchedCard>
 
-      <Card className="border-destructive/20">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-destructive">Zona de perigo</CardTitle>
+      {/* Perigo em rosa suave costurado: sério, sem bloco vermelho gritando. */}
+      <StitchedCard className="border-pink bg-pink-soft/50">
+        <CardHeader className="pb-0">
+          <CardTitle className="flex items-center gap-2.5 font-display text-base font-semibold text-destructive">
+            <span aria-hidden className="grid size-9 shrink-0 -rotate-3 place-items-center rounded-xl bg-pink text-destructive shadow-sticker-sm">
+              <Trash2 className="h-4 w-4" />
+            </span>
+            Zona de perigo
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm">
-            <p className="font-medium">Excluir minha conta</p>
-            <p className="text-muted-foreground">
+            <p className="font-display text-base font-semibold">Excluir minha conta</p>
+            <p className="font-semibold text-muted-foreground">
               Definitivo: seus dados pessoais são anonimizados e o acesso cai na hora.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 sm:shrink-0">
-            <Button variant="destructive" size="sm" onClick={() => setShowExcluirDialog(true)}>
-              <Trash2 className="h-4 w-4 mr-2" /> Excluir minha conta
-            </Button>
+          <div className="flex flex-wrap gap-3 sm:shrink-0">
+            <StickerButton tone="ghost" size="sm" className={DESTRUTIVO_SUAVE} onClick={() => setShowExcluirDialog(true)}>
+              <Trash2 className="h-4 w-4" /> Excluir minha conta
+            </StickerButton>
           </div>
         </CardContent>
-      </Card>
+      </StitchedCard>
 
       <Dialog
         open={showExcluirDialog}
@@ -351,9 +365,14 @@ export default function ConfiguracoesPage() {
           if (!aberto) setConfirmacaoExclusao('');
         }}
       >
-        <DialogContent>
+        <DialogContent className="stitched rounded-[var(--radius)] bg-pink-soft/40">
           <DialogHeader>
-            <DialogTitle>Excluir minha conta</DialogTitle>
+            <DialogTitle className="flex items-center gap-2.5 font-display">
+              <span aria-hidden className="grid size-10 shrink-0 -rotate-3 place-items-center rounded-2xl bg-pink text-destructive shadow-sticker-sm">
+                <Trash2 className="h-5 w-5" />
+              </span>
+              Excluir minha conta
+            </DialogTitle>
             <DialogDescription>
               Não dá para desfazer. Você perde o acesso imediatamente.
             </DialogDescription>
@@ -365,9 +384,9 @@ export default function ConfiguracoesPage() {
             obrigação fiscal, e dizer o contrário seria uma promessa que o
             produto não cumpre.
           */}
-          <div className="space-y-2 text-sm">
-            <p className="font-medium">O que acontece:</p>
-            <ul className="ml-4 list-disc space-y-1 text-muted-foreground">
+          <div className="space-y-2 rounded-3xl border-2 border-dashed border-pink bg-paper/70 p-4 text-sm">
+            <p className="font-display font-semibold">O que acontece:</p>
+            <ul className="ml-4 list-disc space-y-1 font-semibold text-muted-foreground marker:text-pink-deep">
               <li>Nome, e-mail, telefone e foto são anonimizados e não voltam.</li>
               <li>Suas sessões abertas caem na hora, em todos os aparelhos.</li>
               <li>
@@ -382,34 +401,36 @@ export default function ConfiguracoesPage() {
             <Label htmlFor="confirmar-exclusao">
               Para confirmar, digite <span className="font-mono font-semibold">EXCLUIR</span>
             </Label>
-            <Input
+            <StitchedInput
               id="confirmar-exclusao"
               value={confirmacaoExclusao}
               onChange={(e) => setConfirmacaoExclusao(e.target.value)}
               placeholder="EXCLUIR"
               autoComplete="off"
+              className="tracking-widest"
             />
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowExcluirDialog(false)}>
+          <DialogFooter className="gap-3">
+            <StickerButton tone="ghost" onClick={() => setShowExcluirDialog(false)}>
               Cancelar
-            </Button>
-            <Button
-              variant="destructive"
+            </StickerButton>
+            <StickerButton
+              tone="ghost"
+              className={DESTRUTIVO_SUAVE}
               onClick={() => void handleExcluirConta()}
               disabled={confirmacaoExclusao !== 'EXCLUIR' || excluindo}
             >
               {excluindo ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="h-4 w-4" />
               )}
               Excluir minha conta
-            </Button>
+            </StickerButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </FadeIn>
+    </PageShell>
   );
 }

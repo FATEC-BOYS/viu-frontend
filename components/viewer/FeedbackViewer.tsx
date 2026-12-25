@@ -105,6 +105,12 @@ type Props = {
   urlDeLogin?: string | null;
   /** Para onde mandar quem ainda não tem conta — também com a volta. */
   urlDeCadastro?: string | null;
+  /**
+   * A entrada por código, quando a arte foi aberta por um link. Vem de fora
+   * porque quem fala com a sessão é o ViewerShell. Sem ela (arte aberta pela
+   * conta, sem token) valem as portas de login e cadastro.
+   */
+  entrada?: React.ReactNode;
   /** Painel de aprovações, quando o visitante tem conta. Entra como aba da trilha. */
   aprovacoes?: React.ReactNode;
   /**
@@ -198,6 +204,7 @@ export default function FeedbackViewer({
   temSessao = false,
   urlDeLogin = null,
   urlDeCadastro = null,
+  entrada = null,
   aprovacoes = null,
   decisao = null,
 }: Props) {
@@ -1320,7 +1327,7 @@ export default function FeedbackViewer({
 
           <div className="shrink-0 space-y-2 border-t-2 border-dashed border-stitch bg-card p-3">
             {!temSessao ? (
-              porta
+              entrada ?? porta
             ) : pin ? (
               /* Com marcação o compositor está sobre a arte, ao lado do pin —
                  repeti-lo aqui daria dois campos disputando o mesmo texto. */

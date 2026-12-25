@@ -11,6 +11,8 @@ import { motivoDaRecusa } from "@/lib/transicoesDoProjeto";
 import { rotuloColunaDoProjeto } from "@/lib/rotulos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import Sparkle from "@/components/atoms/Sparkle";
+import StickerButton from "@/components/atoms/StickerButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Loader2, FolderOpen } from "lucide-react";
 import EmptyState from "@/components/layout/EmptyState";
@@ -353,8 +355,10 @@ function ProjetosPageContent() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Projetos ✦</h1>
-          <Badge variant="secondary" className="h-6">
+          <h1 className="flex items-center gap-2 font-display text-3xl font-semibold tracking-wide">
+            Projetos <Sparkle className="size-5" />
+          </h1>
+          <Badge variant="lilac">
             {temFiltroProjeto && visiveis !== total
               ? `${visiveis} de ${total}`
               : `${total} ${total === 1 ? "projeto" : "projetos"}`}
@@ -363,10 +367,22 @@ function ProjetosPageContent() {
 
         <div className="flex items-center gap-2">
           <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-            <TabsList>
-              <TabsTrigger value="cards">Cartões</TabsTrigger>
-              <TabsTrigger value="board">Quadro</TabsTrigger>
-              <TabsTrigger value="calendar">Calendário</TabsTrigger>
+            <TabsList className="h-auto gap-1 rounded-full border-2 border-dashed border-stitch bg-paper p-1 shadow-sticker-sm">
+              {(
+                [
+                  ["cards", "Cartões"],
+                  ["board", "Quadro"],
+                  ["calendar", "Calendário"],
+                ] as const
+              ).map(([valor, rotulo]) => (
+                <TabsTrigger
+                  key={valor}
+                  value={valor}
+                  className="rounded-full px-3.5 py-1.5 font-display font-semibold tracking-wide transition-transform data-[state=active]:-rotate-1 data-[state=active]:bg-pink! data-[state=active]:text-[#7a2d52]! data-[state=active]:shadow-sticker-sm dark:data-[state=active]:text-[#5c1f3d]!"
+                >
+                  {rotulo}
+                </TabsTrigger>
+              ))}
             </TabsList>
           </Tabs>
           {/*
@@ -376,9 +392,9 @@ function ProjetosPageContent() {
             começa projeto nenhum.
           */}
           {podeCriar && (
-            <Button onClick={abrirCriacao} title="Criar projeto">
-              <Plus className="h-4 w-4 mr-2" /> Novo
-            </Button>
+            <StickerButton tone="pink" onClick={abrirCriacao} title="Criar projeto">
+              <Plus className="h-4 w-4" /> Novo
+            </StickerButton>
           )}
         </div>
       </div>
@@ -419,7 +435,7 @@ function ProjetosPageContent() {
               />
             )
           ) : (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid auto-rows-fr gap-5 pt-2 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((p) => (
                 <ProjectCard
                   key={p.id}

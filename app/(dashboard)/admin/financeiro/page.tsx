@@ -5,9 +5,13 @@ import { AlertCircle, ArrowDownLeft, ArrowUpRight, Download, Loader2 } from 'luc
 import { toast } from 'sonner'
 
 import PageHeader from '@/components/layout/PageHeader'
-import { FadeIn } from '@/components/layout/Motion'
+import PageShell from '@/components/layout/PageShell'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import StitchedInput from '@/components/atoms/StitchedInput'
+import EmptyState from '@/components/molecules/EmptyState'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   adminFinanceiroApi,
@@ -74,69 +78,83 @@ export default function AdminFinanceiroPage() {
   }
 
   return (
-    <FadeIn className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <PageHeader
-          title="Financeiro"
-          description="Consulte os movimentos do período e a divisão dos valores entre o VIU e os designers."
-        />
-        <Button
-          variant="outline"
-          onClick={exportar}
-          disabled={baixando || carregando}
-          className="w-full sm:w-auto sm:shrink-0"
-        >
-          {baixando ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          ) : (
-            <Download className="mr-2 h-4 w-4" aria-hidden />
-          )}
-          Exportar CSV
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Financeiro"
+        description="Consulte os movimentos do período e a divisão dos valores entre o VIU e os designers."
+        actions={
+          <StickerButton
+            tone="lilac"
+            onClick={exportar}
+            disabled={baixando || carregando}
+            className="w-full sm:w-auto sm:shrink-0"
+          >
+            {baixando ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Download className="h-4 w-4" aria-hidden />
+            )}
+            Exportar CSV
+          </StickerButton>
+        }
+      />
 
       {/* O período é o primeiro controle porque é a primeira decisão de quem
           confere: qual mês estou fechando. */}
-      <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm backdrop-blur-sm">
+      <StitchedCard className="flex-row flex-wrap items-end gap-4 px-6 py-5">
         <div className="space-y-1.5">
           <Label htmlFor="fin-inicio">De</Label>
-          <Input
+          <StitchedInput
             id="fin-inicio"
             type="date"
             value={periodo.inicio}
             onChange={(e) => setPeriodo((p) => ({ ...p, inicio: e.target.value }))}
-            className="w-auto"
+            className="w-auto tabular-nums"
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="fin-fim">Até</Label>
-          <Input
+          <StitchedInput
             id="fin-fim"
             type="date"
             value={periodo.fim}
             onChange={(e) => setPeriodo((p) => ({ ...p, fim: e.target.value }))}
-            className="w-auto"
+            className="w-auto tabular-nums"
           />
         </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setPeriodo(mesCorrente())}>
+        {/* Chips de atalho, não ChipPopover: aqui o clique já aplica o
+            período, sem abrir opções — popover mudaria a interação. */}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setPeriodo(mesCorrente())}
+            className="rounded-full border-2 border-dashed border-stitch bg-lilac-soft font-display font-semibold tracking-wide text-ink shadow-sticker-sm transition-transform hover:-rotate-1 hover:bg-lilac-soft hover:text-ink"
+          >
             Mês atual
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setPeriodo(mesAnterior())}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setPeriodo(mesAnterior())}
+            className="rounded-full border-2 border-dashed border-stitch bg-pink-soft font-display font-semibold tracking-wide text-ink shadow-sticker-sm transition-transform hover:-rotate-1 hover:bg-pink-soft hover:text-ink"
+          >
             Mês anterior
           </Button>
         </div>
-      </div>
+      </StitchedCard>
 
       {erro ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <AlertCircle className="h-4 w-4 text-destructive" aria-hidden />
+        <StitchedCard className="flex-row flex-wrap items-center gap-3 bg-pink-soft/60 px-6 py-5">
+          <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
           <p className="flex-1 text-sm">{erro}</p>
-          <Button size="sm" onClick={() => carregar(periodo)}>Tentar de novo</Button>
-        </div>
+          <StickerButton tone="lilac" size="sm" onClick={() => carregar(periodo)}>
+            Tentar de novo
+          </StickerButton>
+        </StitchedCard>
       ) : carregando ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loader2 className="h-4 w-4 animate-spin text-lilac-deep" aria-hidden />
           Apurando o período…
         </div>
       ) : (
@@ -145,7 +163,7 @@ export default function AdminFinanceiroPage() {
           <Movimentos movimentos={movimentos} />
         </>
       )}
-    </FadeIn>
+    </PageShell>
   )
 }
 
@@ -158,17 +176,20 @@ function Resumo({ resumo }: { resumo: ResumoFinanceiro }) {
           titulo="Receita da plataforma"
           valor={resumo.receita.valorFormatado}
           apoio={`taxa retida de ${contar(resumo.receita.quantidade, 'fatura', 'faturas')} paga${resumo.receita.quantidade === 1 ? '' : 's'}`}
+          tom="rosa"
           destaque
         />
         <Numero
           titulo="Volume transacionado"
           valor={resumo.volume.valorFormatado}
           apoio="tudo o que passou, incluindo o do designer"
+          tom="lilas"
         />
         <Numero
           titulo="Repassado aos designers"
           valor={resumo.repassado.valorFormatado}
           apoio="volume menos a taxa"
+          tom="menta"
         />
       </div>
 
@@ -177,22 +198,26 @@ function Resumo({ resumo }: { resumo: ResumoFinanceiro }) {
           titulo="Saques pagos"
           valor={resumo.saquesPagos.valorFormatado}
           apoio={contar(resumo.saquesPagos.quantidade, 'saque', 'saques')}
+          tom="menta"
         />
         {/* Sem recorte de período de propósito: é o que se deve hoje. */}
         <Numero
           titulo="A pagar agora"
           valor={resumo.aPagar.valorFormatado}
           apoio={`${contar(resumo.aPagar.quantidade, 'saque pedido', 'saques pedidos')} · fora do período`}
+          tom="manteiga"
         />
         <Numero
           titulo="Retido em disputa"
           valor={resumo.retidoEmDisputa.valorFormatado}
           apoio={`${contar(resumo.retidoEmDisputa.quantidade, 'disputa aberta', 'disputas abertas')} · fora do período`}
+          tom="lilas"
         />
         <Numero
           titulo="Estornado"
           valor={resumo.estornado.valorFormatado}
           apoio={contar(resumo.estornado.quantidade, 'fatura', 'faturas')}
+          tom="rosa"
         />
       </div>
 
@@ -203,7 +228,7 @@ function Resumo({ resumo }: { resumo: ResumoFinanceiro }) {
         * números — e descobrir isso pela ausência de uma coluna seria pior do
         * que ler a frase.
         */}
-      <p className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+      <p className="rounded-[var(--radius)] border-2 border-dashed border-stitch bg-butter-soft/60 px-4 py-3 text-xs text-muted-foreground">
         <strong className="font-medium text-foreground">Nota fiscal:</strong> o VIU ainda não emite.
         Nenhum dos valores acima tem nota por trás, e a coluna abaixo fica vazia até a emissão
         existir. O plano está em <code className="font-mono">NFSE_POC.md</code>.
@@ -216,45 +241,61 @@ function contar(n: number, singular: string, plural: string) {
   return `${n} ${n === 1 ? singular : plural}`
 }
 
+/** Adesivo pastel por significado; os tokens *-soft já viram Abigail no escuro. */
+const TOM_NUMERO = {
+  rosa: 'bg-pink-soft',
+  menta: 'bg-mint-soft',
+  manteiga: 'bg-butter-soft',
+  lilas: 'bg-lilac-soft',
+} as const
+
 function Numero({
   titulo,
   valor,
   apoio,
+  tom,
   destaque,
 }: {
   titulo: string
   valor: string
   apoio?: string
+  tom: keyof typeof TOM_NUMERO
   destaque?: boolean
 }) {
   return (
-    <div className={`group relative overflow-hidden rounded-2xl border border-border/70 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${destaque ? 'bg-gradient-to-br from-primary/12 via-card to-card' : 'bg-card/90'}`}>
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className={`mt-1 tabular-nums ${destaque ? 'text-2xl font-semibold' : 'text-lg font-medium'}`}>
+    <StitchedCard
+      washi={destaque}
+      className={`h-full gap-1 px-6 py-5 shadow-sticker-sm transition-transform duration-300 hover:-translate-y-0.5 ${TOM_NUMERO[tom]}`}
+    >
+      <p className="text-xs font-semibold text-ink-soft">{titulo}</p>
+      <p
+        className={`font-display tabular-nums text-ink ${destaque ? 'text-2xl font-semibold' : 'text-lg font-semibold'}`}
+      >
         {valor}
       </p>
-      {apoio && <p className="mt-0.5 text-[11px] text-muted-foreground">{apoio}</p>}
-    </div>
+      {apoio && <p className="text-[11px] text-ink-soft">{apoio}</p>}
+    </StitchedCard>
   )
 }
 
 function Movimentos({ movimentos }: { movimentos: Movimento[] }) {
   if (movimentos.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed px-4 py-10 text-center">
-        <p className="text-sm text-muted-foreground">Nenhum movimento neste período.</p>
-      </div>
+      <EmptyState
+        title="Nenhum movimento neste período."
+        description="Quando houver movimento no período escolhido, ele aparece aqui para conferência."
+      />
     )
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+    <StitchedCard className="gap-0 px-6 py-5">
       {/* Tabela de verdade, e não cartões: quem confere lê coluna, compara
           linha e soma com o olho. Rola na horizontal no telefone em vez de
           empilhar, porque a comparação entre colunas é o ponto. */}
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="bg-lilac-soft text-left text-xs uppercase tracking-wide text-ink-soft [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full [&_th]:py-2.5">
             <tr>
               <th className="px-2.5 py-2 font-medium">Data</th>
               <th className="px-2.5 py-2 font-medium">Movimento</th>
@@ -266,20 +307,20 @@ function Movimentos({ movimentos }: { movimentos: Movimento[] }) {
               <th className="px-2.5 py-2 font-medium">NF</th>
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y divide-stitch/60">
             {movimentos.map((m) => {
               const entrada = m.tipo === 'ENTRADA'
               return (
-                <tr key={m.referencia} className="hover:bg-muted/20">
+                <tr key={m.referencia} className="transition-colors hover:bg-pink-soft/60">
                   <td className="whitespace-nowrap px-2.5 py-2 tabular-nums text-muted-foreground">
                     {m.dataFormatada}
                   </td>
                   <td className="px-2.5 py-2">
                     <span className="flex items-center gap-1.5">
                       {entrada ? (
-                        <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                        <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-mint-deep" aria-hidden />
                       ) : (
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-butter-deep" aria-hidden />
                       )}
                       <span className="max-w-[26ch] truncate" title={m.descricao}>{m.descricao}</span>
                     </span>
@@ -287,7 +328,7 @@ function Movimentos({ movimentos }: { movimentos: Movimento[] }) {
                   <td className="max-w-[16ch] truncate px-2.5 py-2" title={m.contraparte}>
                     {m.contraparte}
                   </td>
-                  <td className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums">
+                  <td className="whitespace-nowrap px-2.5 py-2 text-right font-semibold tabular-nums">
                     {m.valorFormatado}
                   </td>
                   {/* Só entrada tem taxa; num saque a coluna fica vazia em vez
@@ -310,8 +351,8 @@ function Movimentos({ movimentos }: { movimentos: Movimento[] }) {
                       toda linha é o mesmo bloco morto que saiu do cartão de
                       cliente. Aqui a coluna informa um estado — não há nota, e
                       isso é o que quem confere precisa ler. */}
-                  <td className="whitespace-nowrap px-2.5 py-2 text-xs text-muted-foreground">
-                    pendente
+                  <td className="whitespace-nowrap px-2.5 py-2">
+                    <Badge variant="butter">pendente</Badge>
                   </td>
                 </tr>
               )
@@ -319,6 +360,6 @@ function Movimentos({ movimentos }: { movimentos: Movimento[] }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </StitchedCard>
   )
 }

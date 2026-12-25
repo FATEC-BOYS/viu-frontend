@@ -12,16 +12,21 @@ import { listarRespostas, responder } from '@/lib/feedbacksDaArte';
 import type { FeedbackItem } from '@/components/viewer/types';
 import { toast } from 'sonner';
 
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import StickerButton from '@/components/atoms/StickerButton';
+import StitchedCard from '@/components/atoms/StitchedCard';
+import StitchedInput from '@/components/atoms/StitchedInput';
+import Sparkle from '@/components/atoms/Sparkle';
+import Mascot from '@/components/atoms/Mascot';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
   MessageSquare, Search, Mic, Check, RotateCcw, Eye, Download, PlusCircle,
+  List, LayoutGrid, CalendarDays, Send,
 } from 'lucide-react';
 
 /* =========================
@@ -100,6 +105,53 @@ function ehAudio(fb: Pick<FeedbackRow, 'arquivo' | 'audio_signed_url'>) {
 function formatDateTime(s: string) { return new Date(s).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
 function formatTime(s: string) { return new Date(s).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }); }
 
+/* Selo de estado no sistema pill da casa: resolvido menta, aguardando
+   resposta manteiga, aberto com conversa rosa. Um tom por significado,
+   igual nas três vistas. */
+function StatusFeedbackPill({ fb }: { fb: Pick<FeedbackRow, 'status' | 'respostas'> }) {
+  if (fb.status === 'RESOLVIDO') {
+    return (
+      <Badge variant="mint" className="gap-1.5 dark:text-[#166b4d]">
+        <span aria-hidden className="size-2 rounded-full bg-white shadow-[inset_0_0_0_2px_rgb(0_0_0/8%)]" />
+        Resolvido
+      </Badge>
+    );
+  }
+  if (fb.respostas === 0) {
+    return (
+      <Badge variant="butter" className="gap-1.5 dark:text-[#7a5510]">
+        <span aria-hidden className="size-2 rounded-full bg-white shadow-[inset_0_0_0_2px_rgb(0_0_0/8%)]" />
+        Aguardando resposta
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="pink" className="gap-1.5">
+      <span aria-hidden className="size-2 rounded-full bg-white shadow-[inset_0_0_0_2px_rgb(0_0_0/8%)]" />
+      Aberto
+    </Badge>
+  );
+}
+
+/* Chip do microfone: o áudio ganha um adesivinho próprio em vez de um
+   ícone solto no meio da frase. */
+function MicChip() {
+  return (
+    <span aria-hidden className="mr-2 inline-grid size-6 -translate-y-[2px] place-items-center rounded-full border-2 border-white bg-pink text-[#7a2d52] shadow-sticker-sm align-middle dark:border-paper dark:text-[#5c1f3d]">
+      <Mic className="size-3.5" />
+    </span>
+  );
+}
+
+/* Botões-ícone das linhas: adesivos redondinhos, um tom pastel por ação. */
+const ACAO_ICONE = {
+  ver: 'bg-sky-soft text-ink hover:bg-sky/70',
+  resolver: 'bg-mint-soft text-ink hover:bg-mint/70',
+  tarefa: 'bg-lilac-soft text-ink hover:bg-lilac/70',
+} as const;
+const classeAcaoIcone = (tom: keyof typeof ACAO_ICONE) =>
+  `size-8 rounded-full border-2 border-white shadow-sticker-sm transition-transform hover:-translate-y-0.5 dark:border-paper ${ACAO_ICONE[tom]}`;
+
 /* =========================
    API mapper
    ========================= */
@@ -155,11 +207,11 @@ function ListItem({
      * uma linha de apoio.
      */
     <div
-      className={`group relative flex flex-wrap items-start gap-3 rounded-lg border p-3 card-interativo ${selected ? 'ring-2 ring-primary' : ''} ${isResolved ? 'opacity-70' : ''}`}
+      className={`stitched group relative flex flex-wrap items-start gap-3 rounded-[var(--radius)] border-2 bg-card p-4 card-interativo ${selected ? 'border-pink-deep ring-4 ring-pink-soft' : 'border-border'}`}
       role="button"
       onClick={() => onOpen(fb.id)}
     >
-      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-md border bg-muted">
+      <div className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-[16px] border-2 border-white bg-canvas shadow-sticker-sm dark:border-paper ${isResolved ? 'opacity-70' : ''}`}>
         <Thumb src={fb.preview_signed_url} alt={fb.arte_nome} sizes="80px" iconClassName="h-4 w-4" />
         {hasPos && (
           <div
@@ -168,7 +220,7 @@ function ListItem({
           >
             {/* O pino já diz que o comentário tem lugar na arte — a palavra
                 "posicionado" na linha de apoio dizia a mesma coisa de novo. */}
-            <span className="inline-block h-3 w-3 rounded-full bg-primary ring-2 ring-white shadow" />
+            <span className="inline-block size-3.5 rounded-full bg-pink-deep ring-2 ring-white shadow-sticker-sm" />
           </div>
         )}
       </div>
@@ -181,14 +233,16 @@ function ListItem({
         para a linha de baixo quando não cabe — e continua à direita no desktop.
       */}
       <div className="min-w-[180px] flex-1">
-        <p className={`text-sm leading-snug ${isResolved ? 'text-muted-foreground line-through decoration-1' : 'font-medium'}`}>
-          {audio && (
-            <Mic aria-hidden className="mr-1.5 inline size-3.5 -translate-y-[1px] text-primary" />
-          )}
-          {fb.conteudo || <em className="font-normal text-muted-foreground">Áudio sem transcrição</em>}
-        </p>
+        {/* Balão de fala: o comentário é conversa, não linha de tabela. O
+            cantinho reto no topo-esquerda é a pontinha do balão. */}
+        <div className={`rounded-3xl rounded-tl-md px-4 py-3 ${isResolved ? 'bg-mint-soft/60' : 'bg-pink-soft/60'}`}>
+          <p className={`text-sm leading-snug ${isResolved ? 'text-muted-foreground line-through decoration-1' : 'font-semibold text-ink'}`}>
+            {audio && <MicChip />}
+            {fb.conteudo || <em className="font-normal text-muted-foreground">Áudio sem transcrição</em>}
+          </p>
+        </div>
 
-        <p className="mt-1.5 truncate text-xs text-muted-foreground">
+        <p className="mt-2 truncate px-1 text-xs font-semibold text-muted-foreground">
           {fb.autor_nome} · {fb.arte_nome} · {new Date(fb.criado_em).toLocaleDateString('pt-BR')}
         </p>
       </div>
@@ -197,11 +251,7 @@ function ListItem({
         {/* Some assim que existe qualquer resposta: a conversa começou, e o
             cartão não tem mais por que pedir atenção como se ninguém tivesse
             falado. Resolver continua sendo um ato à parte. */}
-        {!isResolved && fb.respostas === 0 && (
-          <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[10px] text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-200">
-            Aguardando resposta
-          </span>
-        )}
+        <StatusFeedbackPill fb={fb} />
         {/*
           O botao do meio era um "Responder" que so chamava setSelectedId — o
           mesmo que clicar na linha. Resolver, a acao que de fato tira o item
@@ -216,11 +266,11 @@ function ListItem({
           O nome diz sobre QUAL feedback se está agindo: numa lista, "Resolver"
           repetido não distingue nada.
         */}
-        <div className="flex gap-0.5 opacity-70 transition-opacity group-hover:opacity-100">
+        <div className="flex gap-1.5">
           <Button
             variant="ghost"
             size="icon"
-            className="size-8"
+            className={classeAcaoIcone('ver')}
             onClick={(e) => { e.stopPropagation(); onVerNaArte(fb); }}
             title="Ver na arte"
             aria-label={`Ver na arte o comentário de ${fb.autor_nome ?? 'alguém'}`}
@@ -230,7 +280,7 @@ function ListItem({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8"
+            className={classeAcaoIcone('resolver')}
             onClick={(e) => { e.stopPropagation(); onAlternarResolvido(fb); }}
             title={isResolved ? 'Reabrir' : 'Marcar como resolvido'}
             aria-label={`${isResolved ? 'Reabrir' : 'Marcar como resolvido'} o comentário de ${fb.autor_nome ?? 'alguém'}`}
@@ -240,7 +290,7 @@ function ListItem({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8"
+            className={classeAcaoIcone('tarefa')}
             onClick={(e) => { e.stopPropagation(); onCriarTarefa(fb); }}
             title="Criar tarefa"
             aria-label={`Criar tarefa a partir do comentário de ${fb.autor_nome ?? 'alguém'}`}
@@ -258,9 +308,12 @@ function ListItem({
    ========================= */
 function AudioInline({ src }: { src: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-muted p-2">
-      <audio controls className="w-full"><source src={src} />Seu navegador não suporta áudio embutido.</audio>
-      <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => window.open(src, '_blank')}><Download className="h-4 w-4" /></Button>
+    <div className="flex items-center gap-2 rounded-full border-2 border-pink-soft bg-pink-soft/60 py-1.5 pl-2 pr-1.5">
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-white bg-pink text-[#7a2d52] shadow-sticker-sm dark:border-paper dark:text-[#5c1f3d]">
+        <Mic className="size-4" />
+      </span>
+      <audio controls className="h-10 w-full min-w-0 flex-1"><source src={src} />Seu navegador não suporta áudio embutido.</audio>
+      <Button variant="ghost" size="icon-sm" className={classeAcaoIcone('ver')} aria-label="Baixar áudio" title="Baixar áudio" onClick={() => window.open(src, '_blank')}><Download className="h-4 w-4" /></Button>
     </div>
   );
 }
@@ -339,11 +392,11 @@ function FeedbackDetail({
    * primeira coisa que se enxerga.
    */
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <CardHeader className="border-b px-4 py-3">
+    <StitchedCard washi className="gap-0 overflow-visible py-0">
+      <CardHeader className="border-b border-dashed border-stitch px-6 pb-4 pt-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{fb.arte_nome}</p>
+            <p className="truncate font-display text-lg font-semibold text-ink">{fb.arte_nome}</p>
             {/* O projeto já é o caminho de volta — não precisa de um botão
                 "Abrir projeto" repetindo-o lá embaixo, numa quarta linha de
                 ações que quebrava sozinha. */}
@@ -354,26 +407,33 @@ function FeedbackDetail({
               {' · '}{fb.cliente_nome}
             </p>
           </div>
-          {isResolved && (
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-200">
-              Resolvido
-            </span>
-          )}
+          <StatusFeedbackPill fb={fb} />
         </div>
       </CardHeader>
-      <CardContent className="space-y-4 p-4">
+      <CardContent className="space-y-4 px-6 pb-6 pt-4">
         {fb.preview_signed_url && (
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md border">
+          /* Canvas neutro encostando na arte; o pastel fica na moldura. */
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] border-4 border-white bg-canvas shadow-sticker-sm dark:border-paper">
             <Thumb src={fb.preview_signed_url} alt={fb.arte_nome} sizes="(max-width: 1024px) 100vw, 420px" iconClassName="h-8 w-8" />
+            {fb.posicao_x != null && fb.posicao_y != null && (
+              <span
+                aria-hidden
+                className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pink-deep ring-[3px] ring-white shadow-sticker-sm"
+                style={{ left: `${fb.posicao_x}%`, top: `${fb.posicao_y}%` }}
+              />
+            )}
           </div>
         )}
 
-        <div className="border-l-2 border-primary pl-3">
-          <p className="text-xs text-muted-foreground">
+        <div className="rounded-3xl rounded-tl-md border-l-4 border-pink-deep bg-pink-soft/60 px-4 py-3">
+          <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-white bg-lilac font-display text-[10px] font-bold text-[#46307a] shadow-sticker-sm dark:border-paper dark:text-[#e6dbff]">
+              {(fb.autor_nome || '?').trim().charAt(0).toUpperCase()}
+            </span>
             {fb.autor_nome} · {formatDateTime(fb.criado_em)}
           </p>
           {fb.conteudo && (
-            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{fb.conteudo}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm font-semibold leading-relaxed text-ink">{fb.conteudo}</p>
           )}
           {ehAudio(fb) && (
             <div className="mt-2">
@@ -382,14 +442,14 @@ function FeedbackDetail({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={() => onAlternarResolvido(fb)}>
+        <div className="flex flex-wrap items-center gap-2">
+          <StickerButton tone={isResolved ? 'ghost' : 'mint'} size="sm" onClick={() => onAlternarResolvido(fb)}>
             {isResolved
-              ? (<><RotateCcw className="mr-1.5 h-4 w-4" /> Reabrir</>)
-              : (<><Check className="mr-1.5 h-4 w-4" /> Resolver</>)}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onVerNaArte(fb)}><Eye className="mr-1.5 h-4 w-4" /> Ver na arte</Button>
-          <Button variant="ghost" size="sm" onClick={() => onCriarTarefa(fb)}><PlusCircle className="mr-1.5 h-4 w-4" /> Criar tarefa</Button>
+              ? (<><RotateCcw className="h-4 w-4" /> Reabrir</>)
+              : (<><Check className="h-4 w-4" /> Resolver</>)}
+          </StickerButton>
+          <StickerButton tone="ghost" size="sm" onClick={() => onVerNaArte(fb)}><Eye className="h-4 w-4" /> Ver na arte</StickerButton>
+          <StickerButton tone="lilac" size="sm" onClick={() => onCriarTarefa(fb)}><PlusCircle className="h-4 w-4" /> Criar tarefa</StickerButton>
         </div>
 
         {/* Respostas — o título só aparece quando há o que titular. */}
@@ -397,12 +457,13 @@ function FeedbackDetail({
           <p className="text-xs text-muted-foreground">Carregando respostas…</p>
         ) : thread.length > 0 ? (
           <div className="space-y-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
+            <p className="flex items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-[0.09em] text-ink-soft">
+              <Sparkle className="size-3" />
               {thread.length === 1 ? '1 resposta' : `${thread.length} respostas`}
             </p>
             {thread.map((r) => (
-              <div key={r.id} className="rounded-md border p-2.5">
-                <p className="text-[11px] text-muted-foreground">
+              <div key={r.id} className="rounded-3xl rounded-tl-md border border-lilac-soft bg-lilac-soft/60 px-4 py-3">
+                <p className="text-[11px] font-semibold text-muted-foreground">
                   {r.autor_nome ?? 'Usuário'} · {formatDateTime(r.criado_em)}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{r.conteudo}</p>
@@ -415,7 +476,7 @@ function FeedbackDetail({
             "Responder" acima dele era a terceira vez que a palavra aparecia. */}
         <div className="space-y-2">
           <textarea
-            className="min-h-[90px] w-full resize-y rounded-md border bg-background p-2.5 text-sm"
+            className="min-h-[90px] w-full resize-y rounded-3xl border-2 border-lilac bg-paper p-4 text-sm font-semibold text-ink shadow-inner outline-none transition-colors placeholder:font-semibold focus-visible:border-lilac-deep focus-visible:ring-[3px] focus-visible:ring-ring/50"
             placeholder={`Responder para ${fb.autor_nome}…`}
             value={reply}
             onChange={(e) => setReply(e.target.value)}
@@ -435,12 +496,14 @@ function FeedbackDetail({
               {reply.trim().length > 0 && (
                 <Button variant="ghost" size="sm" onClick={() => setReply('')} disabled={sending}>Limpar</Button>
               )}
-              <Button size="sm" onClick={sendReply} disabled={sending || !reply.trim()}>{sending ? 'Enviando…' : 'Enviar'}</Button>
+              <StickerButton tone="mint" size="sm" onClick={sendReply} disabled={sending || !reply.trim()}>
+                <Send className="h-4 w-4" /> {sending ? 'Enviando…' : 'Enviar'}
+              </StickerButton>
             </div>
           </div>
         </div>
       </CardContent>
-    </Card>
+    </StitchedCard>
   );
 }
 
@@ -448,8 +511,11 @@ function FeedbackDetail({
    Board & Timeline
    ========================= */
 function FeedbackBoardView({ items, onOpen, onMove }: { items: FeedbackRow[]; onOpen: (id: string)=>void; onMove: (id: string, to: FeedbackStatus)=>void; }) {
-  const cols: { key: FeedbackStatus; title: string }[] = [
-    { key: 'ABERTO', title: 'Aberto' }, { key: 'RESOLVIDO', title: 'Resolvido' },
+  /* Coluna com a cor do significado, igual ao quadro de Projetos:
+     aberto manteiga (esperando), resolvido menta (fechado). */
+  const cols: { key: FeedbackStatus; title: string; coluna: string; ponto: string; selo: 'butter' | 'mint'; vazio: string }[] = [
+    { key: 'ABERTO', title: 'Aberto', coluna: 'border-butter bg-butter-soft/70', ponto: 'bg-butter-deep', selo: 'butter', vazio: 'Nada aberto por aqui. Tudo em dia ♡' },
+    { key: 'RESOLVIDO', title: 'Resolvido', coluna: 'border-mint bg-mint-soft/70', ponto: 'bg-mint-deep', selo: 'mint', vazio: 'Nenhum resolvido ainda — o primeiro vem aí.' },
   ];
   const grouped = useMemo(() => {
     const m: Record<FeedbackStatus, FeedbackRow[]> = { ABERTO:[], RESOLVIDO:[] };
@@ -457,11 +523,17 @@ function FeedbackBoardView({ items, onOpen, onMove }: { items: FeedbackRow[]; on
   }, [items]);
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
       {cols.map(c => (
-        <div key={c.key} className="rounded-md border p-3">
-          <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">{c.title}</h4><Badge variant="secondary">{grouped[c.key].length}</Badge></div>
-          <div className="space-y-2">
+        <section key={c.key} className={`stitched min-w-0 rounded-[var(--radius)] border-2 p-4 ${c.coluna}`}>
+          <div className="mb-3 flex items-center justify-between px-1">
+            <h4 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
+              <span aria-hidden className={`size-2.5 rounded-full ring-2 ring-white dark:ring-paper ${c.ponto}`} />
+              {c.title}
+            </h4>
+            <Badge variant={c.selo} className={c.selo === 'butter' ? 'dark:text-[#7a5510]' : 'dark:text-[#166b4d]'}>{grouped[c.key].length}</Badge>
+          </div>
+          <div className="space-y-2.5">
             {grouped[c.key].map(fb => (
               /*
                 Cada cartão trazia um <select> de estado que, fechado, escrevia
@@ -469,33 +541,38 @@ function FeedbackBoardView({ items, onOpen, onMove }: { items: FeedbackRow[]; on
                 próprio cartão estava. Com duas colunas só existe um destino
                 possível, então o destino vira um botão que o diz.
               */
-              <div key={fb.id} className="group rounded-md border bg-card p-2.5 text-sm card-interativo" role="button" onClick={() => onOpen(fb.id)}>
-                <p className="line-clamp-2 leading-snug">
-                  {ehAudio(fb) && <Mic aria-hidden className="mr-1.5 inline size-3.5 -translate-y-[1px] text-primary" />}
+              <div key={fb.id} className="group min-w-0 rounded-3xl rounded-tl-md border-2 border-white bg-card p-3.5 text-sm shadow-sticker-sm card-interativo dark:border-paper" role="button" onClick={() => onOpen(fb.id)}>
+                <p className={`line-clamp-2 font-semibold leading-snug text-ink ${c.key === 'RESOLVIDO' ? 'text-muted-foreground line-through decoration-1' : ''}`}>
+                  {ehAudio(fb) && <MicChip />}
                   {fb.conteudo || fb.arte_nome}
                 </p>
-                <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="mt-2.5 flex items-center justify-between gap-2">
                   {/* A arte, não o projeto: a Lista e o "Por dia" dizem a arte,
                       e era ela que distinguia um cartão do outro. No quadro,
                       três comentários sobre três peças liam todos
                       "Identidade Visual - TechStart". */}
-                  <span className="truncate text-[11px] text-muted-foreground">{fb.autor_nome} · {fb.arte_nome}</span>
-                  <Button
-                    variant="ghost"
+                  <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-muted-foreground">{fb.autor_nome} · {fb.arte_nome}</span>
+                  <StickerButton
+                    tone={c.key === 'ABERTO' ? 'mint' : 'ghost'}
                     size="sm"
-                    className="h-7 shrink-0 px-2 text-xs opacity-70 transition-opacity group-hover:opacity-100"
+                    className="h-7 shrink-0 px-3 text-xs"
                     onClick={(e) => { e.stopPropagation(); onMove(fb.id, c.key === 'ABERTO' ? 'RESOLVIDO' : 'ABERTO'); }}
                   >
                     {c.key === 'ABERTO'
-                      ? (<><Check className="mr-1 h-3.5 w-3.5" /> Resolver</>)
-                      : (<><RotateCcw className="mr-1 h-3.5 w-3.5" /> Reabrir</>)}
-                  </Button>
+                      ? (<><Check className="h-3.5 w-3.5" /> Resolver</>)
+                      : (<><RotateCcw className="h-3.5 w-3.5" /> Reabrir</>)}
+                  </StickerButton>
                 </div>
               </div>
             ))}
-            {grouped[c.key].length === 0 && (<div className="p-2 text-center text-xs text-muted-foreground">Nada aqui</div>)}
+            {grouped[c.key].length === 0 && (
+              <div className="grid place-items-center gap-1 rounded-3xl border-2 border-dashed border-white/80 bg-card/60 px-4 py-8 text-center dark:border-paper/60">
+                <Sparkle className="size-5" />
+                <p className="text-xs font-semibold text-muted-foreground">{c.vazio}</p>
+              </div>
+            )}
           </div>
-        </div>
+        </section>
       ))}
     </div>
   );
@@ -506,27 +583,71 @@ function FeedbackTimelineView({ items, onOpen }: { items: FeedbackRow[]; onOpen:
     items.forEach(i => { const key = new Date(i.criado_em).toLocaleDateString('pt-BR'); map.set(key, [...(map.get(key) || []), i]); });
     return Array.from(map.entries()).sort(([a],[b]) => a.split('/').reverse().join('-') < b.split('/').reverse().join('-') ? 1 : -1);
   }, [items]);
+
+  if (groups.length === 0) {
+    return (
+      <div className="paper-grid stitched relative grid place-items-center rounded-[var(--radius)] border border-border bg-lilac-soft/40 px-6 py-12 text-center">
+        <Mascot pose="dormindo" size={150} decorative />
+        <h3 className="mt-2 font-display text-2xl font-semibold text-ink">Nenhum comentário para exibir</h3>
+        <p className="mt-1 max-w-md text-sm font-semibold text-muted-foreground">
+          <span className="dark:hidden">A Winkie tá tirando um cochilo enquanto isso.</span>
+          <span className="hidden dark:inline">A Abigail tá tirando um cochilo de piscadinha eterna.</span>
+        </p>
+      </div>
+    );
+  }
+
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const ontem = new Date(Date.now() - 86_400_000).toLocaleDateString('pt-BR');
+  const rotuloDoDia = (day: string) => {
+    if (day === hoje) return `Hoje · ${day}`;
+    if (day === ontem) return `Ontem · ${day}`;
+    const [d, m, a] = day.split('/').map(Number);
+    const semana = new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long' });
+    return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} · ${day}`;
+  };
+
   return (
-    <div className="space-y-6">
-      {groups.map(([day, arr]) => (
-        <div key={day}>
-          <div className="mb-2 text-sm font-semibold">{day}</div>
-          <div className="space-y-2">
-            {arr.map(fb => (
-              <div key={fb.id} className="cursor-pointer rounded-md border p-3 card-interativo" onClick={() => onOpen(fb.id)}>
-                <p className="text-sm leading-snug">
-                  {ehAudio(fb) && <Mic aria-hidden className="mr-1.5 inline size-3.5 -translate-y-[1px] text-primary" />}
-                  {fb.conteudo || <em className="text-muted-foreground">Áudio sem transcrição</em>}
-                </p>
-                <p className="mt-1 truncate text-xs text-muted-foreground">
-                  {fb.autor_nome} · {fb.arte_nome} · {formatTime(fb.criado_em)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-      {groups.length === 0 && (<Card className="p-12 text-center text-sm text-muted-foreground">Nenhum comentário para exibir.</Card>)}
+    /* Linha do tempo de caderno: fio tracejado ligando os dias, washi
+       colando o selo da data, hoje em rosa. */
+    <div className="relative space-y-8 before:absolute before:bottom-2 before:left-[19px] before:top-2 before:border-l-2 before:border-dashed before:border-stitch">
+      {groups.map(([day, arr]) => {
+        const ehHoje = day === hoje;
+        return (
+          <section key={day} className="relative">
+            <div className="mb-3 flex flex-wrap items-center gap-2.5">
+              <span aria-hidden className={`relative z-10 grid size-10 shrink-0 place-items-center rounded-full border-2 border-white shadow-sticker-sm dark:border-paper ${ehHoje ? 'bg-pink' : 'bg-lilac-soft'}`}>
+                <CalendarDays className="size-[18px] text-ink" />
+              </span>
+              <span aria-hidden className="washi h-5 w-14 -rotate-3 rounded-[3px]" />
+              <Badge variant={ehHoje ? 'pink' : 'lilac'} className="h-7 px-3 text-xs">{rotuloDoDia(day)}</Badge>
+              <Badge variant="neutral">{arr.length === 1 ? '1 comentário' : `${arr.length} comentários`}</Badge>
+            </div>
+            <div className="ml-12 space-y-2.5 sm:ml-14">
+              {arr.map(fb => (
+                <div
+                  key={fb.id}
+                  className={`stitched relative cursor-pointer rounded-[var(--radius)] border-2 bg-card p-4 card-interativo ${ehHoje ? 'border-pink' : 'border-border'}`}
+                  role="button"
+                  onClick={() => onOpen(fb.id)}
+                >
+                  <span aria-hidden className={`absolute -left-[27px] top-6 size-3 rounded-full ring-2 ring-white dark:ring-paper sm:-left-[35px] ${fb.status === 'RESOLVIDO' ? 'bg-mint-deep' : 'bg-pink-deep'}`} />
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className={`min-w-[180px] flex-1 text-sm font-semibold leading-snug text-ink ${fb.status === 'RESOLVIDO' ? 'text-muted-foreground line-through decoration-1' : ''}`}>
+                      {ehAudio(fb) && <MicChip />}
+                      {fb.conteudo || <em className="font-normal text-muted-foreground">Áudio sem transcrição</em>}
+                    </p>
+                    <StatusFeedbackPill fb={fb} />
+                  </div>
+                  <p className="mt-1.5 truncate text-xs font-semibold text-muted-foreground">
+                    {fb.autor_nome} · {fb.arte_nome} · {formatTime(fb.criado_em)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -764,10 +885,10 @@ function TelaFeedbacks() {
   if (loading) {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-3">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
-        <p className="text-sm text-muted-foreground">{loaderLine}</p>
+        <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-pink-soft border-t-pink-deep" />
+        <p className="font-display text-sm font-semibold text-ink-soft">{loaderLine}</p>
         <div className="mt-6 grid w-full max-w-6xl grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-md border bg-muted/30" />)}
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-[var(--radius)] border-2 border-dashed border-lilac bg-lilac-soft/40" />)}
         </div>
       </div>
     );
@@ -775,10 +896,10 @@ function TelaFeedbacks() {
   if (error) {
     return (
       <div className="flex h-[50vh] flex-col items-center justify-center text-center">
-        <p className="mb-2 text-lg font-medium">Não foi possível carregar os feedbacks.</p>
+        <p className="mb-2 font-display text-xl font-semibold text-ink">Não foi possível carregar os feedbacks.</p>
         <p className="mb-2 text-muted-foreground">Tente carregar os comentários novamente.</p>
         {errorDetails && <p className="max-w-xl text-xs text-muted-foreground">Detalhes: {errorDetails}</p>}
-        <div className="mt-4"><Button onClick={() => location.reload()}>Recarregar</Button></div>
+        <div className="mt-4"><StickerButton tone="lilac" onClick={() => location.reload()}>Recarregar</StickerButton></div>
       </div>
     );
   }
@@ -801,11 +922,14 @@ function TelaFeedbacks() {
   const selected = selectedId ? filteredOrdered.find(f => f.id === selectedId) || rows.find(f => f.id === selectedId) : null;
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
+    <FadeIn className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Feedbacks ✦</h1>
+        <div>
+          <h1 className="flex items-center gap-2 font-display text-3xl font-semibold tracking-tight text-ink">
+            Feedbacks <Sparkle className="size-5" />
+          </h1>
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">Encontre os comentários nas artes e acompanhe os pedidos de ajuste.</p>
         </div>
         {/*
           "Cards / Board / Timeline" num produto em português, e um botão
@@ -814,15 +938,23 @@ function TelaFeedbacks() {
           faz: agrupa por data), e o botão morto saiu.
         */}
         <Tabs value={mode} onValueChange={(v) => setMode(v as any)}>
-          <TabsList>
-            <TabsTrigger value="cards">Lista</TabsTrigger>
-            <TabsTrigger value="board">Quadro</TabsTrigger>
-            <TabsTrigger value="timeline">Por dia</TabsTrigger>
+          <TabsList className="h-auto rounded-full border-2 border-lilac-soft bg-card p-1.5 shadow-sticker-sm">
+            {([
+              { value: 'cards', label: 'Lista', Icone: List },
+              { value: 'board', label: 'Quadro', Icone: LayoutGrid },
+              { value: 'timeline', label: 'Por dia', Icone: CalendarDays },
+            ] as const).map(({ value, label, Icone }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="rounded-full px-4 py-2 font-display text-sm font-semibold text-muted-foreground transition-all hover:bg-lilac-soft hover:text-ink data-[state=active]:bg-pink! data-[state=active]:text-[#7a2d52] data-[state=active]:shadow-sticker-sm dark:data-[state=active]:text-[#5c1f3d]"
+              >
+                <Icone className="size-4" /> {label}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
       </div>
-
-      <p className="text-sm text-muted-foreground">Encontre os comentários nas artes e acompanhe os pedidos de ajuste.</p>
 
       {/*
         Sem esta tarja a lista recortada se lê como "este cliente comentou
@@ -830,14 +962,14 @@ function TelaFeedbacks() {
         que ao contrário.
       */}
       {clienteFiltrado && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-pastel-lavanda/15 px-3 py-2 text-sm">
+        <div className="stitched flex flex-wrap items-center gap-2 rounded-[var(--radius)] border-2 border-lilac bg-lilac-soft/60 px-5 py-3 text-sm font-semibold text-ink">
           <span>
             Mostrando só os feedbacks de{' '}
             <b className="font-semibold">{nomeDoClienteFiltrado ?? 'um cliente'}</b>.
           </span>
-          <Button variant="ghost" size="sm" onClick={() => router.replace('/feedbacks')}>
+          <StickerButton tone="ghost" size="sm" onClick={() => router.replace('/feedbacks')}>
             Ver todos
-          </Button>
+          </StickerButton>
         </div>
       )}
 
@@ -853,48 +985,50 @@ function TelaFeedbacks() {
       */}
       <div className="space-y-2">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar por conteúdo, arte, projeto ou autor…" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+          <span aria-hidden className="absolute left-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-pink-soft text-ink">
+            <Search className="h-4 w-4" />
+          </span>
+          <StitchedInput placeholder="Buscar por conteúdo, arte, projeto ou autor…" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="h-12 rounded-full border-2 pl-12 pr-5 shadow-sticker-sm" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as FilterStatus)}>
-          <SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Abertos e resolvidos</SelectItem>
-            <SelectItem value="ABERTO">Só os abertos</SelectItem>
-            <SelectItem value="RESOLVIDO">Só os resolvidos</SelectItem>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-butter bg-butter-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-butter-soft sm:w-[200px]"><SelectValue /></SelectTrigger>
+          <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Abertos e resolvidos</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="ABERTO">Só os abertos</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="RESOLVIDO">Só os resolvidos</SelectItem>
           </SelectContent>
         </Select>
         <Select value={tipoFilter} onValueChange={(v) => setTipoFilter(v as FilterTipo)}>
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Texto e áudio</SelectItem>
-            <SelectItem value="TEXTO">Só texto</SelectItem>
-            <SelectItem value="AUDIO">Só áudio</SelectItem>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-sky bg-sky-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-sky-soft sm:w-[170px]"><SelectValue /></SelectTrigger>
+          <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Texto e áudio</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="TEXTO">Só texto</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="AUDIO">Só áudio</SelectItem>
           </SelectContent>
         </Select>
         <Select value={autorFilter} onValueChange={(v) => setAutorFilter(v as FilterAutor)}>
-          <SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Qualquer autor</SelectItem>
-            <SelectItem value="CLIENTE">Só do cliente</SelectItem>
-            <SelectItem value="DESIGNER">Só da equipe</SelectItem>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-pink bg-pink-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-pink-soft sm:w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Qualquer autor</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="CLIENTE">Só do cliente</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="DESIGNER">Só da equipe</SelectItem>
           </SelectContent>
         </Select>
         <Select value={projetoFilter} onValueChange={(v) => setProjetoFilter(v)}>
-          <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos os projetos</SelectItem>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-lilac bg-lilac-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-lilac-soft sm:w-[210px]"><SelectValue /></SelectTrigger>
+          <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Todos os projetos</SelectItem>
             {projetos.map((nome) => (<SelectItem key={nome} value={nome}>{nome}</SelectItem>))}
           </SelectContent>
         </Select>
         <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-          <SelectTrigger className="w-[215px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="criado_em">Mais recentes primeiro</SelectItem>
-            <SelectItem value="arte">Agrupados por arte</SelectItem>
-            <SelectItem value="projeto">Agrupados por projeto</SelectItem>
-            <SelectItem value="autor">Agrupados por autor</SelectItem>
+          <SelectTrigger className="h-10 w-full rounded-full border-2 border-mint bg-mint-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-mint-soft sm:w-[225px]"><SelectValue /></SelectTrigger>
+          <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="criado_em">Mais recentes primeiro</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="arte">Agrupados por arte</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="projeto">Agrupados por projeto</SelectItem>
+            <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="autor">Agrupados por autor</SelectItem>
           </SelectContent>
         </Select>
         </div>
@@ -954,15 +1088,18 @@ function TelaFeedbacks() {
                 ))}
                 {hasMore && (
                   <div className="flex justify-center pt-2">
-                    <Button onClick={handleLoadMore} disabled={loadingMore} variant="outline">
+                    <StickerButton tone="ghost" onClick={handleLoadMore} disabled={loadingMore}>
                       {loadingMore ? 'Carregando…' : 'Carregar mais'}
-                    </Button>
+                    </StickerButton>
                   </div>
                 )}
               </div>
               <div className="sticky top-4 h-fit">
                 {!selected ? (
-                  <Card className="p-6 text-sm text-muted-foreground">Selecione um feedback à esquerda para ver detalhes.</Card>
+                  <StitchedCard className="grid place-items-center gap-2 px-6 py-10 text-center">
+                    <Mascot pose="arte" size={110} decorative />
+                    <p className="text-sm font-semibold text-muted-foreground">Selecione um feedback à esquerda para ver detalhes.</p>
+                  </StitchedCard>
                 ) : (
                   <FeedbackDetail
                     fb={selected}

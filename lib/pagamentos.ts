@@ -116,7 +116,7 @@ export type ChavePix = {
   ativa: boolean
 }
 
-export type SaqueStatus = 'SOLICITADO' | 'PROCESSANDO' | 'CONCLUIDO' | 'REJEITADO'
+export type SaqueStatus = 'SOLICITADO' | 'PROCESSANDO' | 'CONCLUIDO' | 'CANCELADO'
 
 export type Saque = {
   id: string
@@ -247,6 +247,8 @@ export const STATUS_LABELS: Record<string, string> = {
   SOLICITADO: 'Solicitado',
   PROCESSANDO: 'Processando',
   CONCLUIDO: 'Concluído',
+  CANCELADO: 'Cancelado',
+  // Tentativa de pagamento recusada pelo gateway — não é status de saque.
   REJEITADO: 'Rejeitado',
 }
 

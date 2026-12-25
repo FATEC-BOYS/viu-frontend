@@ -16,7 +16,7 @@ function pillVariant(tone: PillTone) {
   switch (tone) {
     case "success": return "pink" as const;
     case "warning": return "butter" as const;
-    default: return "lilac" as const;
+    default: return "mint" as const;
   }
 }
 
@@ -86,7 +86,8 @@ export default function ProjetoHeader({
           </h1>
 
           {statusPill && (
-            <Badge variant={pillVariant(statusPill.tone)} className="shrink-0">
+            <Badge variant={pillVariant(statusPill.tone)} className="shrink-0 gap-1.5">
+              <span aria-hidden className="size-1.5 rounded-full bg-current opacity-60" />
               {statusPill.label}
             </Badge>
           )}

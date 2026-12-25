@@ -22,6 +22,7 @@ export function ChipPopover({
   valor,
   ativo,
   icon,
+  className,
   children,
 }: {
   /** O nome da dimensão: "Cliente", "Status". */
@@ -34,6 +35,8 @@ export function ChipPopover({
    */
   ativo?: boolean;
   icon?: React.ReactNode;
+  /** Visual extra do chip (ex.: adesivo na lista de Artes). */
+  className?: string;
   children: React.ReactNode;
 }) {
   const aplicado = ativo ?? Boolean(valor);
@@ -41,15 +44,23 @@ export function ChipPopover({
     <Popover>
       <PopoverTrigger asChild>
         <Button
-          variant={aplicado ? "secondary" : "outline"}
+          variant="ghost"
           size="sm"
-          className={cn("gap-2", aplicado && "border border-foreground/25 font-medium")}
+          className={cn(
+            "gap-2 rounded-full border-2 font-display font-semibold tracking-wide transition-transform hover:-rotate-1",
+            aplicado
+              ? "border-transparent bg-lilac text-[#46307a] shadow-sticker-sm hover:bg-lilac dark:text-[#e6dbff]"
+              : "border-dashed border-stitch bg-paper text-ink hover:bg-lilac-soft",
+            className,
+          )}
         >
           {icon}
           {valor ? `${label}: ${valor}` : label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-56 p-2">{children}</PopoverContent>
+      <PopoverContent className="stitched w-56 rounded-[var(--radius)] border-border bg-paper p-3 shadow-card">
+        {children}
+      </PopoverContent>
     </Popover>
   );
 }
@@ -65,12 +76,17 @@ export function ChipOption({
 }) {
   return (
     <Button
-      variant={selected ? "secondary" : "ghost"}
+      variant="ghost"
       size="sm"
-      className="justify-start"
+      className={cn(
+        "justify-start rounded-full font-semibold",
+        selected
+          ? "bg-pink-soft text-ink shadow-sticker-sm hover:bg-pink-soft"
+          : "text-ink-soft hover:bg-lilac-soft hover:text-ink",
+      )}
       onClick={onClick}
     >
-      {selected && <Check className="h-4 w-4 mr-2" />}
+      {selected && <Check className="h-4 w-4 mr-2 text-pink-deep" />}
       <span className="truncate">{label}</span>
     </Button>
   );

@@ -20,6 +20,7 @@ import { consultarSidebar } from '@/lib/sidebarRequestCache';
 import { api } from '@/lib/api';
 import { convitesApi, convitesEquipeApi } from '@/lib/convites';
 import { useAuth } from '@/contexts/AuthContext';
+import { podeVerFinanceiro } from '@/lib/financeiro';
 import Logo from '@/components/atoms/Logo';
 import Mascot from '@/components/atoms/Mascot';
 import Sparkle from '@/components/atoms/Sparkle';
@@ -63,10 +64,8 @@ function useLocalStorageBoolean(key: string, initial = false) {
 type MaybeNumber = number | null | undefined;
 
 interface Contadores {
-  tarefasPendentes: MaybeNumber;
   feedbacksPendentes: MaybeNumber;
   notificacoesNaoLidas: MaybeNumber;
-  projetsVencendo: MaybeNumber;
   convitesPendentes: MaybeNumber;
 }
 
@@ -119,10 +118,8 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
   const [conteudo, setConteudo] = useState<{ temProjeto: boolean; temArte: boolean } | null>(null);
 
   const [contadores, setContadores] = useState<Contadores>({
-    tarefasPendentes: undefined,
     feedbacksPendentes: undefined,
     notificacoesNaoLidas: undefined,
-    projetsVencendo: undefined,
     convitesPendentes: undefined
   });
 
@@ -130,6 +127,9 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
   const { user } = useAuth();
   const ehAdmin = user?.tipo === 'ADMIN';
   const ehCliente = user?.tipo === 'CLIENTE';
+  // Piloto financeiro: a flag vem do servidor na sessão. Ausente (carregando,
+  // cache, back antigo) = só ADM, sem piscar menu financeiro para ninguém.
+  const financeiroVisivel = podeVerFinanceiro(user);
 
   const toggleCollapsed = useCallback(() => setCollapsed(!collapsadaSalva), [collapsadaSalva, setCollapsed]);
 
@@ -157,8 +157,8 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
    * Busca só o contador que o papel realmente mostra.
    *
    * Eram 7 chamadas no mount para todo mundo. O cliente só tem badge em
-   * Notificações: as outras 6 eram desperdício e algumas voltam 403, porque
-   * tarefas, convites e projetos do designer não são dele.
+   * Notificações e Convites: as outras eram desperdício e algumas voltam
+   * 403, porque feedbacks e projetos do designer não são dele.
    */
   /*
    * O efeito depende do ID, não do objeto `user`.
@@ -205,10 +205,8 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
         const zero = Promise.resolve({ pagination: { total: 0 } });
         const vazio = Promise.resolve([] as unknown[]);
 
-        const [resPendentes, resEmAndamento, resFeedbacks, resNotificacoes, resProjetos, resConvites, resConvitesEquipe, resTemProjeto, resTemArte] =
+        const [resFeedbacks, resNotificacoes, resConvites, resConvitesEquipe, resTemProjeto, resTemArte] =
           await Promise.allSettled([
-            (ehCliente || ehAdmin) ? zero : consultar("/tarefas?status=PENDENTE&limit=1", () => api.get<{ pagination: { total: number } }>('/tarefas?status=PENDENTE&limit=1')),
-            (ehCliente || ehAdmin) ? zero : consultar("/tarefas?status=EM_ANDAMENTO&limit=1", () => api.get<{ pagination: { total: number } }>('/tarefas?status=EM_ANDAMENTO&limit=1')),
             /*
              * `status=ABERTO`, como todos os vizinhos aqui filtram.
              *
@@ -221,10 +219,11 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
             (ehCliente || ehAdmin) ? zero : consultar("/feedbacks?status=ABERTO&limit=1", () => api.get<{ pagination: { total: number } }>('/feedbacks?status=ABERTO&limit=1')),
             // O único que todo papel exibe.
             consultar("/notificacoes?lida=false&limit=1", () => api.get<{ pagination: { total: number } }>('/notificacoes?lida=false&limit=1')),
-            (ehCliente || ehAdmin) ? zero : consultar("/projetos?status=EM_ANDAMENTO&limit=1", () => api.get<{ pagination: { total: number } }>('/projetos?status=EM_ANDAMENTO&limit=1')),
             // Convites não são paginados: o backend devolve só os pendentes.
-            (ehCliente || ehAdmin) ? vazio : consultar("convites", () => convitesApi.listarPendentes()),
-            (ehCliente || ehAdmin) ? vazio : consultar("convites-equipe", () => convitesEquipeApi.listarPendentes()),
+            // Cliente também recebe convite (de projeto e de equipe) — o badge
+            // dele depende destas duas listas. Admin não tem item de convites.
+            ehAdmin ? vazio : consultar("convites", () => convitesApi.listarPendentes()),
+            ehAdmin ? vazio : consultar("convites-equipe", () => convitesEquipeApi.listarPendentes()),
             // Qualquer status, não só EM_ANDAMENTO: quem tem só projeto
             // concluído já conhece o produto e não precisa de cadeado.
             (ehCliente || ehAdmin) ? zero : consultar("/projetos?limit=1", () => api.get<{ pagination: { total: number } }>('/projetos?limit=1')),
@@ -240,10 +239,8 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           r.status === 'fulfilled' ? r.value.length : 0;
 
         setContadores({
-          tarefasPendentes: total(resPendentes) + total(resEmAndamento),
           feedbacksPendentes: total(resFeedbacks),
           notificacoesNaoLidas: total(resNotificacoes),
-          projetsVencendo: total(resProjetos),
           convitesPendentes: quantidade(resConvites) + quantidade(resConvitesEquipe),
         });
 
@@ -274,9 +271,9 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
    * Extrato e Disputas — telas que o backend recusa (403) ou que não dizem
    * nada para ele.
    *
-   * ADMIN não ganha shell próprio: é o menu do designer mais uma seção
-   * Administração no fim. Rótulos de admin são explícitos ("Saques
-   * (moderação)") para não confundir com o financeiro do próprio designer.
+   * ADMIN tem menu próprio de plataforma, mais "Meu financeiro" com as
+   * telas financeiras da conta dele. Rótulos de moderação são explícitos
+   * ("Saques a moderar") para não confundir com os saques dele.
    */
   const navigationSections: NavSection[] = useMemo(() => {
     if (ehAdmin) return [
@@ -291,6 +288,13 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
         { title: 'Saques a moderar', href: '/admin/saques', icon: ArrowDownToLine },
         { title: 'Disputas', href: '/admin/disputas', icon: Scale },
         { title: 'Planos e preços', href: '/admin/planos', icon: Layers },
+      ] },
+      { title: 'Meu financeiro', collapsible: true, items: [
+        { title: 'Faturas', href: '/faturas', icon: Receipt },
+        { title: 'Saques', href: '/saques', icon: ArrowDownToLine },
+        { title: 'Extrato', href: '/extrato', icon: Receipt },
+        { title: 'Assinaturas', href: '/assinaturas', icon: Wallet },
+        { title: 'Planos', href: '/planos', icon: CreditCard },
       ] },
       { title: 'Conta administrativa', collapsible: true, items: [
         { title: 'Perfil', href: '/perfil', icon: User },
@@ -321,12 +325,25 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
              * oferecê-la.
              */
             { title: 'Dashboard', href: '/dashboard', icon: Home },
+            { title: 'Convites', href: '/convites', icon: MailOpen, badge: contadores.convitesPendentes },
+            { title: 'Equipes', href: '/equipes', icon: Users2 },
             { title: 'Notificações', href: '/notificacoes', icon: Bell, badge: contadores.notificacoesNaoLidas },
             // Escopada por clienteId no backend, e a página já abre em
             // `tipo: 'cliente'` — não é a tela do designer reaproveitada.
 
           ],
         },
+        // Com o piloto desligado, o cliente ganha as telas do lado dele do
+        // financeiro: as faturas que ele paga e as disputas. Saques, extrato,
+        // assinatura e planos são da conta do designer — não entram aqui.
+        ...(financeiroVisivel ? [{
+          title: 'Financeiro',
+          collapsible: true,
+          items: [
+            { title: 'Faturas', href: '/faturas', icon: Receipt },
+            { title: 'Disputas', href: '/disputas', icon: Scale },
+          ],
+        }] : []),
         {
           title: 'Conta',
           collapsible: true,
@@ -344,12 +361,11 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
         title: 'Trabalho',
         items: [
           { title: 'Dashboard', href: '/dashboard', icon: Home },
-          { title: 'Projetos', href: '/projetos', icon: FolderOpen, badge: contadores.projetsVencendo },
+          { title: 'Projetos', href: '/projetos', icon: FolderOpen },
           { title: 'Artes', href: '/artes', icon: FileImage, precisa: 'projeto' },
           // Tarefas saiu do menu enquanto não existe criador de tarefa no
           // produto — ver app/(dashboard)/tarefas/page.tsx. As tarefas seguem
-          // dentro do projeto, na aba Tarefas. O contador continua sendo
-          // buscado de propósito: repor este item é uma linha.
+          // dentro do projeto, na aba Tarefas.
           { title: 'Prazos', href: '/prazos', icon: Clock, precisa: 'projeto' },
         ],
       },
@@ -360,7 +376,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
         items: [
           { title: 'Feedbacks', href: '/feedbacks', icon: MessageSquare, badge: contadores.feedbacksPendentes, precisa: 'arte' },
           { title: 'Links compartilhados', href: '/links', icon: LinkIcon, precisa: 'arte' },
-          { title: 'Convites', href: '/convites', icon: MailOpen, badge: contadores.convitesPendentes, precisa: 'projeto' },
+          { title: 'Convites', href: '/convites', icon: MailOpen, badge: contadores.convitesPendentes },
           { title: 'Notificações', href: '/notificacoes', icon: Bell, badge: contadores.notificacoesNaoLidas },
         ],
       },
@@ -369,14 +385,17 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
         collapsible: true,
         items: [
           { title: 'Clientes', href: '/clientes', icon: Users },
-          { title: 'Equipes', href: '/equipes', icon: Users2, precisa: 'projeto' },
+          { title: 'Equipes', href: '/equipes', icon: Users2 },
         ],
       },
-      ...(ehAdmin ? [{
+      // A seção Financeiro do designer só existe com o piloto desligado
+      // (flag do servidor). No piloto ela era uma seção morta — o ADM tem
+      // menu próprio e designer/cliente nunca a viam — e saiu no #190;
+      // agora ela volta condicionada à flag, não ao papel.
+      ...(financeiroVisivel ? [{
         title: 'Financeiro',
         collapsible: true,
         items: [
-          // Reservado ao ADM durante a validação do fluxo de revisão.
           { title: 'Faturas', href: '/faturas', icon: Receipt, precisa: 'projeto' as const },
           { title: 'Saques', href: '/saques', icon: ArrowDownToLine, precisa: 'projeto' as const },
           { title: 'Extrato', href: '/extrato', icon: Receipt, precisa: 'projeto' as const },
@@ -394,34 +413,13 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           { title: 'Configurações', href: '/configuracoes', icon: Settings },
         ],
       },
-      ...(ehAdmin
-        ? [{
-            title: 'Administração',
-            collapsible: true,
-            items: [
-              // Primeiro item: é a home da área, e sem link no menu não havia
-              // como chegar nela clicando.
-              { title: 'Visão geral', href: '/admin', icon: Gauge },
-              { title: 'Usuários', href: '/admin/usuarios', icon: ShieldCheck },
-              // Sem plano cadastrado ninguém assina, e cadastrar só existia
-              // pela API — esta é a porta que faltava.
-              { title: 'Financeiro', href: '/admin/financeiro', icon: Receipt },
-              { title: 'Planos (cadastro)', href: '/admin/planos', icon: Layers },
-              { title: 'Saques (moderação)', href: '/admin/saques', icon: ArrowDownToLine },
-              // Disputa travava o saldo do designer e o produto não tinha onde
-              // destravar: as rotas de resolver existiam, sem tela nenhuma.
-              { title: 'Disputas (arbitragem)', href: '/admin/disputas', icon: Scale },
-              { title: 'Status do sistema', href: '/status', icon: BarChart3 },
-            ],
-          }]
-        : []),
     ];
   }, [
     ehAdmin,
     ehCliente,
+    financeiroVisivel,
     contadores.feedbacksPendentes,
     contadores.notificacoesNaoLidas,
-    contadores.projetsVencendo,
     contadores.convitesPendentes
   ]);
 
@@ -493,7 +491,9 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
           <nav className="space-y-5">
             {navigationSections.map((section) => {
               const isCollapsedSection = sectionsCollapsed[section.title];
-              const showItems = !section.collapsible || !isCollapsedSection;
+              // Recolhida, a barra não mostra o botão de expandir a seção:
+              // respeitar o colapso aqui faria os itens sumirem sem volta.
+              const showItems = collapsed || !section.collapsible || !isCollapsedSection;
 
               return (
                 <div key={section.title}>

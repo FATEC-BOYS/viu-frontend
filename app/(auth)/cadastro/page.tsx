@@ -25,7 +25,7 @@ import { senhaForteSchema } from "@/lib/schemas";
 
 type Tipo = "DESIGNER" | "CLIENTE";
 
-const STEPS = { ROLE: 0, EMAIL_NOME: 1, PASSWORD: 2 } as const;
+const STEPS = { EMAIL_NOME: 0, PASSWORD: 1 } as const;
 
 /* ---------------------------------- helpers ---------------------------------- */
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
@@ -90,56 +90,6 @@ function validatePassword(pwd: string, opts?: { minLength?: number; email?: stri
 }
 
 /* --------------------------- sub-blocos (inline) --------------------------- */
-
-function RoleSelector({
-  value, onChange, disabled,
-}: { value: Tipo | null; onChange: (t: Tipo) => void; disabled?: boolean }) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de conta">
-      {(["DESIGNER", "CLIENTE"] as const).map((t) => {
-        const active = value === t;
-        const isDesigner = t === "DESIGNER";
-        return (
-          <button
-            key={t}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            className={cn(
-              "group relative min-h-32 rounded-2xl border p-4 text-left transition-all duration-200",
-              "hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-              active
-                ? "border-primary bg-primary/[0.06] shadow-[0_0_0_3px_hsl(var(--primary)/.12)]"
-                : "border-border/80 bg-background/70"
-            )}
-            onClick={() => onChange(t)}
-            disabled={disabled}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <span className={cn(
-                "flex size-10 items-center justify-center rounded-xl transition-colors",
-                active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground group-hover:text-foreground"
-              )}>
-                {isDesigner ? <Shield className="h-5 w-5" /> : <User className="h-5 w-5" />}
-              </span>
-              <span className={cn(
-                "mt-1 size-4 rounded-full border-2 transition-colors",
-                active ? "border-primary bg-primary ring-2 ring-primary/20" : "border-muted-foreground/30"
-              )} />
-            </div>
-            <p className="mt-4 font-semibold tracking-tight">{isDesigner ? "Sou designer" : "Sou cliente"}</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {isDesigner
-                ? "Gerencie projetos, clientes e entregas em um só lugar."
-                : "Acompanhe seus projetos e revise materiais compartilhados."}
-            </p>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function EmailInput({
   value, onChange, disabled, autoFocus,
@@ -412,8 +362,18 @@ export default function CadastroPage() {
   const proximo = proximoSeguro(useSearchParams().get("next"));
   const { signIn } = useAuth();
 
-  const [step, setStep] = useState<number>(STEPS.ROLE);
-  const [tipo, setTipo] = useState<Tipo | null>(null);
+  /*
+   * O tipo vem de ONDE a pessoa chegou, não de uma pergunta.
+   *
+   * "Sou cliente" criava uma conta sem projeto e sem nada para fazer: cliente
+   * só existe no VIU quando um designer o inclui num projeto, e aí a conta já
+   * nasce pronta e ele entra por código no link. Quem chega por uma arte
+   * compartilhada é convidado a comentar; o resto é designer.
+   */
+  const veioDeUmaArte = !!proximo && /^\/(viewer\/arte|l|shared)\//.test(proximo);
+  const tipo: Tipo = veioDeUmaArte ? "CLIENTE" : "DESIGNER";
+
+  const [step, setStep] = useState<number>(STEPS.EMAIL_NOME);
   const [email, setEmail] = useState("");
   const [emailValid, setEmailValid] = useState(false);
   const [nome, setNome] = useState("");
@@ -446,7 +406,6 @@ export default function CadastroPage() {
   const [emailJaTemConta, setEmailJaTemConta] = useState(false);
 
   const canNext = useMemo(() => {
-    if (step === STEPS.ROLE) return !!tipo;
     if (step === STEPS.EMAIL_NOME) return emailValid && nome.trim().length >= 2;
     if (step === STEPS.PASSWORD) {
       const match = confirm.length > 0 && confirm === password;
@@ -457,7 +416,7 @@ export default function CadastroPage() {
       return senhaForteSchema.safeParse(password).success && match && aceitou;
     }
     return false;
-  }, [step, tipo, emailValid, nome, password, confirm, aceitou]);
+  }, [step, emailValid, nome, password, confirm, aceitou]);
 
   const isLast = step === STEPS.PASSWORD;
 
@@ -489,7 +448,7 @@ export default function CadastroPage() {
         nome: nome.trim(),
         email: emailNormalizado,
         senha: password,
-        tipo: tipo ?? 'DESIGNER',
+        tipo,
         // O servidor grava versão, hash do texto, IP e user-agent a partir
         // disto. Sem o campo, `POST /auth/register` recusa com 400.
         aceiteTermos: true,
@@ -546,38 +505,22 @@ export default function CadastroPage() {
           <CardHeader className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Passo {step + 1} de 3</p>
-                <CardTitle className="mt-2 text-2xl tracking-tight">{step === STEPS.ROLE ? "Vamos começar" : step === STEPS.EMAIL_NOME ? "Seus dados" : "Proteja sua conta"}</CardTitle>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Passo {step + 1} de 2</p>
+                <CardTitle className="mt-2 text-2xl tracking-tight">{step === STEPS.EMAIL_NOME ? "Seus dados" : "Proteja sua conta"}</CardTitle>
               </div>
-              {tipo && (
-                <div className="inline-flex items-center gap-2 rounded-full border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                  {tipo === "DESIGNER" ? <Shield className="h-3.5 w-3.5 text-primary" /> : <User className="h-3.5 w-3.5 text-primary" />}
-                  {tipo === "DESIGNER" ? "Conta de designer" : "Conta de cliente"}
-                </div>
-              )}
+              <div className="inline-flex items-center gap-2 rounded-full border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                {tipo === "DESIGNER" ? <Shield className="h-3.5 w-3.5 text-primary" /> : <User className="h-3.5 w-3.5 text-primary" />}
+                {tipo === "DESIGNER" ? "Conta de designer" : "Conta para comentar"}
+              </div>
             </div>
             <CardDescription>
-              {step === STEPS.ROLE
-                ? "Escolha como você vai usar a plataforma. Você poderá ajustar seus dados depois."
-                : step === STEPS.EMAIL_NOME
-                  ? "Como podemos chamar você e para onde enviaremos as confirmações."
-                  : "Crie uma senha forte para manter seus projetos protegidos."}
+              {step === STEPS.EMAIL_NOME
+                ? "Como podemos chamar você e para onde enviaremos as confirmações."
+                : "Crie uma senha forte para manter seus projetos protegidos."}
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-5">
-            {step === STEPS.ROLE && (
-              <div className="space-y-3">
-                <Label className="text-sm font-semibold">Qual perfil combina com você?</Label>
-                <RoleSelector value={tipo} onChange={setTipo} />
-                {tipo && (
-                  <p className="rounded-xl bg-primary/[0.06] px-3 py-2.5 text-xs leading-relaxed text-muted-foreground" aria-live="polite">
-                    Você selecionou <strong className="font-semibold text-foreground">{tipo === "DESIGNER" ? "Designer" : "Cliente"}</strong>. Vamos personalizar sua experiência a partir disso.
-                  </p>
-                )}
-              </div>
-            )}
-
             {step === STEPS.EMAIL_NOME && (
               <div className="space-y-4">
                 <EmailInput
@@ -591,6 +534,21 @@ export default function CadastroPage() {
                   onChange={setNome}
                   disabled={sending}
                 />
+                <p className="rounded-xl bg-primary/[0.06] px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                  {veioDeUmaArte ? (
+                    <>
+                      A arte foi feita pra você? Volte e escolha <strong className="font-semibold text-foreground">Receber meu código</strong>: é
+                      assim que a aprovação sai no seu nome.{" "}
+                      <Link href={proximo!} className="font-semibold underline underline-offset-2">Voltar pra arte</Link>
+                      {" · "}
+                      <Link href="/cadastro" className="font-semibold underline underline-offset-2">Sou designer</Link>
+                    </>
+                  ) : (
+                    <>
+                      Recebeu uma arte pra aprovar? Você não precisa de cadastro: abra pelo link que te mandaram.
+                    </>
+                  )}
+                </p>
               </div>
             )}
 
@@ -648,11 +606,10 @@ export default function CadastroPage() {
             <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
               <span className={cn("h-1.5 w-1.5 rounded-full", step >= 0 ? "bg-primary" : "bg-muted")} />
               <span className={cn("h-1.5 w-1.5 rounded-full", step >= 1 ? "bg-primary" : "bg-muted")} />
-              <span className={cn("h-1.5 w-1.5 rounded-full", step >= 2 ? "bg-primary" : "bg-muted")} />
             </div>
 
             <Stepper
-              canBack={step > STEPS.ROLE}
+              canBack={step > STEPS.EMAIL_NOME}
               canNext={canNext && !(isLast && faltaCaptcha)}
               onBack={handleBack}
               onNext={handleNext}

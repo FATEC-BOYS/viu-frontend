@@ -128,7 +128,7 @@ export default function ProjetoPage() {
     const pedida = searchParams.get("tab") as ProjetoTabKey | null;
     return pedida && ABAS_VALIDAS.includes(pedida) ? pedida : "overview";
   });
-  const tab = tabEscolhida === "billing" && !podeVerFinanceiro(user?.tipo) ? "overview" : tabEscolhida;
+  const tab = tabEscolhida === "billing" && !podeVerFinanceiro(user) ? "overview" : tabEscolhida;
   const [acessosAberto, setAcessosAberto] = useState(false);
   /**
    * "Editar" no cabeçalho empurrava `?edit=1` e ninguém lia o parâmetro — o
@@ -482,7 +482,13 @@ export default function ProjetoPage() {
   }
 
   async function lembrarAprovadores(aprovacaoId: string) {
-    await lembrarAprovadoresApi(aprovacaoId);
+    try {
+      await lembrarAprovadoresApi(aprovacaoId);
+      toast.success("Lembrete enviado ♡ A pessoa recebe uma notificação no VIU.");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Não foi possível enviar o lembrete.");
+      throw e;
+    }
   }
 
   const [actErro, setActErro] = useState(false);

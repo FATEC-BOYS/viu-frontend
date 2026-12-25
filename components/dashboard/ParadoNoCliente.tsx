@@ -29,13 +29,13 @@ export default function ParadoNoCliente({
   const aindaNaoMandei = itens.length === 0 && proximoPasso !== null
 
   return (
-    <StitchedCard className="gap-3 px-5 py-4">
+    <StitchedCard className="h-full px-6 py-5">
       <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
         <Sparkle className="size-4" /> {aindaNaoMandei ? 'Prepare a revisão' : 'Aguardando decisão'}
       </h2>
 
       {itens.length === 0 ? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-1 items-center gap-3">
           <Mascot pose="arte" size={64} decorative className="shrink-0" />
           <p className="text-sm font-semibold text-muted-foreground">
           {proximoPasso === 'arte'
@@ -51,7 +51,7 @@ export default function ParadoNoCliente({
             <li key={item.id} className="border-b last:border-b-0">
               <Link
                 href={item.href}
-                className="flex items-start justify-between gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-lilac-soft/70"
+                className="-mx-2 flex items-start justify-between gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-lilac-soft/70"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold">{item.arte}</span>

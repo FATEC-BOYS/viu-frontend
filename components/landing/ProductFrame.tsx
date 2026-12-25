@@ -28,12 +28,21 @@ function Pino({ numero, className }: { numero: number; className: string }) {
 
 function Argolas() {
   return (
-    <div aria-hidden className="absolute inset-y-6 left-2 z-10 flex flex-col justify-between">
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-y-7 left-0 z-[2] flex flex-col justify-between"
+    >
       {Array.from({ length: 7 }).map((_, i) => (
-        <span
-          key={i}
-          className="block h-3.5 w-7 rounded-full border-[3px] border-lilac-deep/50 bg-transparent shadow-sm"
-        />
+        // Cada argola é centrada NA borda do card (metade fora, metade
+        // dentro), como espiral de caderno de verdade — antes ela flutuava
+        // inteira dentro do card e parecia um oval solto.
+        <span key={i} className="relative block h-[18px] w-9 -translate-x-1/2">
+          {/* Furinho no papel, onde a argola entra. */}
+          <span className="absolute left-[26px] top-1/2 size-[7px] -translate-y-1/2 rounded-full bg-background shadow-inner ring-1 ring-stitch/80" />
+          <span className="absolute inset-0 rounded-full border-[3px] border-lilac-deep/70 shadow-[0_2px_5px_rgb(91_67_112/25%),inset_0_1px_0_rgb(255_255_255/55%)]" />
+          {/* Brilhinho metálico no topo do arame. */}
+          <span className="absolute left-[5px] top-[2px] h-[3px] w-3 -rotate-[8deg] rounded-full bg-white/70" />
+        </span>
       ))}
     </div>
   )

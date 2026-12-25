@@ -1,7 +1,7 @@
-import { Input } from "@/components/ui/input";
+import StitchedInput from "@/components/atoms/StitchedInput";
 import { Calendar as CalendarIcon, ChevronsUpDown, Filter, Search, Users } from "lucide-react";
 import { ChipOption, ChipPopover } from "@/components/filtros/ChipDeFiltro";
-import { orderLabel, StatusFiltro } from "./types";
+import { orderLabel, statusLabel, StatusFiltro } from "./types";
 
 /*
  * Os chips moraram aqui até a tela de Artes precisar dos mesmos. Agora são de
@@ -31,20 +31,20 @@ export default function FilterChips({
     <div className="flex flex-wrap items-center gap-2">
       {/* Busca */}
       <div className="relative w-full sm:w-auto sm:min-w-[280px]">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-lilac-deep" />
+        <StitchedInput
           placeholder="Busque por nome, cliente ou vibe…"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="pl-10"
+          className="h-10 rounded-full border-2 border-dashed pl-10 shadow-sticker-sm"
         />
       </div>
 
       {/* Status */}
-      <ChipPopover label="Status" valor={statusFilter === "todos" ? null : statusFilter} icon={<Filter className="h-4 w-4" />}>
+      <ChipPopover label="Status" valor={statusFilter === "todos" ? null : statusLabel(statusFilter)} icon={<Filter className="h-4 w-4" />}>
         <div className="grid grid-cols-1 gap-2">
-          {(["todos", "EM_ANDAMENTO", "CONCLUIDO", "PAUSADO"] as StatusFiltro[]).map((s) => (
-            <ChipOption key={s} selected={statusFilter === s} onClick={() => setStatusFilter(s)} label={s === "todos" ? "Todos" : s} />
+          {(["todos", "RASCUNHO", "EM_ANDAMENTO", "CONCLUIDO", "PAUSADO", "CANCELADO"] as StatusFiltro[]).map((s) => (
+            <ChipOption key={s} selected={statusFilter === s} onClick={() => setStatusFilter(s)} label={s === "todos" ? "Todos" : statusLabel(s)} />
           ))}
         </div>
       </ChipPopover>

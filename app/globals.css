@@ -599,6 +599,23 @@ main > header + * {
    Utilitários tcholinha (átomos usam; telas novas também podem)
    ========================================================================== */
 
+/*
+ * Aba ativa como adesivo rosa, igual à trilha do projeto.
+ *
+ * Classe própria porque o TabsTrigger base traz
+ * `data-[state=active]:bg-background` com a mesma especificidade de qualquer
+ * utilitário `data-[state=active]:bg-*` passado por cima — quem vencia era a
+ * ordem interna da folha, e a aba ativa saía branca.
+ */
+.aba-adesivo[data-state="active"] {
+  background: var(--pink);
+  color: #7a2d52;
+  box-shadow: var(--shadow-sticker-sm);
+}
+.dark .aba-adesivo[data-state="active"] {
+  color: #5c1f3d;
+}
+
 /* Costura tracejada por dentro do card, como adesivo de planner. */
 .stitched {
   position: relative;

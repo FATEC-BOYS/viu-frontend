@@ -59,11 +59,14 @@ export default function Hero({ ctaHref }: { ctaHref: string }) {
 
         <Reveal delay={0.08} className="relative">
           <ProductFrame />
+          {/* z-20: a menina fica NA FRENTE das argolas e do card, nunca
+              atrás do arame. No mobile ela aparece menorzinha, encostada
+              no canto sem sair da tela. */}
           <Mascot
             pose="arte"
             size={118}
             decorative
-            className="absolute -bottom-8 -left-4 hidden rotate-[-4deg] sm:block"
+            className="absolute -bottom-7 left-0 z-20 origin-bottom-left rotate-[-4deg] scale-[0.72] sm:-bottom-9 sm:-left-6 sm:scale-100"
           />
         </Reveal>
       </div>

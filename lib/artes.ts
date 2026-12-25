@@ -77,9 +77,46 @@ export type ArteDetail = {
    * contesta numa disputa não pode depender de qual tela abriu.
    */
   rodadas?: Rodadas | null
-  feedbacks?: Array<any>
-  tarefas?: Array<any>
-  aprovacoes?: Array<any>
+  feedbacks?: FeedbackDaArte[]
+  /** Tarefas do projeto da arte (o backend as anexa ao detalhe). */
+  tarefas?: TarefaDaArte[]
+  aprovacoes?: AprovacaoDaArte[]
+}
+
+/** Um comentário na peça, como o detalhe da arte o entrega. */
+export interface FeedbackDaArte {
+  id: string
+  conteudo: string
+  tipo?: string | null
+  /** Versão comentada; nulo nos comentários anteriores ao carimbo. */
+  versaoNumero?: number | null
+  publico?: boolean
+  resolvidoEm?: string | null
+  autor?: { nome?: string | null } | null
+  criadoEm?: string | null
+  parentId?: string | null
+}
+
+/** Uma tarefa do projeto, anexada ao detalhe da arte. */
+export interface TarefaDaArte {
+  id: string
+  titulo: string
+  descricao?: string | null
+  status?: string | null
+  prioridade?: string | null
+  prazo?: string | null
+  responsavel?: { nome?: string | null } | null
+}
+
+/** Uma decisão (ou espera) de aprovação sobre uma versão da peça. */
+export interface AprovacaoDaArte {
+  id: string
+  status: string
+  comentario?: string | null
+  versaoNumero?: number | null
+  decididoEm?: string | null
+  aprovador?: { nome?: string | null } | null
+  criadoEm?: string | null
 }
 
 /** O que o servidor responde sobre as rodadas de uma peça. */
@@ -122,9 +159,19 @@ export function passouDoCombinado(r: Rodadas): boolean {
   return r.incluidas !== null && r.usadas > r.incluidas
 }
 
+/** Um feedback que esta versão atendeu, citado no histórico. */
+export interface FeedbackAtendido {
+  id: string
+  conteudo: string
+  autorNome?: string | null
+  versaoNumero?: number | null
+}
+
 export type VersaoGroup = {
   versao: number
   descricao?: string | null
+  /** Feedbacks que esta versão resolveu — o "atendeu:" do histórico. */
+  feedbacksAtendidos?: FeedbackAtendido[]
   arquivos: Array<{
     id: string
     kind: 'PREVIEW' | 'FONTE' | 'ANEXO'
@@ -282,9 +329,16 @@ export async function listFacetasDeArtes(): Promise<FacetasDeArtes> {
   return res?.data ?? SEM_FACETAS
 }
 
-export async function getArteDetail(arteId: string): Promise<ArteDetail | null> {
-  const res = await api.get<{ data: any }>(`/artes/${arteId}`).catch(() => null)
-  if (!res) return null
+/**
+ * O detalhe da arte, lançando quando a consulta falha.
+ *
+ * Quem mostra o detalhe numa tela precisa separar "não carregou" de
+ * "carregou e está vazio": com o erro engolido, os dois viravam o mesmo
+ * texto genérico e não havia o que tentar de novo. `getArteDetail` abaixo
+ * mantém o contrato antigo (nulo no erro) para quem só precisa do objeto.
+ */
+export async function buscarArteDetail(arteId: string): Promise<ArteDetail> {
+  const res = await api.get<{ data: any }>(`/artes/${arteId}`)
   const a = res.data
   return {
     id: a.id,
@@ -309,6 +363,10 @@ export async function getArteDetail(arteId: string): Promise<ArteDetail | null> 
     tarefas: a.tarefas ?? [],
     aprovacoes: a.aprovacoes ?? [],
   }
+}
+
+export async function getArteDetail(arteId: string): Promise<ArteDetail | null> {
+  return buscarArteDetail(arteId).catch(() => null)
 }
 
 export async function updateArteMetadata(
@@ -345,12 +403,23 @@ export async function createNovaVersao(params: {
   altura_px?: number | null
   descricao?: string
   novoNomeOpcional?: string
+  /**
+   * Feedbacks que esta versão atende, escolhidos no diálogo de nova versão.
+   *
+   * Opcional de verdade: sem seleção o campo nem vai no multipart, e o
+   * upload segue igual ao de antes. Id que não é desta arte é descartado
+   * pelo servidor — marcar feedback nunca pode travar o envio do arquivo.
+   */
+  feedbackIds?: string[]
   /** Recebe 0–100 conforme o arquivo sobe. Sem isto o upload usa fetch(). */
   onProgress?: (porcentagem: number) => void
 }) {
   const form = new FormData()
   form.set('file', params.file, params.file.name)
   if (params.descricao) form.set('descricao', params.descricao)
+  if (params.feedbackIds?.length) {
+    form.set('feedbackIds', JSON.stringify(params.feedbackIds))
+  }
   if (params.novoNomeOpcional) form.set('nome', params.novoNomeOpcional)
   if (params.largura_px != null) form.set('largura_px', String(params.largura_px))
   if (params.altura_px != null) form.set('altura_px', String(params.altura_px))
@@ -383,6 +452,12 @@ export async function listVersoes(arteId: string): Promise<VersaoGroup[]> {
   return (res.data ?? []).map((v: any) => ({
     versao: v.numero ?? 1,
     descricao: v.descricao ?? null,
+    feedbacksAtendidos: (v.feedbacksAtendidos ?? []).map((f: any) => ({
+      id: f.id,
+      conteudo: f.conteudo ?? '',
+      autorNome: f.autorNome ?? f.autor?.nome ?? null,
+      versaoNumero: f.versaoNumero ?? null,
+    })),
     arquivos: [
       {
         id: v.id,
