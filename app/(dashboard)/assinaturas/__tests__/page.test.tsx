@@ -186,4 +186,62 @@ describe('A tela de assinatura', () => {
     // Mas oferece para onde subir, que era o que faltava.
     expect(screen.getByRole('button', { name: /Ver planos disponíveis/i })).toBeInTheDocument()
   })
+
+  /*
+   * O caso normal de quem se cadastrou: a linha do Gratuito existe e está
+   * ATIVA. Era justamente esse caso que via "Cancelar assinatura", datas
+   * de cobrança vazias e nenhum convite para upgrade.
+   */
+  it('não oferece cancelar para o Gratuito com linha do cadastro, e oferece upgrade', async () => {
+    getMinhaAssinatura.mockResolvedValue({
+      data: {
+        assinatura: {
+          id: 'a0',
+          status: 'ATIVA',
+          renovacaoAutomatica: true,
+          periodoInicio: '2026-09-17T00:00:00.000Z',
+          periodoFim: null,
+          plano: GRATUITO,
+        },
+        plano: GRATUITO,
+        vigenteAte: null,
+        cancelada: false,
+      },
+    })
+    render(<AssinaturaPage />)
+
+    await screen.findByText('Gratuito')
+    expect(screen.queryByRole('button', { name: /Cancelar/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Ver planos disponíveis/i })).toBeInTheDocument()
+    expect(screen.getByText(/não precisa cancelar nada/i)).toBeInTheDocument()
+    // Limites no lugar das datas de uma cobrança que não existe.
+    expect(screen.getByText('Projetos')).toBeInTheDocument()
+    expect(screen.queryByText(/Próxima cobrança|Renovação automática/)).not.toBeInTheDocument()
+  })
+
+  /* Checkout abandonado precisa de saída, senão barra qualquer plano novo. */
+  it('oferece cancelar o checkout pendente, nomeando o plano', async () => {
+    getMinhaAssinatura.mockResolvedValue({
+      data: {
+        assinatura: {
+          id: 'a-pendente',
+          status: 'PENDENTE',
+          renovacaoAutomatica: true,
+          periodoInicio: null,
+          periodoFim: null,
+          plano: PRO,
+        },
+        plano: GRATUITO,
+        vigenteAte: null,
+        cancelada: false,
+      },
+    })
+    render(<AssinaturaPage />)
+
+    expect(
+      await screen.findByRole('button', { name: 'Cancelar checkout pendente' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/continua no Gratuito/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ver planos disponíveis/i })).not.toBeInTheDocument()
+  })
 })

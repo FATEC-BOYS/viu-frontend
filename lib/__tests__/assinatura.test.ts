@@ -65,9 +65,37 @@ describe('A situação da assinatura', () => {
     expect(
       situacaoDaAssinatura(vigencia({ assinatura: linha({ status: 'PAUSADA' }), plano: PRO })).podeCancelar,
     ).toBe(true)
+    // Checkout pendente cancela: é a saída de quem desistiu do upgrade.
+    // Sem ela, o pendente barrava qualquer assinatura nova para sempre.
     expect(
-      situacaoDaAssinatura(vigencia({ assinatura: linha({ status: 'PENDENTE' }), plano: PRO })).podeCancelar,
-    ).toBe(false)
+      situacaoDaAssinatura(vigencia({ assinatura: linha({ status: 'PENDENTE' }), plano: GRATUITO })).podeCancelar,
+    ).toBe(true)
+  })
+
+  /*
+   * O cadastro cria a linha do Gratuito como ATIVA. Ler só o status
+   * oferecia "Cancelar assinatura" para o piso da conta — e, no servidor,
+   * essa mesma linha barrava o upgrade para plano pago.
+   */
+  it('não oferece cancelar para o Gratuito com linha do cadastro', () => {
+    const s = situacaoDaAssinatura(
+      vigencia({ assinatura: linha({ plano: GRATUITO, periodoFim: null }), plano: GRATUITO }),
+    )
+
+    expect(s.rotulo).toBe('Ativa')
+    expect(s.podeCancelar).toBe(false)
+    expect(s.detalhe).toMatch(/upgrade/i)
+    expect(s.detalhe).toMatch(/não precisa cancelar/i)
+  })
+
+  it('nomeia o plano do checkout pendente e diz que o Gratuito segue valendo', () => {
+    const s = situacaoDaAssinatura(
+      vigencia({ assinatura: linha({ status: 'PENDENTE' }), plano: GRATUITO }),
+    )
+
+    expect(s.rotulo).toBe('Pendente')
+    expect(s.detalhe).toContain('Profissional')
+    expect(s.detalhe).toMatch(/continua no Gratuito/i)
   })
 
   it('explica o que fazer quando a cobrança parou ou o checkout não fechou', () => {
