@@ -1,5 +1,9 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test'
 const api = 'http://127.0.0.1:3101'
+// Os rótulos da barra de decisão num lugar só: com o nome velho, a conferência
+// de que o botão NÃO aparece na versão antiga passava sem conferir nada.
+const APROVAR = /amei, aprovado/i
+const PEDIR_AJUSTE = /pedir um ajuste/i
 const projetoBase = 'c000000000000000000000010'
 const arquivo = { name: 'capa.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64') }
 async function entrar(context: BrowserContext, tipo = 'designer') {
@@ -46,8 +50,8 @@ test('cria projeto, sobe arte, gera link e cliente aprova', async ({ page, conte
   await entrar(cliente, 'cliente')
   const revisao = await cliente.newPage()
   await revisao.goto(link)
-  await revisao.getByRole('button', { name: 'Aprovar', exact: true }).click()
-  await expect(revisao.getByText('Aprovada', { exact: true }).first()).toBeVisible()
+  await revisao.getByRole('button', { name: APROVAR }).click()
+  await expect(revisao.getByText(/Aprovado! Registramos aqui/).first()).toBeVisible()
   await page.goto(`/projetos/${projeto}`)
   await expect(page.getByText('Tudo aprovado', { exact: true })).toBeVisible()
   await expect(page.getByText('100%', { exact: true })).toBeVisible()
@@ -65,8 +69,8 @@ test('pede ajustes, envia v2 e aprova somente a nova entrega', async ({ page, co
   await entrar(cliente, 'cliente')
   const revisao = await cliente.newPage()
   await revisao.goto(link)
-  await revisao.getByRole('button', { name: 'Pedir ajustes', exact: true }).click()
-  await revisao.getByPlaceholder('O que precisa mudar?').fill('Aumentar o título')
+  await revisao.getByRole('button', { name: PEDIR_AJUSTE }).click()
+  await revisao.getByPlaceholder(/O que precisa mudar\?/).fill('Aumentar o título')
   await revisao.getByRole('button', { name: 'Enviar pedido', exact: true }).click()
   await page.goto(`/projetos/${projetoBase}?tab=artes`)
   await page.getByRole('button', { name: 'Nova versão de Capa piloto' }).click()
@@ -80,12 +84,12 @@ test('pede ajustes, envia v2 e aprova somente a nova entrega', async ({ page, co
   await expect(revisao.getByText('O que mudou: Título aumentado conforme solicitado')).toBeVisible()
   await revisao.getByLabel('Versão exibida').selectOption('1')
   await expect(revisao.getByText(/Versão anterior · somente consulta/)).toBeVisible()
-  await expect(revisao.getByRole('button', { name: 'Aprovar', exact: true })).toHaveCount(0)
+  await expect(revisao.getByRole('button', { name: APROVAR })).toHaveCount(0)
   await revisao.getByLabel('Versão exibida').selectOption('2')
-  await revisao.getByRole('button', { name: 'Aprovar', exact: true }).click()
+  await revisao.getByRole('button', { name: APROVAR }).click()
   await page.goto(`/projetos/${projetoBase}?tab=approval`)
-  await expect(page.getByText('Aprovada', { exact: true })).toBeVisible()
-  await expect(page.getByText('Ajustes pedidos', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/^Aprovada ♡$/)).toBeVisible()
+  await expect(page.getByText(/ajustes? pedido/i)).toHaveCount(0)
   await cliente.close()
 })
 test('não transforma falha de consulta em vazio e permite tentar novamente', async ({ page, context }) => {

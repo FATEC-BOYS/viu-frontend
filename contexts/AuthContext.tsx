@@ -47,6 +47,8 @@ type AuthContextType = {
    * userId + código sozinhos.
    */
   completeTwoFactorLogin: (desafio2FA: string, code: string) => Promise<void>
+  /** Entrada do cliente pelo link da arte, com o código que chegou no e-mail. */
+  entrarComCodigo: (tokenDoLink: string, codigo: string) => Promise<void>
   /**
    * Encerra a sessão no servidor e só então sai da tela.
    * Devolve `true` quando o servidor confirmou (ou já não havia sessão) e
@@ -294,6 +296,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     guardarPerfil(validado.data.data.usuario as UserProfile)
   }, [])
 
+  const entrarComCodigo = useCallback(async (tokenDoLink: string, codigo: string) => {
+    const bruto = await api.post<unknown>(
+      `/links/${encodeURIComponent(tokenDoLink)}/acesso/entrar`,
+      { codigo },
+      { redirecionarNo401: false },
+    )
+    const validado = respostaSessaoSchema.safeParse(bruto)
+    if (!validado.success) {
+      throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, bruto)
+    }
+    await confirmarSessaoAposLogin()
+    setUser(validado.data.data.usuario as UserProfile)
+    guardarPerfil(validado.data.data.usuario as UserProfile)
+  }, [])
+
   /**
    * Busca o perfil no servidor de novo.
    *
@@ -381,7 +398,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router])
 
   return (
-    <AuthContext.Provider value={{ user, signIn, completeTwoFactorLogin, signOut, updateUser, recarregar, loading }}>
+    <AuthContext.Provider value={{ user, signIn, completeTwoFactorLogin, entrarComCodigo, signOut, updateUser, recarregar, loading }}>
       {children}
     </AuthContext.Provider>
   )

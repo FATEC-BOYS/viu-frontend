@@ -10,6 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import FeedbackViewer from "@/components/viewer/FeedbackViewer";
 import ApprovalsPanel from "@/components/viewer/ApprovalsPanel";
 import BarraDecisao from "@/components/viewer/BarraDecisao";
+import EntradaPorCodigo from "@/components/viewer/EntradaPorCodigo";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useMinhaDecisao } from "@/components/viewer/hooks/useMinhaDecisao";
 import { rotuloArte } from "@/lib/rotulos";
 import { SeloLicencaCompacto, type Licenca } from "@/components/licenca/SeloLicenca";
@@ -143,6 +145,30 @@ export default function ViewerShell({
   }, []);
 
   /*
+   * A porta do cliente aparece em dois lugares: na trilha de comentários e no
+   * botão do topo. No celular a trilha é uma gaveta fechada, e o topo é a única
+   * porta à vista — mandá-lo ao login pediria uma senha que ele nunca criou.
+   */
+  const [entradaAberta, setEntradaAberta] = useState(false);
+  const entrada = (aoEntrar?: () => void) => (
+    <EntradaPorCodigo
+      token={token}
+      podeComentar={!readOnly}
+      urlDeLogin={urlDeLogin}
+      urlDeCadastro={urlDeCadastro}
+      aoEntrar={aoEntrar}
+    />
+  );
+  const classeDoBotaoEntrar =
+    "shrink-0 rounded-full border-2 border-dashed border-stitch bg-pink-soft px-3 py-1.5 text-xs font-semibold text-ink shadow-sticker-sm";
+  const rotuloEntrar = (
+    <>
+      <span className="sm:hidden">Entrar ♡</span>
+      <span className="hidden sm:inline">{readOnly ? "Entrar para aprovar" : "Entrar para comentar"}</span>
+    </>
+  );
+
+  /*
    * A pendência de quem está olhando mora aqui, e não dentro da barra, porque
    * o painel lateral mostra a mesma linha. Dois donos do mesmo estado fariam a
    * gaveta continuar dizendo "aguardando decisão" depois de decidida na barra
@@ -226,14 +252,22 @@ export default function ViewerShell({
         )}
         {situacao ? (
           <p className="hidden max-w-44 shrink-0 truncate text-xs text-muted-foreground lg:block">{situacao}</p>
+        ) : token ? (
+          <button
+            type="button"
+            onClick={() => setEntradaAberta(true)}
+            aria-label={readOnly ? "Entrar para aprovar" : "Entrar para comentar"}
+            className={classeDoBotaoEntrar}
+          >
+            {rotuloEntrar}
+          </button>
         ) : (
           <Link
             href={urlDeLogin}
-            aria-label={readOnly ? "Entrar na sua conta" : "Entrar para comentar"}
-            className="shrink-0 rounded-full border-2 border-dashed border-stitch bg-pink-soft px-3 py-1.5 text-xs font-semibold text-ink shadow-sticker-sm"
+            aria-label={readOnly ? "Entrar para aprovar" : "Entrar para comentar"}
+            className={classeDoBotaoEntrar}
           >
-            <span className="sm:hidden">Entrar ♡</span>
-            <span className="hidden sm:inline">{readOnly ? "Entrar na sua conta" : "Entrar para comentar"}</span>
+            {rotuloEntrar}
           </Link>
         )}
         <TemaMascoteToggle className="h-9 shrink-0 px-3 text-xs" />
@@ -273,6 +307,7 @@ export default function ViewerShell({
           temSessao={temConta}
           urlDeLogin={urlDeLogin}
           urlDeCadastro={urlDeCadastro}
+          entrada={token ? entrada() : null}
           /* Aprovar exige sessão e ser o cliente do projeto. Sem conta a aba
              inteira sai, em vez de existir para devolver 401. */
           aprovacoes={
@@ -300,6 +335,16 @@ export default function ViewerShell({
           }
         />
       </div>
+
+      <Dialog open={entradaAberta && !temConta} onOpenChange={setEntradaAberta}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogTitle className="font-display">Entrar com código</DialogTitle>
+          <DialogDescription className="sr-only">
+            Receba um código no seu e-mail para comentar ou aprovar esta arte.
+          </DialogDescription>
+          {entrada(() => setEntradaAberta(false))}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

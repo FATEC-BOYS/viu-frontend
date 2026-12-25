@@ -90,7 +90,7 @@ function montarPassos(projetoId?: string): Passo[] {
        * quem vendeu. Por isso a frase cita as duas condições.
        */
       convite:
-        'O cliente abre no navegador e já vê a arte. Para ele comentar no ponto exato e aprovar, libere comentários no link e peça que ele entre com a conta dele.',
+        'O cliente abre no navegador e já vê a arte. Para ele comentar no ponto exato e aprovar, libere comentários no link. Ele entra com um código que chega no e-mail dele, sem senha.',
       feitoTexto: 'Link de compartilhamento criado.',
       precisa: 'Envie uma arte primeiro.',
       icone: Share2,

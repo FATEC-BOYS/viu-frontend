@@ -76,8 +76,8 @@ export default function EnviarLinkDialog({
           <DialogTitle>Enviar link de compartilhamento</DialogTitle>
           <DialogDescription>
             {clientName
-              ? `${clientName} abre pelo link no navegador e já vê a arte. Para comentar e aprovar, ele entra com a conta dele — e o link precisa permitir comentários.`
-              : 'O cliente abre pelo link no navegador e já vê a arte. Para comentar e aprovar, ele entra com a conta dele — e o link precisa permitir comentários.'}
+              ? `${clientName} abre pelo link no navegador e já vê a arte. Para aprovar, ele entra com um código que chega no e-mail do cadastro. Para comentar, o link também precisa permitir comentários.`
+              : 'O cliente abre pelo link no navegador e já vê a arte. Para aprovar, ele entra com um código que chega no e-mail do cadastro. Para comentar, o link também precisa permitir comentários.'}
           </DialogDescription>
         </DialogHeader>
 
