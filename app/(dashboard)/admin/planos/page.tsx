@@ -1,19 +1,22 @@
 'use client';
 
-import { FadeIn } from '@/components/layout/Motion';
-import EmptyState from '@/components/layout/EmptyState';
+import PageShell from '@/components/layout/PageShell';
+import PageHeader from '@/components/layout/PageHeader';
+import EmptyState from '@/components/molecules/EmptyState';
+import StickerButton from '@/components/atoms/StickerButton';
+import StitchedCard from '@/components/atoms/StitchedCard';
+import StitchedInput from '@/components/atoms/StitchedInput';
+import { Badge } from '@/components/ui/badge';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { pagamentosApi, type Plano, type PlanoEntrada } from '@/lib/pagamentos';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Layers, Loader2, Pencil, Plus } from 'lucide-react';
+import { Loader2, Pencil, Plus } from 'lucide-react';
 
 /**
  * Cadastro de planos.
@@ -189,83 +192,103 @@ export default function AdminPlanosPage() {
 
   if (erro) {
     return (
-      <div className="flex h-[50vh] flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="text-sm text-muted-foreground">{erro}</p>
-        <Button onClick={() => { setCarregando(true); void carregar(); }}>Tentar de novo</Button>
-      </div>
+      <PageShell>
+        <EmptyState
+          title="Não deu pra carregar os planos"
+          description={erro}
+          actionLabel="Tentar de novo"
+          onAction={() => { setCarregando(true); void carregar(); }}
+        />
+      </PageShell>
     );
   }
 
   return (
-    <FadeIn className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-64">
-          <h1 className="text-2xl font-semibold tracking-tight">Planos ✦</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {planos.length === 0
-              ? 'Sem plano cadastrado, ninguém consegue assinar.'
-              : 'A taxa de cada plano decide quanto o designer recebe por fatura.'}
-          </p>
-        </div>
-        <Button onClick={abrirNovo} className="shrink-0">
-          <Plus className="mr-1 h-4 w-4" /> Novo plano
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Planos"
+        description={
+          planos.length === 0
+            ? 'Sem plano cadastrado, ninguém consegue assinar.'
+            : 'A taxa de cada plano decide quanto o designer recebe por fatura.'
+        }
+        actions={
+          <StickerButton tone="pink" onClick={abrirNovo} className="shrink-0">
+            <Plus className="h-4 w-4" /> Novo plano
+          </StickerButton>
+        }
+      />
 
       {planos.length === 0 ? (
         <EmptyState
-          icon={Layers}
-          tom="lavanda"
           title="Nenhum plano cadastrado"
           description="Crie o primeiro plano e defina o preço, os limites e a taxa da plataforma."
           actionLabel="Criar o primeiro plano"
           onAction={abrirNovo}
         />
       ) : (
-        <section className="flex flex-col gap-1 rounded-xl border bg-card p-4">
+        <section className="space-y-3">
           <h2 className="flex items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.09em] text-muted-foreground">
             <span>Cadastrados</span>
             <span className="tabular-nums">{planos.length}</span>
           </h2>
 
-          <ul className="flex flex-col">
+          <ul className="grid gap-4 pt-2 sm:grid-cols-2">
             {planos.map((p) => (
-              <li key={p.id} className="border-b last:border-b-0">
-                <div className={`flex items-stretch gap-3 py-2.5 ${p.ativo ? '' : 'opacity-60'}`}>
-                  <span
-                    aria-hidden
-                    className={`w-[3px] shrink-0 rounded-full ${p.ativo ? 'bg-pastel-menta' : 'bg-border'}`}
-                  />
-                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-                    <div className="min-w-0 flex-1 basis-52">
-                      <p className="truncate text-sm font-medium">
-                        {p.nome}
-                        {!p.ativo && (
-                          <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            inativo
-                          </span>
-                        )}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {p.tipo === 'DESIGNER' ? 'para designers' : 'para clientes'}
-                        {' · '}
-                        {p.precoMensal === 0 ? 'gratuito' : `${formatBRL(p.precoMensal)}/mês`}
-                      </p>
-                    </div>
-                    <p className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                      taxa {p.taxaPlataformaFormatada}
-                    </p>
+              <li key={p.id}>
+                <StitchedCard
+                  washi={p.ativo && p.precoMensal > 0}
+                  className={`h-full px-6 py-5 ${p.ativo ? '' : 'opacity-60'}`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="min-w-0 truncate font-display text-lg font-semibold">{p.nome}</h3>
+                    <Badge variant={p.tipo === 'DESIGNER' ? 'lilac' : 'sky'}>
+                      {p.tipo === 'DESIGNER' ? 'para designers' : 'para clientes'}
+                    </Badge>
+                    {!p.ativo && <Badge variant="neutral">inativo</Badge>}
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 shrink-0"
-                    onClick={() => abrirEdicao(p)}
-                    aria-label={`Editar ${p.nome}`}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
-                </div>
+
+                  <p className="font-display text-3xl font-semibold tabular-nums">
+                    {p.precoMensal === 0 ? (
+                      'gratuito'
+                    ) : (
+                      <>
+                        {formatBRL(p.precoMensal)}
+                        <span className="text-base font-medium text-muted-foreground">/mês</span>
+                      </>
+                    )}
+                  </p>
+
+                  {p.descricao && (
+                    <p className="line-clamp-2 text-sm text-muted-foreground">{p.descricao}</p>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge variant="butter">taxa {p.taxaPlataformaFormatada}</Badge>
+                    <Badge variant="mint">
+                      {p.limitesProjetos != null ? `${p.limitesProjetos} projetos` : 'projetos sem limite'}
+                    </Badge>
+                    <Badge variant="pink">
+                      {p.limitesArtes != null ? `${p.limitesArtes} artes` : 'artes sem limite'}
+                    </Badge>
+                    <Badge variant="sky">
+                      {p.limitesStorageMb != null
+                        ? `${p.limitesStorageMb} MB`
+                        : 'armazenamento sem limite'}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-auto pt-1">
+                    <StickerButton
+                      tone="ghost"
+                      size="sm"
+                      onClick={() => abrirEdicao(p)}
+                      aria-label={`Editar ${p.nome}`}
+                    >
+                      <Pencil className="size-4" /> Editar
+                    </StickerButton>
+                  </div>
+                </StitchedCard>
               </li>
             ))}
           </ul>
@@ -273,16 +296,16 @@ export default function AdminPlanosPage() {
       )}
 
       <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-lg">
+        <DialogContent className="stitched flex max-h-[90dvh] flex-col overflow-hidden rounded-[var(--radius)] sm:max-w-lg">
           <DialogHeader className="shrink-0">
-            <DialogTitle>{editando ? 'Editar plano' : 'Novo plano'}</DialogTitle>
+            <DialogTitle className="font-display text-xl">{editando ? 'Editar plano' : 'Novo plano'}</DialogTitle>
             <DialogDescription>Preço, taxa sobre projeto pago e limites que o servidor aplica.</DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
             <div className="space-y-2">
               <Label htmlFor="nome">Nome</Label>
-              <Input
+              <StitchedInput
                 id="nome"
                 value={rascunho.nome}
                 onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })}
@@ -294,15 +317,17 @@ export default function AdminPlanosPage() {
               <Label>Para quem</Label>
               <div className="flex gap-2">
                 {(['DESIGNER', 'CLIENTE'] as const).map((t) => (
-                  <Button
+                  <StickerButton
                     key={t}
                     type="button"
                     size="sm"
-                    variant={rascunho.tipo === t ? 'default' : 'outline'}
+                    tone={rascunho.tipo === t ? 'lilac' : 'ghost'}
+                    className="rounded-full"
+                    aria-pressed={rascunho.tipo === t}
                     onClick={() => setRascunho({ ...rascunho, tipo: t })}
                   >
                     {t === 'DESIGNER' ? 'Designers' : 'Clientes'}
-                  </Button>
+                  </StickerButton>
                 ))}
               </div>
             </div>
@@ -310,7 +335,7 @@ export default function AdminPlanosPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="preco">Mensalidade (R$)</Label>
-                <Input
+                <StitchedInput
                   id="preco"
                   inputMode="decimal"
                   value={rascunho.precoMensalReais}
@@ -326,7 +351,7 @@ export default function AdminPlanosPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="taxa">Taxa da plataforma (%)</Label>
-                <Input
+                <StitchedInput
                   id="taxa"
                   inputMode="decimal"
                   value={rascunho.taxaPercentual}
@@ -346,7 +371,7 @@ export default function AdminPlanosPage() {
               confiar que quem digitou entendeu a unidade.
             */}
             {taxaValida && (
-              <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+              <p className="rounded-2xl border-2 border-butter bg-butter-soft/60 p-4 text-xs text-muted-foreground">
                 Numa fatura de <b className="text-foreground">R$ 1.000,00</b>, a plataforma retém{' '}
                 <b className="text-foreground">{formatBRL(Math.round(100000 * (taxaPct / 100)))}</b>{' '}
                 e o designer recebe{' '}
@@ -360,7 +385,7 @@ export default function AdminPlanosPage() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor="lim-proj">Projetos</Label>
-                <Input
+                <StitchedInput
                   id="lim-proj"
                   inputMode="numeric"
                   value={rascunho.limitesProjetos}
@@ -370,7 +395,7 @@ export default function AdminPlanosPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lim-artes">Artes</Label>
-                <Input
+                <StitchedInput
                   id="lim-artes"
                   inputMode="numeric"
                   value={rascunho.limitesArtes}
@@ -380,7 +405,7 @@ export default function AdminPlanosPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lim-storage">Armazenamento (MB)</Label>
-                <Input
+                <StitchedInput
                   id="lim-storage"
                   inputMode="numeric"
                   value={rascunho.limitesStorageMb}
@@ -406,6 +431,7 @@ export default function AdminPlanosPage() {
             <div className="space-y-2">
               <Label htmlFor="descricao">Descrição</Label>
               <Textarea
+                className="rounded-2xl border-lilac bg-paper focus-visible:border-lilac-deep"
                 id="descricao"
                 rows={2}
                 value={rascunho.descricao}
@@ -414,7 +440,7 @@ export default function AdminPlanosPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-lilac bg-lilac-soft/40 p-4">
               <div>
                 <p className="text-sm font-medium">Disponível para assinar</p>
                 <p className="text-xs text-muted-foreground">
@@ -432,17 +458,17 @@ export default function AdminPlanosPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 justify-end gap-2 border-t pt-4">
-            <Button variant="outline" onClick={() => setAberto(false)} disabled={salvando}>
+          <div className="flex shrink-0 justify-end gap-2 border-t border-dashed border-lilac pt-4">
+            <StickerButton tone="ghost" onClick={() => setAberto(false)} disabled={salvando}>
               Cancelar
-            </Button>
-            <Button onClick={salvar} disabled={!podeSalvar}>
-              {salvando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            </StickerButton>
+            <StickerButton tone="pink" onClick={salvar} disabled={!podeSalvar}>
+              {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
               {editando ? 'Salvar' : 'Criar plano'}
-            </Button>
+            </StickerButton>
           </div>
         </DialogContent>
       </Dialog>
-    </FadeIn>
+    </PageShell>
   );
 }

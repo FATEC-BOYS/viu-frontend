@@ -80,7 +80,10 @@ components/
 7. Confira claro **e** escuro, e rode `npm run typecheck && npm test`.
 
 Ordem sugerida: tela do cliente (link de aprovação) → dashboard → projeto →
-landing/login. Financeiro/admin: só tokens, sem mascote.
+landing/login. Financeiro/admin: identidade tcholinha completa também
+(decisão da Alessandra em 2026-12-25, substituindo o "só tokens, sem
+mascote") — mascote em boas-vindas/vazio, mantendo a densidade de leitura
+que tela admin precisa.
 
 Progresso: tela do cliente ✅ (2026-12-24) · dashboard ✅ (2026-12-24,
 sidebar com ícones-adesivo/card da mascote/toggle, saudação, stats pastel,
@@ -100,6 +103,6 @@ admin só tokens (como previsto) e a decisão de merge/PR, que é da Alessandra.
 - ✅ Fredoka em título, Nunito no resto. Copy calorosa, pt-BR direto.
 - ✅ Winkie no claro, Abigail no escuro, sempre.
 - ❌ Cor saturada encostando na arte sendo avaliada.
-- ❌ Mascote em tela financeira/admin ou competindo com a arte.
+- ❌ Mascote competindo com a arte sendo avaliada.
 - ❌ Hex solto em componente novo: se a cor não é token, crie o token.
 - ❌ Voltar ao laranja queimado antigo ou ao cinza SaaS.
