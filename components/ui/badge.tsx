@@ -20,11 +20,11 @@ const badgeVariants = cva(
         /* Neutro (versão, data): mesma altura dos tons, sem competir com status. */
         neutral: "border-border bg-muted/60 text-muted-foreground",
         /* Tons de status do protótipo (adesivo com contorno). */
-        butter: "border-transparent bg-butter text-[#7a5510] shadow-sticker-sm dark:text-[#ffe9b0]",
-        mint: "border-transparent bg-mint text-[#166b4d] shadow-sticker-sm dark:text-[#c9f5e3]",
+        butter: "border-transparent bg-butter text-[#7a5510] shadow-sticker-sm dark:text-[#4a3a20]",
+        mint: "border-transparent bg-mint text-[#166b4d] shadow-sticker-sm dark:text-[#123f30]",
         lilac: "border-transparent bg-lilac text-[#46307a] shadow-sticker-sm dark:text-[#e6dbff]",
         pink: "border-transparent bg-pink text-[#7a2d52] shadow-sticker-sm dark:text-[#5c1f3d]",
-        sky: "border-transparent bg-sky text-[#245a86] shadow-sticker-sm dark:text-[#d6ecff]",
+        sky: "border-transparent bg-sky text-[#245a86] shadow-sticker-sm dark:text-[#173a57]",
       },
     },
     defaultVariants: {

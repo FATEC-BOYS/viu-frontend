@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
+import Sparkle from "@/components/atoms/Sparkle";
+import Mascot from "@/components/atoms/Mascot";
 import PeopleStack from "./PeopleStack";
 import type { Projeto } from "@/lib/projects";
 import { format, parseISO } from "date-fns";
@@ -62,9 +64,13 @@ export default function BoardView({
   }, [projects]);
 
   return (
-    <div className="overflow-x-auto -mx-2 px-2 pb-2">
-      {/* faixa horizontal, sem esmagar colunas */}
-      <div className="flex gap-4 min-w-full">
+    <div className="-mx-4 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0">
+      {/*
+        No desktop as quatro colunas dividem a largura da tela — antes eram
+        420px fixos cada e a última ("Concluído") nascia cortada na borda.
+        No celular continua faixa com snap, uma coluna por vez.
+      */}
+      <div className="flex snap-x snap-mandatory gap-4 lg:grid lg:snap-none lg:grid-cols-4">
         {COLS.map((status) => {
           const recusa = arrastando ? motivoDaRecusa(arrastando.de, status, rotuloColunaDoProjeto) : null;
           return (
@@ -74,6 +80,7 @@ export default function BoardView({
               title={rotuloColunaDoProjeto(status)}
               count={groups[status]?.length ?? 0}
               recusa={recusa}
+              vazio={(groups[status]?.length ?? 0) === 0}
               onDropCard={(dragId, from) => {
                 if (onMove && from !== status) onMove(dragId, from, status);
               }}
@@ -97,17 +104,26 @@ export default function BoardView({
 
 /* ========================= Column (droppable) ========================= */
 
+const TOM_COLUNA: Record<string, { fundo: string; pill: "butter" | "mint" | "lilac" | "pink" }> = {
+  RASCUNHO: { fundo: "bg-butter-soft", pill: "butter" },
+  EM_ANDAMENTO: { fundo: "bg-mint-soft", pill: "mint" },
+  PAUSADO: { fundo: "bg-lilac-soft", pill: "lilac" },
+  CONCLUIDO: { fundo: "bg-pink-soft", pill: "pink" },
+};
+
 function DroppableColumn({
   status,
   title,
   count,
   recusa,
+  vazio,
   onDropCard,
   children,
 }: {
   status: Status;
   title: string;
   count: number;
+  vazio: boolean;
   /**
    * Por que esta coluna não pode receber o cartão que está na mão — ou `null`
    * quando pode, e `null` também quando não há nada sendo arrastado.
@@ -141,27 +157,31 @@ function DroppableColumn({
     onDropCard(dragId, from);
   };
 
+  const tom = TOM_COLUNA[status];
   return (
     <div
       className={cn(
-        "flex-none w-[320px] sm:w-[360px] lg:w-[400px] xl:w-[420px]",
-        "rounded-xl border bg-background"
+        "stitched flex min-h-64 w-[82vw] max-w-[340px] flex-none snap-start flex-col rounded-[var(--radius)] border border-border shadow-card sm:w-[340px] lg:w-auto lg:max-w-none lg:min-w-0",
+        tom.fundo,
       )}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       data-status={status}
     >
-      <div className="p-3 border-b flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <Badge variant={status === "CONCLUIDO" ? "default" : "secondary"}>{count}</Badge>
+      <div className="flex items-center justify-between gap-2 px-5 pb-1 pt-5">
+        <h3 className="flex items-center gap-1.5 font-display text-base font-semibold tracking-wide">
+          <Sparkle className="size-3.5" />
+          {title}
+        </h3>
+        <Badge variant={tom.pill}>{count}</Badge>
       </div>
 
       <div
         className={cn(
-          "p-3 space-y-3 transition-colors",
-          over && !recusa && "bg-muted/50",
-          over && recusa && "bg-muted/20",
+          "flex flex-1 flex-col gap-3 rounded-b-[var(--radius)] p-4 transition-colors",
+          over && !recusa && "bg-paper/60",
+          over && recusa && "bg-paper/30",
         )}
       >
         {/*
@@ -169,9 +189,17 @@ function DroppableColumn({
           mesmo instante em que a pessoa tenta, que é quando a pergunta existe.
         */}
         {over && recusa && (
-          <p className="text-xs text-muted-foreground border border-dashed rounded-md p-2">{recusa}</p>
+          <p className="rounded-2xl border border-dashed border-stitch bg-paper/70 p-2.5 text-xs text-muted-foreground">{recusa}</p>
         )}
-        {children}
+        {vazio ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-1 py-6 text-center">
+            <Mascot pose="dormindo" size={72} decorative />
+            <p className="text-xs font-semibold text-ink-soft">Nada por aqui ainda</p>
+            <p className="text-[11px] text-muted-foreground">Arrasta um cartão pra cá quando mudar de fase.</p>
+          </div>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );
@@ -204,19 +232,19 @@ function DraggableCard({
       onDragStart={onDragStart}
       onDragEnd={() => onFim?.()}
       onClick={onClick}
-      className="rounded-lg border p-3 bg-background cursor-grab active:cursor-grabbing card-interativo"
+      className="card-interativo cursor-grab rounded-[20px] border-2 border-dashed border-stitch bg-paper p-4 shadow-sticker-sm transition-transform hover:-rotate-1 active:cursor-grabbing"
       title={p.nome}
       role="button"
     >
-      <div className="text-sm font-medium line-clamp-1">{p.nome}</div>
+      <div className="line-clamp-1 font-display text-base font-semibold tracking-wide">{p.nome}</div>
       <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
         <PeopleStack
           designer={p.designer ? { nome: p.designer.nome } : undefined}
           cliente={p.cliente ? { nome: p.cliente.nome } : undefined}
         />
-        <span className="ml-2">
-          {p.prazo ? format(parseISO(p.prazo), "P", { locale: ptBR }) : "—"}
-        </span>
+        <Badge variant={p.prazo ? "sky" : "neutral"} className="ml-2">
+          {p.prazo ? format(parseISO(p.prazo), "P", { locale: ptBR }) : "sem prazo"}
+        </Badge>
       </div>
     </div>
   );
