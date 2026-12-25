@@ -51,7 +51,7 @@ export default function CheckoutMercadoPagoTeste({ projetoId }: { projetoId: str
       <p className="text-sm text-muted-foreground">Use somente a conta compradora fictícia. Este piloto não movimenta o saldo do VIU.</p>
       <p className="text-sm font-medium" role="status">{status}</p>
       <p>{valor.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} (fictício)</p>
-      {dados.podePagar && !erro && <Button type="button" disabled={ocupado} onClick={pagar}>{ocupado ? 'Aguarde…' : 'Abrir checkout de teste'}</Button>}
+      {dados.podePagar && !erro && <Button type="button" disabled={ocupado} onClick={pagar}>{ocupado ? 'Aguarde…' : dados.status === 'EXPIRADO' ? 'Gerar novo link de teste' : 'Abrir checkout de teste'}</Button>}
       <Button type="button" variant="outline" disabled={ocupado} onClick={conferir}>Atualizar status do teste</Button>
       {erro && <p role="alert" className="text-sm">Não foi possível concluir a operação de teste. Atualize o status antes de tentar novamente.</p>}
     </CardContent>
