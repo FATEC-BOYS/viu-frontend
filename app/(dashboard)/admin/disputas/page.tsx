@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Loader2, RefreshCw, Scale, ShieldAlert } from 'lucide-react'
+import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react'
 import PageHeader from '@/components/layout/PageHeader'
-import EmptyState from '@/components/layout/EmptyState'
-import { FadeIn } from '@/components/layout/Motion'
+import PageShell from '@/components/layout/PageShell'
+import EmptyState from '@/components/molecules/EmptyState'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
@@ -61,12 +62,14 @@ const FILTROS: Array<{ valor: DisputaStatus | 'pendentes' | 'todas'; rotulo: str
   { valor: 'todas', rotulo: 'Todas' },
 ]
 
-const VARIANTE: Record<DisputaStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-  ABERTA: 'destructive',
-  EM_ANALISE: 'default',
-  ESCALADA: 'secondary',
-  RESOLVIDA_DESIGNER: 'outline',
-  RESOLVIDA_CLIENTE: 'outline',
+/* Tom pelo significado: aberta pede atenção (rosa), escalada espera
+ * (manteiga), em análise está na mesa (lilás), resolvida acabou (menta). */
+const VARIANTE: Record<DisputaStatus, 'pink' | 'butter' | 'lilac' | 'mint'> = {
+  ABERTA: 'pink',
+  EM_ANALISE: 'lilac',
+  ESCALADA: 'butter',
+  RESOLVIDA_DESIGNER: 'mint',
+  RESOLVIDA_CLIENTE: 'mint',
 }
 
 /** O rótulo do botão diz o que acontece, não o nome do estado de destino. */
@@ -172,27 +175,27 @@ export default function AdminDisputasPage() {
   const faltam = MINIMO_RESOLUCAO - texto.trim().length
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
+    <PageShell>
       <PageHeader
         title="Disputas"
         description="Analise as disputas e registre a decisão. Enquanto estiverem abertas, os valores envolvidos ficam bloqueados para saque."
         actions={
-          <Button variant="outline" size="sm" onClick={() => void carregar()} disabled={carregando}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${carregando ? 'animate-spin' : ''}`} />
+          <StickerButton tone="ghost" size="sm" onClick={() => void carregar()} disabled={carregando}>
+            <RefreshCw className={`h-4 w-4 ${carregando ? 'animate-spin' : ''}`} />
             Atualizar
-          </Button>
+          </StickerButton>
         }
       />
 
       {travado > 0 && (
-        <div className="rounded-xl border border-destructive/25 bg-destructive/5 p-4">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="stitched relative rounded-[var(--radius)] border-2 border-pink bg-pink-soft/50 px-6 py-5">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Travado agora em disputa
           </p>
           {/* Sem a caixa de seleção aqui de propósito: este card já é um
               alerta com fundo próprio, e moldura dentro de moldura vira ruído
               — além de a tinta do card engolir a da caixa. */}
-          <p className="text-2xl font-semibold tabular-nums">{formatSaldoBloqueado(travado)}</p>
+          <p className="font-display text-3xl font-semibold tabular-nums">{formatSaldoBloqueado(travado)}</p>
           <p className="text-sm text-muted-foreground">
             Dinheiro de designer parado esperando uma decisão desta tela.
           </p>
@@ -201,15 +204,16 @@ export default function AdminDisputasPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         {FILTROS.map((f) => (
-          <Button
+          <StickerButton
             key={f.valor}
             size="sm"
-            variant={filtro === f.valor ? 'default' : 'outline'}
+            tone={filtro === f.valor ? 'lilac' : 'ghost'}
             className="rounded-full"
+            aria-pressed={filtro === f.valor}
             onClick={() => setFiltro(f.valor)}
           >
             {f.rotulo}
-          </Button>
+          </StickerButton>
         ))}
       </div>
 
@@ -219,7 +223,6 @@ export default function AdminDisputasPage() {
         </div>
       ) : visiveis.length === 0 ? (
         <EmptyState
-          icon={Scale}
           title={filtro === 'pendentes' ? 'Nenhuma disputa esperando' : 'Nada com esse filtro'}
           description={
             filtro === 'pendentes'
@@ -233,17 +236,17 @@ export default function AdminDisputasPage() {
             const destinos = TRANSICOES_DISPUTA[disputa.status]
             const trava = aindaBloqueiaSaldo(disputa.status)
             return (
-              <div key={disputa.id} className="rounded-xl border bg-card p-4 card-interativo">
+              <StitchedCard key={disputa.id} className="px-6 py-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-medium truncate">
+                      <h3 className="font-display text-lg font-semibold truncate">
                         {disputa.projeto?.nome ?? 'Projeto removido'}
                       </h3>
                       <Badge variant={VARIANTE[disputa.status]}>
                         {formatDisputaStatus(disputa.status)}
                       </Badge>
-                      <Badge variant="outline">{formatDisputaTipo(disputa.tipo)}</Badge>
+                      <Badge variant="neutral">{formatDisputaTipo(disputa.tipo)}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground truncate">
                       Aberta por {disputa.abertaPor?.nome ?? 'usuário removido'}
@@ -253,12 +256,12 @@ export default function AdminDisputasPage() {
 
                   {disputa.saldoBloqueado > 0 && (
                     <div className="shrink-0 text-right">
-                      <p className="text-xl font-semibold tabular-nums">
+                      <p className="font-display text-2xl font-semibold tabular-nums">
                         {formatSaldoBloqueado(disputa.saldoBloqueado)}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <Badge variant={trava ? 'butter' : 'mint'}>
                         {trava ? 'travado' : 'liberado'}
-                      </p>
+                      </Badge>
                     </div>
                   )}
                 </div>
@@ -268,32 +271,38 @@ export default function AdminDisputasPage() {
                 </p>
 
                 {disputa.resolucao && (
-                  <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm">
+                  <p className="mt-3 rounded-2xl bg-lilac-soft/60 px-4 py-3 text-sm">
                     <span className="font-medium">Decisão: </span>
                     {disputa.resolucao}
                   </p>
                 )}
 
                 {(destinos.length > 0 || podeMoverParaAnalise(disputa.status)) && (
-                  <div className="mt-4 flex flex-wrap gap-2 border-t pt-3">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-dashed border-lilac pt-4">
                     {podeMoverParaAnalise(disputa.status) && (
-                      <Button
+                      <StickerButton
                         size="sm"
-                        variant="outline"
+                        tone="ghost"
                         disabled={salvando === disputa.id}
                         onClick={() => void moverParaAnalise(disputa)}
                       >
                         {salvando === disputa.id && (
-                          <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         )}
                         Assumir a análise
-                      </Button>
+                      </StickerButton>
                     )}
                     {destinos.map((destino) => (
-                      <Button
+                      <StickerButton
                         key={destino}
                         size="sm"
-                        variant={destino === 'ESCALADA' ? 'outline' : 'default'}
+                        tone={
+                          destino === 'ESCALADA'
+                            ? 'ghost'
+                            : destino === 'RESOLVIDA_DESIGNER'
+                              ? 'mint'
+                              : 'pink'
+                        }
                         disabled={salvando === disputa.id}
                         onClick={() => {
                           setDecisao({ disputa, destino })
@@ -301,11 +310,11 @@ export default function AdminDisputasPage() {
                         }}
                       >
                         {ACAO[destino]}
-                      </Button>
+                      </StickerButton>
                     ))}
                   </div>
                 )}
-              </div>
+              </StitchedCard>
             )
           })}
         </div>
@@ -320,17 +329,17 @@ export default function AdminDisputasPage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="stitched rounded-[var(--radius)] sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{decisao ? ACAO[decisao.destino] : ''}</DialogTitle>
+            <DialogTitle className="font-display text-xl">{decisao ? ACAO[decisao.destino] : ''}</DialogTitle>
             <DialogDescription>
               {decisao ? EFEITO_DA_RESOLUCAO[decisao.destino] : ''}
             </DialogDescription>
           </DialogHeader>
 
           {decisao && decisao.disputa.saldoBloqueado > 0 && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div className="flex items-start gap-2 rounded-2xl border-2 border-butter bg-butter-soft/60 p-4 text-sm">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-butter-deep" />
               <p>
                 {decisao.destino === 'ESCALADA' ? (
                   <>
@@ -376,6 +385,7 @@ export default function AdminDisputasPage() {
               O motivo da decisão
             </label>
             <Textarea
+              className="rounded-2xl border-lilac bg-paper focus-visible:border-lilac-deep"
               id="resolucao"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -390,25 +400,26 @@ export default function AdminDisputasPage() {
           </div>
 
           <DialogFooter>
-            <Button
-              variant="outline"
+            <StickerButton
+              tone="ghost"
               onClick={() => {
                 setDecisao(null)
                 setTexto('')
               }}
             >
               Cancelar
-            </Button>
-            <Button
+            </StickerButton>
+            <StickerButton
+              tone="pink"
               onClick={() => void confirmarDecisao()}
               disabled={faltam > 0 || salvando !== null}
             >
-              {salvando !== null && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {salvando !== null && <Loader2 className="h-4 w-4 animate-spin" />}
               Confirmar
-            </Button>
+            </StickerButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </FadeIn>
+    </PageShell>
   )
 }

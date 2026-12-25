@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Eye, Loader2, RefreshCw, Search, Users } from 'lucide-react'
+import { Eye, Loader2, RefreshCw, Search } from 'lucide-react'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import StitchedInput from '@/components/atoms/StitchedInput'
 import PageHeader from '@/components/layout/PageHeader'
-import EmptyState from '@/components/layout/EmptyState'
-import { FadeIn } from '@/components/layout/Motion'
+import PageShell from '@/components/layout/PageShell'
+import EmptyState from '@/components/molecules/EmptyState'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { iniciais } from '@/lib/iniciais'
 import { formatDate } from '@/lib/helpers'
+import { cn } from '@/lib/utils'
 import {
   adminApi,
   contaExcluida,
@@ -34,6 +36,13 @@ const ROTULO_TIPO: Record<UsuarioAdmin['tipo'], string> = {
   DESIGNER: 'Designer',
   CLIENTE: 'Cliente',
   ADMIN: 'Admin',
+}
+
+/** Tom da pill/avatar por papel: designer rosa, cliente menta, admin lilás. */
+const TOM_TIPO: Record<UsuarioAdmin['tipo'], { badge: 'pink' | 'mint' | 'lilac'; avatar: string }> = {
+  DESIGNER: { badge: 'pink', avatar: 'bg-pink-soft ring-pink/60' },
+  CLIENTE: { badge: 'mint', avatar: 'bg-mint-soft ring-mint/60' },
+  ADMIN: { badge: 'lilac', avatar: 'bg-lilac-soft ring-lilac/60' },
 }
 
 export default function AdminUsuariosPage() {
@@ -103,30 +112,38 @@ export default function AdminUsuariosPage() {
     : usuarios
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
+    <PageShell>
       <PageHeader
         title="Usuários"
         description="Consulte as contas cadastradas, seus perfis e a situação de acesso."
         actions={
-          <Button variant="outline" size="sm" onClick={() => void carregar()} disabled={carregando}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${carregando ? 'animate-spin' : ''}`} />
+          <StickerButton tone="ghost" size="sm" onClick={() => void carregar()} disabled={carregando}>
+            <RefreshCw className={carregando ? 'animate-spin' : ''} />
             Atualizar
-          </Button>
+          </StickerButton>
         }
       />
 
       {stats && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
-            { rotulo: 'Total', valor: stats.total, nota: `${stats.percentualAtivos}% ativos` },
-            { rotulo: 'Designers', valor: stats.porTipo.designers, nota: 'contas de designer' },
-            { rotulo: 'Clientes', valor: stats.porTipo.clientes, nota: 'contas de cliente' },
-            { rotulo: 'Inativos', valor: stats.inativos, nota: 'contas desativadas' },
+            { rotulo: 'Total', valor: stats.total, nota: `${stats.percentualAtivos}% ativos`, tom: 'bg-pink-soft' },
+            { rotulo: 'Designers', valor: stats.porTipo.designers, nota: 'contas de designer', tom: 'bg-mint-soft' },
+            { rotulo: 'Clientes', valor: stats.porTipo.clientes, nota: 'contas de cliente', tom: 'bg-butter-soft' },
+            { rotulo: 'Inativos', valor: stats.inativos, nota: 'contas desativadas', tom: 'bg-lilac-soft' },
           ].map((card) => (
-            <div key={card.rotulo} className="rounded-xl border bg-card p-4">
-              <p className="text-xs text-muted-foreground">{card.rotulo}</p>
-              <p className="text-2xl font-semibold tabular-nums">{card.valor}</p>
-              <p className="text-[11px] text-muted-foreground">{card.nota}</p>
+            <div
+              key={card.rotulo}
+              className={cn(
+                'stitched h-full rounded-[var(--radius)] border border-border px-6 py-5 shadow-sticker-sm',
+                card.tom,
+              )}
+            >
+              <p className="font-display text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {card.rotulo}
+              </p>
+              <p className="font-display text-3xl font-semibold tabular-nums text-ink">{card.valor}</p>
+              <p className="text-[11px] font-semibold text-muted-foreground">{card.nota}</p>
             </div>
           ))}
         </div>
@@ -134,119 +151,137 @@ export default function AdminUsuariosPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lilac-deep" />
+          <StitchedInput
+            className="rounded-full pl-10"
             placeholder="Buscar por nome ou e-mail…"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
+        {/*
+          Chips na mesma linguagem do ChipDeFiltro (tracejado quando livre,
+          lilás cheio quando aplicado), mas em linha: são quatro opções de
+          uma dimensão só, e esconder atrás de popover custaria um clique
+          sem ganhar espaço no admin.
+        */}
         {TIPOS.map((t) => (
-          <Button
+          <button
             key={t.valor}
-            size="sm"
-            variant={tipo === t.valor ? 'default' : 'outline'}
-            className="rounded-full"
+            type="button"
+            aria-pressed={tipo === t.valor}
+            className={cn(
+              'inline-flex h-8 items-center rounded-full border-2 px-3.5 font-display text-sm font-semibold tracking-wide transition-transform hover:-rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              tipo === t.valor
+                ? 'border-transparent bg-lilac text-[#46307a] shadow-sticker-sm dark:text-[#e6dbff]'
+                : 'border-dashed border-stitch bg-paper text-ink hover:bg-lilac-soft',
+            )}
             onClick={() => setTipo(t.valor)}
           >
             {t.rotulo}
-          </Button>
+          </button>
         ))}
       </div>
 
       {carregando ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loader2 className="h-6 w-6 animate-spin text-lilac-deep" />
         </div>
       ) : filtrados.length === 0 ? (
         <EmptyState
-          icon={Users}
           title="Nenhum usuário encontrado"
           description={termo ? 'Tente outro termo de busca.' : 'Nenhuma conta com esse filtro.'}
         />
       ) : (
         <>
-          <div className="space-y-2">
-            {filtrados.map((u) => (
-              <div
-                key={u.id}
-                className="flex items-center gap-3 rounded-lg border bg-card p-3 card-interativo"
-              >
-                <Avatar className="h-9 w-9 shrink-0">
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
-                    {iniciais(u.nome)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/*
-                      Conta excluída não mostra o nome anonimizado como se fosse
-                      nome: "Usuário Removido" e `deleted+cxxx@removed.viu.app`
-                      são marcadores, não dados. Exibi-los na coluna do nome é o
-                      mesmo defeito de mostrar um CUID onde deveria estar uma
-                      pessoa.
-                    */}
-                    <p className="truncate font-medium">
-                      {contaExcluida(u) ? 'Conta excluída' : u.nome}
-                    </p>
-                    <Badge variant="secondary">{ROTULO_TIPO[u.tipo]}</Badge>
+          <StitchedCard className="gap-0 overflow-hidden px-0 py-0">
+            <div className="flex items-center justify-between gap-3 border-b-2 border-dashed border-stitch bg-lilac-soft/70 px-6 py-3">
+              <p className="font-display text-xs font-semibold uppercase tracking-wide text-ink">Contas</p>
+              <Badge variant="neutral">{filtrados.length}</Badge>
+            </div>
+            <div className="divide-y divide-dashed divide-stitch">
+              {filtrados.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex items-center gap-3 px-6 py-3 transition-colors hover:bg-pink-soft/50"
+                >
+                  <Avatar className={cn('size-9 shrink-0 ring-2', TOM_TIPO[u.tipo].avatar)}>
+                    <AvatarFallback
+                      className={cn('font-display text-xs font-semibold text-ink', TOM_TIPO[u.tipo].avatar)}
+                    >
+                      {iniciais(u.nome)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/*
+                        Conta excluída não mostra o nome anonimizado como se fosse
+                        nome: "Usuário Removido" e `deleted+cxxx@removed.viu.app`
+                        são marcadores, não dados. Exibi-los na coluna do nome é o
+                        mesmo defeito de mostrar um CUID onde deveria estar uma
+                        pessoa.
+                      */}
+                      <p className="truncate font-display font-semibold">
+                        {contaExcluida(u) ? 'Conta excluída' : u.nome}
+                      </p>
+                      <Badge variant={TOM_TIPO[u.tipo].badge}>{ROTULO_TIPO[u.tipo]}</Badge>
+                      {contaExcluida(u) ? (
+                        <Badge variant="neutral">
+                          Excluída em {formatDate(u.excluidoEm!)}
+                        </Badge>
+                      ) : (
+                        !u.ativo && <Badge variant="butter">Inativo</Badge>
+                      )}
+                    </div>
                     {contaExcluida(u) ? (
-                      <Badge variant="outline">
-                        Excluída em {formatDate(u.excluidoEm!)}
-                      </Badge>
+                      /* O que sobreviveu, e por quê — é a informação que o painel
+                         precisa ter depois que a PII sai. */
+                      <p className="truncate text-xs text-muted-foreground">
+                        {resumoDaContaExcluida(u)}
+                        {u.criadoEm ? ` Entrou em ${formatDate(u.criadoEm)}.` : ''}
+                      </p>
                     ) : (
-                      !u.ativo && <Badge variant="destructive">Inativo</Badge>
+                      <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                     )}
                   </div>
-                  {contaExcluida(u) ? (
-                    /* O que sobreviveu, e por quê — é a informação que o painel
-                       precisa ter depois que a PII sai. */
-                    <p className="truncate text-xs text-muted-foreground">
-                      {resumoDaContaExcluida(u)}
-                      {u.criadoEm ? ` Entrou em ${formatDate(u.criadoEm)}.` : ''}
-                    </p>
-                  ) : (
-                    <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+
+                  {/*
+                    Entrar na conta, somente leitura.
+
+                    Só aparece para quem é possível: outro ADMIN não é
+                    impersonável (seria escalada de privilégio) e conta inativa
+                    não tem o que mostrar. Desenhar o botão e deixar o servidor
+                    recusar seria mais um botão que só sabe dar erro — defeito que
+                    este produto já teve em fatura, disputa e arte.
+                  */}
+                  {u.tipo !== 'ADMIN' && u.ativo && !contaExcluida(u) && (
+                    <StickerButton
+                      tone="lilac"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={() => void entrarNaConta(u)}
+                      disabled={entrando !== null}
+                      aria-label={`Ver o VIU como ${u.nome} (somente leitura)`}
+                    >
+                      {entrando === u.id ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Eye />
+                      )}
+                      <span className="hidden sm:inline">Ver como</span>
+                    </StickerButton>
                   )}
                 </div>
-
-                {/*
-                  Entrar na conta, somente leitura.
-
-                  Só aparece para quem é possível: outro ADMIN não é
-                  impersonável (seria escalada de privilégio) e conta inativa
-                  não tem o que mostrar. Desenhar o botão e deixar o servidor
-                  recusar seria mais um botão que só sabe dar erro — defeito que
-                  este produto já teve em fatura, disputa e arte.
-                */}
-                {u.tipo !== 'ADMIN' && u.ativo && !contaExcluida(u) && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="shrink-0"
-                    onClick={() => void entrarNaConta(u)}
-                    disabled={entrando !== null}
-                    aria-label={`Ver o VIU como ${u.nome} (somente leitura)`}
-                  >
-                    {entrando === u.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" />
-                    )}
-                    <span className="ml-1.5 hidden sm:inline">Ver como</span>
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </StitchedCard>
           {filtrados.length < total && (
-            <p className="text-center text-xs text-muted-foreground">
+            <p className="text-center text-xs font-semibold text-muted-foreground">
               Mostrando {filtrados.length} de {total}. Refine o filtro para ver o resto.
             </p>
           )}
         </>
       )}
-    </FadeIn>
+    </PageShell>
   )
 }

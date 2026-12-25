@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowDownToLine, Check, Copy, Loader2, RefreshCw, X } from 'lucide-react'
+import { Check, Copy, Loader2, RefreshCw, X } from 'lucide-react'
 import PageHeader from '@/components/layout/PageHeader'
-import EmptyState from '@/components/layout/EmptyState'
-import { FadeIn } from '@/components/layout/Motion'
+import PageShell from '@/components/layout/PageShell'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import EmptyState from '@/components/molecules/EmptyState'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,11 +36,12 @@ const FILTROS: Array<{ valor: SaqueStatus | 'todos'; rotulo: string }> = [
   { valor: 'CANCELADO', rotulo: 'Cancelados' },
 ]
 
-const VARIANTE: Record<SaqueStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-  SOLICITADO: 'default',
-  PROCESSANDO: 'secondary',
-  CONCLUIDO: 'outline',
-  CANCELADO: 'destructive',
+/** Pill adesivo (h-6 no Badge) com tom pelo significado do estado. */
+const VARIANTE: Record<SaqueStatus, 'butter' | 'lilac' | 'mint' | 'pink'> = {
+  SOLICITADO: 'butter',
+  PROCESSANDO: 'lilac',
+  CONCLUIDO: 'mint',
+  CANCELADO: 'pink',
 }
 
 /** O texto do botão precisa dizer o que acontece, não o nome do estado destino. */
@@ -105,37 +108,44 @@ export default function AdminSaquesPage() {
   }
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
+    <PageShell>
       <PageHeader
         title="Saques"
         description="Confira as solicitações de saque e registre o andamento. A transferência PIX é realizada fora do VIU."
         actions={
-          <Button variant="outline" size="sm" onClick={() => void carregar()} disabled={carregando}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${carregando ? 'animate-spin' : ''}`} />
+          <StickerButton tone="ghost" size="sm" onClick={() => void carregar()} disabled={carregando}>
+            <RefreshCw className={`h-4 w-4 ${carregando ? 'animate-spin' : ''}`} aria-hidden />
             Atualizar
-          </Button>
+          </StickerButton>
         }
       />
 
       {pendentes.length > 0 && (
-        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">A pagar</p>
-          <p className="text-2xl font-semibold tabular-nums">
+        <StitchedCard washi className="gap-1 bg-butter-soft px-6 py-5 shadow-sticker-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">A pagar</p>
+          <p className="font-display text-2xl font-semibold tabular-nums text-ink">
             {(totalPendente / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-ink-soft">
             {pendentes.length} {pendentes.length === 1 ? 'saque aguardando' : 'saques aguardando'}
           </p>
-        </div>
+        </StitchedCard>
       )}
 
+      {/* Chips pastel tracejados; o ativo vira adesivo lilás. Não é o
+          ChipPopover de filtros/: aqui cada chip já é a escolha, sem popover. */}
       <div className="flex flex-wrap items-center gap-2">
         {FILTROS.map((f) => (
           <Button
             key={f.valor}
             size="sm"
-            variant={filtro === f.valor ? 'default' : 'outline'}
-            className="rounded-full"
+            variant="ghost"
+            aria-pressed={filtro === f.valor}
+            className={
+              filtro === f.valor
+                ? 'rounded-full border-2 border-transparent bg-lilac font-display font-semibold tracking-wide text-ink shadow-sticker-sm transition-transform hover:-rotate-1 hover:bg-lilac hover:text-ink'
+                : 'rounded-full border-2 border-dashed border-stitch bg-paper font-display font-semibold tracking-wide text-ink transition-transform hover:-rotate-1 hover:bg-lilac-soft hover:text-ink'
+            }
             onClick={() => setFiltro(f.valor)}
           >
             {f.rotulo}
@@ -145,11 +155,10 @@ export default function AdminSaquesPage() {
 
       {carregando ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loader2 className="h-6 w-6 animate-spin text-lilac-deep" aria-hidden />
         </div>
       ) : saques.length === 0 ? (
         <EmptyState
-          icon={ArrowDownToLine}
           title={filtro === 'todos' ? 'Nenhum saque solicitado' : 'Nenhum saque com esse status'}
           description={
             filtro === 'todos'
@@ -162,35 +171,38 @@ export default function AdminSaquesPage() {
           {saques.map((saque) => {
             const destinos = TRANSICOES_SAQUE[saque.status] ?? []
             return (
-              <div key={saque.id} className="rounded-xl border bg-card p-4 card-interativo">
+              <StitchedCard
+                key={saque.id}
+                className="gap-3 px-6 py-5 transition-colors hover:bg-pink-soft/40"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-medium truncate">{saque.designer.nome}</h3>
+                      <h3 className="truncate font-display font-semibold">{saque.designer.nome}</h3>
                       <Badge variant={VARIANTE[saque.status]}>{ROTULO_SAQUE[saque.status]}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground truncate">{saque.designer.email}</p>
                   </div>
-                  <p className="text-xl font-semibold tabular-nums shrink-0">
+                  <p className="shrink-0 font-display text-xl font-semibold tabular-nums">
                     {saque.valorFormatado}
                   </p>
                 </div>
 
-                <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-muted-foreground shrink-0">Chave PIX:</span>
+                <div className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 text-muted-foreground">Chave PIX:</span>
                     {saque.chavePix ? (
                       <>
                         <span className="truncate font-medium">{saque.chavePix.chave}</span>
-                        <Button
+                        <StickerButton
                           size="icon"
-                          variant="ghost"
-                          className="h-7 w-7 shrink-0"
+                          tone="ghost"
+                          className="size-7 shrink-0"
                           onClick={() => void copiarChave(saque.chavePix!.chave)}
                           aria-label="Copiar chave PIX"
                         >
-                          <Copy className="h-3.5 w-3.5" />
-                        </Button>
+                          <Copy className="h-3.5 w-3.5" aria-hidden />
+                        </StickerButton>
                       </>
                     ) : (
                       <span className="text-muted-foreground">chave removida</span>
@@ -198,33 +210,39 @@ export default function AdminSaquesPage() {
                   </div>
                   <div className="flex items-center gap-2 sm:justify-end">
                     <span className="text-muted-foreground">Solicitado em</span>
-                    <span className="font-medium">{saque.criadoEmFormatado}</span>
+                    <span className="font-medium tabular-nums">{saque.criadoEmFormatado}</span>
                   </div>
                 </div>
 
                 {destinos.length > 0 && (
-                  <div className="mt-3 flex flex-wrap justify-end gap-2 border-t pt-3">
+                  <div className="flex flex-wrap justify-end gap-2 border-t-2 border-dashed border-stitch pt-3">
                     {destinos.map((destino) => (
-                      <Button
+                      <StickerButton
                         key={destino}
                         size="sm"
-                        variant={destino === 'CANCELADO' ? 'outline' : 'default'}
+                        tone={
+                          destino === 'CANCELADO'
+                            ? 'ghost'
+                            : destino === 'CONCLUIDO'
+                              ? 'mint'
+                              : 'lilac'
+                        }
                         disabled={salvando === saque.id}
                         onClick={() => setConfirmacao({ saque, destino })}
                       >
                         {salvando === saque.id ? (
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                         ) : destino === 'CANCELADO' ? (
-                          <X className="h-4 w-4 mr-2" />
+                          <X className="h-4 w-4" aria-hidden />
                         ) : (
-                          <Check className="h-4 w-4 mr-2" />
+                          <Check className="h-4 w-4" aria-hidden />
                         )}
                         {ACAO[destino]}
-                      </Button>
+                      </StickerButton>
                     ))}
                   </div>
                 )}
-              </div>
+              </StitchedCard>
             )
           })}
         </div>
@@ -235,9 +253,11 @@ export default function AdminSaquesPage() {
         open={confirmacao !== null}
         onOpenChange={(aberto) => !aberto && setConfirmacao(null)}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="stitched rounded-[var(--radius)] border-border bg-paper px-6 py-5">
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirmacao ? ACAO[confirmacao.destino] : ''}</AlertDialogTitle>
+            <AlertDialogTitle className="font-display font-semibold">
+              {confirmacao ? ACAO[confirmacao.destino] : ''}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmacao?.destino === 'CONCLUIDO' ? (
                 <>
@@ -261,8 +281,19 @@ export default function AdminSaquesPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogCancel
+              className={buttonVariants({
+                variant: 'sticker-ghost',
+                className: 'font-display font-semibold tracking-wide',
+              })}
+            >
+              Voltar
+            </AlertDialogCancel>
             <AlertDialogAction
+              className={buttonVariants({
+                variant: confirmacao?.destino === 'CANCELADO' ? 'sticker' : 'sticker-mint',
+                className: 'font-display font-semibold tracking-wide',
+              })}
               onClick={() =>
                 confirmacao && void aplicarTransicao(confirmacao.saque, confirmacao.destino)
               }
@@ -272,6 +303,6 @@ export default function AdminSaquesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </FadeIn>
+    </PageShell>
   )
 }

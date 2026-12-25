@@ -5,13 +5,18 @@ import Link from 'next/link'
 import {
   AlertTriangle, ArrowDownToLine, ArrowRight, Loader2, RefreshCw, ScaleIcon, Users,
 } from 'lucide-react'
+import Mascot from '@/components/atoms/Mascot'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
 import PageHeader from '@/components/layout/PageHeader'
-import { FadeIn } from '@/components/layout/Motion'
+import PageShell from '@/components/layout/PageShell'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { iniciais } from '@/lib/iniciais'
 import { adminApi, type ResumoAdmin } from '@/lib/admin'
+import { cn } from '@/lib/utils'
 
 /**
  * Home do admin: dá para responder em dez segundos "tem gente nova? tem fila?
@@ -50,31 +55,55 @@ function numero(valor: number | null) {
   return valor === null ? '—' : valor.toLocaleString('pt-BR')
 }
 
-function Metrica({ rotulo, valor, nota }: { rotulo: string; valor: number | null; nota?: string }) {
+/**
+ * Tons pastel dos adesivos de métrica. Fundo `-soft` com texto `ink` é o par
+ * que continua legível no escuro da Abigail (os tokens trocam sozinhos).
+ */
+const TONS = ['bg-pink-soft', 'bg-mint-soft', 'bg-butter-soft', 'bg-lilac-soft'] as const
+
+function Metrica({ rotulo, valor, nota, tom = 0 }: {
+  rotulo: string; valor: number | null; nota?: string; tom?: number
+}) {
   return (
-    <div className="space-y-0.5">
-      <p className="text-2xl font-semibold tabular-nums">{numero(valor)}</p>
-      <p className="text-xs text-muted-foreground">{rotulo}</p>
-      {nota && <p className="text-[11px] text-muted-foreground/80">{nota}</p>}
+    <div className={cn('h-full space-y-0.5 rounded-2xl px-3.5 py-3 shadow-sticker-sm', TONS[tom % TONS.length])}>
+      <p className="font-display text-2xl font-semibold tabular-nums text-ink">{numero(valor)}</p>
+      <p className="text-xs font-semibold text-ink">{rotulo}</p>
+      {nota && <p className="text-[11px] leading-snug text-muted-foreground">{nota}</p>}
     </div>
   )
 }
 
 /** Número clicável: o admin vê "2 saques" e vai direto para a fila deles. */
-function Atalho({ rotulo, valor, href, icone: Icone }: {
-  rotulo: string; valor: number; href: string; icone: typeof Users
+function Atalho({ rotulo, valor, href, icone: Icone, tom = 0 }: {
+  rotulo: string; valor: number; href: string; icone: typeof Users; tom?: number
 }) {
   return (
     <Link
       href={href}
-      className="flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50"
+      className={cn(
+        'flex items-center justify-between gap-3 rounded-2xl px-4 py-3 shadow-sticker-sm transition-transform hover:-translate-y-0.5 hover:-rotate-1',
+        TONS[tom % TONS.length],
+      )}
     >
       <div className="flex items-center gap-3">
-        <Icone className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <span className="text-sm">{rotulo}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-paper text-ink shadow-sticker-sm">
+          <Icone className="h-4 w-4" />
+        </span>
+        <span className="text-sm font-semibold text-ink">{rotulo}</span>
       </div>
-      <span className="text-lg font-semibold tabular-nums">{valor.toLocaleString('pt-BR')}</span>
+      <span className="font-display text-lg font-semibold tabular-nums text-ink">
+        {valor.toLocaleString('pt-BR')}
+      </span>
     </Link>
+  )
+}
+
+/** Título de card costurado: Fredoka, sem competir com o PageHeader. */
+function TituloCard({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <CardTitle className={cn('flex items-center gap-2 font-display text-base font-semibold', className)}>
+      {children}
+    </CardTitle>
   )
 }
 
@@ -102,29 +131,33 @@ export default function PainelDoAdmin() {
 
   if (carregando && !resumo) {
     return (
-      <div className="mx-auto w-full max-w-7xl space-y-6 p-6">
-        <Skeleton className="h-10 w-64" />
+      <PageShell>
+        <Skeleton className="h-10 w-64 rounded-full" />
         <div className="grid gap-4 md:grid-cols-3">
-          <Skeleton className="h-44" />
-          <Skeleton className="h-44" />
-          <Skeleton className="h-44" />
+          <Skeleton className="h-44 rounded-[var(--radius)]" />
+          <Skeleton className="h-44 rounded-[var(--radius)]" />
+          <Skeleton className="h-44 rounded-[var(--radius)]" />
         </div>
-        <Skeleton className="h-64" />
-      </div>
+        <Skeleton className="h-64 rounded-[var(--radius)]" />
+      </PageShell>
     )
   }
 
   if (erro) {
     return (
-      <div className="mx-auto w-full max-w-7xl p-6">
-        <div className="rounded-xl border border-dashed px-6 py-10 text-center">
-          <AlertTriangle className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
-          <p className="text-sm">{erro}</p>
-          <Button size="sm" variant="outline" className="mt-4" onClick={() => void carregar()}>
-            Tentar de novo
-          </Button>
-        </div>
-      </div>
+      <PageShell>
+        <StitchedCard washi className="gap-0 px-6 py-10 text-center">
+          <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-butter-soft text-ink shadow-sticker-sm">
+            <AlertTriangle className="h-6 w-6" />
+          </span>
+          <p className="text-sm font-semibold">{erro}</p>
+          <div>
+            <StickerButton tone="mint" size="sm" className="mt-4" onClick={() => void carregar()}>
+              Tentar de novo
+            </StickerButton>
+          </div>
+        </StitchedCard>
+      </PageShell>
     )
   }
 
@@ -134,15 +167,20 @@ export default function PainelDoAdmin() {
   const naFila = precisaDeVoce.saquesPendentes + precisaDeVoce.disputasAbertas
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl space-y-6 p-6">
+    <PageShell>
       <PageHeader
         title="Gestão da plataforma"
         description={`Contas, adoção e operação do VIU · atualizado em ${quando(periodo.geradoEm)} · ${periodo.fuso.replace('_', ' ')}`}
         actions={
-          <Button size="sm" variant="outline" onClick={() => void carregar()} disabled={carregando}>
-            {carregando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-            Atualizar
-          </Button>
+          <>
+            {/* Boas-vindas discreta: a mascote do tema (Winkie no claro,
+                Abigail no escuro) acena ao lado da ação, sem virar banner. */}
+            <Mascot pose="oi" size={52} decorative className="hidden shrink-0 md:block" />
+            <StickerButton tone="ghost" size="sm" onClick={() => void carregar()} disabled={carregando}>
+              {carregando ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+              Atualizar
+            </StickerButton>
+          </>
         }
       />
 
@@ -152,78 +190,98 @@ export default function PainelDoAdmin() {
           { titulo: 'Financeiro da plataforma', texto: 'Receitas e movimentações', href: '/admin/financeiro' },
           { titulo: 'Planos e preços', texto: 'Gerenciar a oferta do VIU', href: '/admin/planos' },
           { titulo: 'Status do sistema', texto: 'Consultar os serviços', href: '/status' },
-        ].map(item => <Link key={item.href} href={item.href} className="rounded-xl border bg-card p-4 transition-colors hover:border-primary/50">
-          <p className="flex items-center justify-between gap-2 text-sm font-semibold">{item.titulo}<ArrowRight className="h-4 w-4" /></p>
-          <p className="mt-1 text-xs text-muted-foreground">{item.texto}</p>
-        </Link>)}
+        ].map((item, i) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              'stitched group h-full rounded-[var(--radius)] border border-border px-6 py-5 shadow-sticker-sm transition-transform hover:-translate-y-0.5',
+              TONS[i % TONS.length],
+            )}
+          >
+            <p className="flex items-center justify-between gap-2 font-display text-sm font-semibold text-ink">
+              {item.titulo}
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-paper text-ink shadow-sticker-sm transition-transform group-hover:rotate-6">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </p>
+            <p className="mt-1 text-xs font-semibold text-muted-foreground">{item.texto}</p>
+          </Link>
+        ))}
       </div>
 
       {resumo.plataforma && <>
-        <Card><CardHeader><CardTitle className="text-base">Base da plataforma</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-6">
-            <Metrica rotulo="contas ativas" valor={resumo.plataforma.contasAtivas} nota="contas habilitadas" />
-            <Metrica rotulo="designers" valor={resumo.plataforma.designers} />
-            <Metrica rotulo="clientes" valor={resumo.plataforma.clientes} />
-            <Metrica rotulo="projetos na plataforma" valor={resumo.plataforma.projetos} />
-            <Metrica rotulo="artes na plataforma" valor={resumo.plataforma.artes} />
-            <Metrica rotulo="designers sem projeto" valor={resumo.plataforma.designersSemProjeto} />
+        <StitchedCard className="gap-3 px-0 py-5">
+          <CardHeader className="pb-1"><TituloCard>Base da plataforma</TituloCard></CardHeader>
+          <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <Metrica tom={0} rotulo="contas ativas" valor={resumo.plataforma.contasAtivas} nota="contas habilitadas" />
+            <Metrica tom={1} rotulo="designers" valor={resumo.plataforma.designers} />
+            <Metrica tom={2} rotulo="clientes" valor={resumo.plataforma.clientes} />
+            <Metrica tom={3} rotulo="projetos na plataforma" valor={resumo.plataforma.projetos} />
+            <Metrica tom={0} rotulo="artes na plataforma" valor={resumo.plataforma.artes} />
+            <Metrica tom={1} rotulo="designers sem projeto" valor={resumo.plataforma.designersSemProjeto} />
           </CardContent>
-        </Card>
-        <Card><CardHeader><CardTitle className="text-base">Pontos de atenção</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-3">
-            <Link href="/admin/usuarios"><Metrica rotulo="contas com e-mail pendente" valor={resumo.plataforma.emailsPendentes} nota="Consultar cadastros e acesso" /></Link>
-            <Metrica rotulo="aprovações pendentes há +48h" valor={resumo.plataforma.aprovacoesAtrasadas} nota="Decisões dos clientes; acompanhar sem decidir por eles" />
-            <Metrica rotulo="links abertos sem resposta há +48h" valor={precisaDeVoce.linksTravados} nota="Indicador de acompanhamento da plataforma" />
+        </StitchedCard>
+        <StitchedCard washi className="gap-3 px-0 py-5">
+          <CardHeader className="pb-1"><TituloCard>Pontos de atenção</TituloCard></CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-3">
+            <Link href="/admin/usuarios" className="block h-full transition-transform hover:-translate-y-0.5">
+              <Metrica tom={2} rotulo="contas com e-mail pendente" valor={resumo.plataforma.emailsPendentes} nota="Consultar cadastros e acesso" />
+            </Link>
+            <Metrica tom={0} rotulo="aprovações pendentes há +48h" valor={resumo.plataforma.aprovacoesAtrasadas} nota="Decisões dos clientes; acompanhar sem decidir por eles" />
+            <Metrica tom={3} rotulo="links abertos sem resposta há +48h" valor={precisaDeVoce.linksTravados} nota="Indicador de acompanhamento da plataforma" />
           </CardContent>
-        </Card>
+        </StitchedCard>
       </>}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Hoje</CardTitle>
+        <StitchedCard className="h-full gap-3 px-0 py-5">
+          <CardHeader className="pb-1">
+            <TituloCard>Hoje</TituloCard>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4">
-            <Metrica rotulo="contas novas" valor={hoje.contasNovas} />
-            <Metrica rotulo="projetos criados" valor={hoje.projetosCriados} />
-            <Metrica rotulo="artes enviadas" valor={hoje.artesEnviadas} />
-            <Metrica rotulo="links gerados" valor={hoje.linksGerados} />
-            <Metrica rotulo="feedbacks" valor={hoje.feedbacksCriados} />
-            <Metrica rotulo="aprovações pedidas" valor={hoje.aprovacoesSolicitadas} />
+          <CardContent className="grid grid-cols-2 gap-3">
+            <Metrica tom={0} rotulo="contas novas" valor={hoje.contasNovas} />
+            <Metrica tom={1} rotulo="projetos criados" valor={hoje.projetosCriados} />
+            <Metrica tom={2} rotulo="artes enviadas" valor={hoje.artesEnviadas} />
+            <Metrica tom={3} rotulo="links gerados" valor={hoje.linksGerados} />
+            <Metrica tom={1} rotulo="feedbacks" valor={hoje.feedbacksCriados} />
+            <Metrica tom={0} rotulo="aprovações pedidas" valor={hoje.aprovacoesSolicitadas} />
             <div className="col-span-2">
               <Metrica
+                tom={3}
                 rotulo="aprovações decididas"
                 valor={hoje.aprovacoesDecididas}
                 nota="decisões antes do carimbo existir não entram na conta"
               />
             </div>
           </CardContent>
-        </Card>
+        </StitchedCard>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+        <StitchedCard className="h-full gap-3 px-0 py-5">
+          <CardHeader className="pb-1">
+            <TituloCard>
               Funil “viu?” · {funil.janelaDias} dias
-            </CardTitle>
+            </TituloCard>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4">
-            <Metrica rotulo="links criados" valor={funil.criados} />
-            <Metrica rotulo="abertos" valor={funil.abertos} />
-            <Metrica rotulo="com feedback" valor={funil.comFeedback} />
-            <Metrica rotulo="com decisão" valor={funil.comDecisao} />
-            <p className="col-span-2 text-[11px] leading-relaxed text-muted-foreground/80">
+          <CardContent className="grid grid-cols-2 gap-3">
+            <Metrica tom={3} rotulo="links criados" valor={funil.criados} />
+            <Metrica tom={2} rotulo="abertos" valor={funil.abertos} />
+            <Metrica tom={1} rotulo="com feedback" valor={funil.comFeedback} />
+            <Metrica tom={0} rotulo="com decisão" valor={funil.comDecisao} />
+            <p className="col-span-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
               Contado por link aberto. “Com feedback” e “com decisão” se sobrepõem: dá para
               aprovar sem comentar.
             </p>
           </CardContent>
-        </Card>
+        </StitchedCard>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Moderação administrativa</CardTitle>
+        <StitchedCard className="h-full gap-3 px-0 py-5">
+          <CardHeader className="pb-1">
+            <TituloCard>Moderação administrativa</TituloCard>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-3">
             <Atalho
+              tom={1}
               rotulo="Saques a moderar"
               valor={precisaDeVoce.saquesPendentes}
               href="/admin/saques"
@@ -232,6 +290,7 @@ export default function PainelDoAdmin() {
             {/* Apontava para /disputas, que lista e não resolve: o atalho
                 dizia "precisa de você" e levava a uma tela sem ação nenhuma. */}
             <Atalho
+              tom={3}
               rotulo="Disputas abertas"
               valor={precisaDeVoce.disputasAbertas}
               href="/admin/disputas"
@@ -239,35 +298,39 @@ export default function PainelDoAdmin() {
             />
 
           </CardContent>
-        </Card>
+        </StitchedCard>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Fila de moderação{naFila > 0 && <span className="ml-2 text-foreground">{naFila}</span>}
-            </CardTitle>
+        <StitchedCard className="h-full gap-3 px-0 py-5">
+          <CardHeader className="pb-1">
+            <TituloCard>
+              Fila de moderação
+              {naFila > 0 && <Badge variant="pink">{naFila}</Badge>}
+            </TituloCard>
           </CardHeader>
           <CardContent>
             {fila.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Nada na fila.</p>
+              <div className="grid place-items-center py-4 text-center">
+                <Mascot pose="dormindo" size={84} decorative />
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">Nada na fila.</p>
+              </div>
             ) : (
-              <ul className="divide-y">
+              <ul className="divide-y divide-dashed divide-stitch">
                 {fila.map((item) => (
                   <li key={`${item.tipo}-${item.id}`}>
                     <Link
                       href={item.href}
-                      className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-muted/40"
+                      className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-pink-soft/60"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm">{item.titulo}</p>
+                        <p className="truncate text-sm font-semibold">{item.titulo}</p>
                         <p className="text-xs text-muted-foreground">
                           {item.tipo === 'SAQUE' ? 'Saque' : 'Disputa'} · {quando(item.criadoEm)}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant="secondary" className="text-[11px]">{item.status}</Badge>
+                        <Badge variant={item.tipo === 'SAQUE' ? 'mint' : 'lilac'}>{item.status}</Badge>
                         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
                       </div>
                     </Link>
@@ -276,36 +339,56 @@ export default function PainelDoAdmin() {
               </ul>
             )}
           </CardContent>
-        </Card>
+        </StitchedCard>
 
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Cadastros recentes</CardTitle>
-            <Button asChild size="sm" variant="ghost" className="h-7 text-xs">
+        <StitchedCard className="h-full gap-3 px-0 py-5">
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-1">
+            <TituloCard>Cadastros recentes</TituloCard>
+            <StickerButton asChild tone="ghost" size="sm">
               <Link href="/admin/usuarios">
-                <Users className="mr-1.5 h-3.5 w-3.5" />
+                <Users />
                 Ver todos
               </Link>
-            </Button>
+            </StickerButton>
           </CardHeader>
           <CardContent>
             {usuariosRecentes.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Nenhum cadastro ainda.</p>
+              <div className="grid place-items-center py-4 text-center">
+                <Mascot pose="dormindo" size={84} decorative />
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">Nenhum cadastro ainda.</p>
+              </div>
             ) : (
-              <ul className="divide-y">
+              <ul className="divide-y divide-dashed divide-stitch">
                 {usuariosRecentes.map((u) => (
-                  <li key={u.id} className="flex items-center justify-between gap-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm">{u.nome}</p>
-                      <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                  <li
+                    key={u.id}
+                    className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-pink-soft/60"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar className="size-9 shrink-0 ring-2 ring-pink/50">
+                        <AvatarFallback
+                          className={cn(
+                            'font-display text-xs font-semibold text-ink',
+                            u.tipo === 'ADMIN' ? 'bg-lilac-soft' : u.tipo === 'CLIENTE' ? 'bg-mint-soft' : 'bg-pink-soft',
+                          )}
+                        >
+                          {iniciais(u.nome)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{u.nome}</p>
+                        <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                      </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {/* Quem não confirmou é o candidato natural a não voltar:
                           mostrar isso aqui é metade do trabalho de retenção. */}
                       {!u.emailVerificado && (
-                        <Badge variant="outline" className="text-[11px]">e-mail pendente</Badge>
+                        <Badge variant="butter">e-mail pendente</Badge>
                       )}
-                      <Badge variant="secondary" className="text-[11px]">{u.tipo}</Badge>
+                      <Badge variant={u.tipo === 'ADMIN' ? 'lilac' : u.tipo === 'CLIENTE' ? 'mint' : 'pink'}>
+                        {u.tipo}
+                      </Badge>
                       <span className="text-xs text-muted-foreground">{quando(u.criadoEm)}</span>
                     </div>
                   </li>
@@ -313,8 +396,8 @@ export default function PainelDoAdmin() {
               </ul>
             )}
           </CardContent>
-        </Card>
+        </StitchedCard>
       </div>
-    </FadeIn>
+    </PageShell>
   )
 }
