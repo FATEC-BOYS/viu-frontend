@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { FileText, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import StitchedCard from '@/components/atoms/StitchedCard'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -140,10 +141,12 @@ export default function DadosFiscaisCard() {
     setForm((p) => ({ ...p, [k]: v }))
 
   return (
-    <Card>
+    <StitchedCard>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
+        <CardTitle className="flex items-center gap-2.5 font-display text-lg sm:text-xl">
+          <span className="grid size-9 place-items-center rounded-full bg-butter-soft shadow-sticker-sm">
+            <FileText className="h-4.5 w-4.5" />
+          </span>
           Dados fiscais
         </CardTitle>
         {/* A razão do pedido, dita como ela é. Pedir CPF e endereço completo
@@ -310,6 +313,6 @@ export default function DadosFiscaisCard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </StitchedCard>
   )
 }
