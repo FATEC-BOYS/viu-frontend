@@ -61,13 +61,13 @@ export default function FilaDoDia({
   proximoPasso?: ProximoPasso
 }) {
   return (
-    <StitchedCard className="gap-3 px-5 py-4">
+    <StitchedCard className="h-full px-6 py-5">
       <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
         <Sparkle className="size-4" /> Precisa de você
       </h2>
 
       {itens.length === 0 ? (
-        <div className="flex items-center gap-3 rounded-[var(--radius)] border-2 border-dashed border-stitch bg-mint-soft/60 p-4">
+        <div className="flex flex-1 items-center gap-3 rounded-[var(--radius)] border-2 border-dashed border-stitch bg-mint-soft/60 p-5">
           <Mascot pose="festa" size={64} decorative className="shrink-0" />
           <div>
             <p className="font-display text-sm font-semibold">
@@ -88,7 +88,7 @@ export default function FilaDoDia({
             <li key={`${item.tipo}-${item.id}`} className="border-b last:border-b-0">
               <Link
                 href={item.href}
-                className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-pink-soft/70"
+                className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-pink-soft/70"
               >
                 <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold shadow-sticker-sm ${PINO[item.tipo]}`}>{item.tipo === 'feedback' ? '💬' : item.tipo === 'tarefa' ? '✦' : '☀'}</span>
                 <span className="min-w-0 flex-1">

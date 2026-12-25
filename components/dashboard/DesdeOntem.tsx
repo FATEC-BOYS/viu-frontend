@@ -50,7 +50,7 @@ export default function DesdeOntem({
   proximoPasso?: ProximoPasso
 }) {
   return (
-    <StitchedCard className="gap-3 px-5 py-4">
+    <StitchedCard className="h-full px-6 py-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
           <Sparkle className="size-4" /> Desde ontem
@@ -63,7 +63,7 @@ export default function DesdeOntem({
       </div>
 
       {eventos.length === 0 ? (
-        <p className="text-sm font-semibold text-muted-foreground">
+        <p className="flex flex-1 items-center text-sm font-semibold text-muted-foreground">
           {proximoPasso === 'arte'
             ? 'Assim que a primeira arte subir, tudo que acontecer com ela aparece aqui.'
             : proximoPasso === 'link'
@@ -77,7 +77,7 @@ export default function DesdeOntem({
               {evento.href ? (
                 <Link
                   href={evento.href}
-                  className="block rounded-2xl px-2 py-2.5 transition-colors hover:bg-sky-soft/70"
+                  className="-mx-2 block rounded-2xl px-2 py-2.5 transition-colors hover:bg-sky-soft/70"
                 >
                   <Linha evento={evento} />
                 </Link>
@@ -85,7 +85,7 @@ export default function DesdeOntem({
                 /* Nem todo evento tem para onde ir — assinatura vencida, por
                    exemplo. Melhor uma linha que não é link do que um link que
                    não leva a lugar nenhum. */
-                <div className="py-2.5">
+                <div className="px-0 py-2.5">
                   <Linha evento={evento} />
                 </div>
               )}

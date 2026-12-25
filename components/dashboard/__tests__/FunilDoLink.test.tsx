@@ -68,6 +68,21 @@ describe('FunilDoLink', () => {
     expect(await screen.findByText(/nenhuma decisão fechada ainda/i)).toBeInTheDocument()
   })
 
+  it('barra de etapa zerada fica vazia, mesmo com a anterior zerada', async () => {
+    // Print da Alessandra (2026-12-24): Comentadas 0, Decididas 0 e a barra
+    // de Decididas cheia — anterior 0 caía no 100%.
+    get.mockResolvedValue(
+      funil({ compartilhadas: 1, abertas: 1, comentadas: 0, decididas: 0, medianaDiasAteDecidir: null }),
+    )
+    const { container } = render(<FunilDoLink />)
+    expect(await screen.findByText('Decididas')).toBeInTheDocument()
+    const barras = container.querySelectorAll<HTMLElement>('.progress-stripe')
+    expect(barras).toHaveLength(4)
+    expect(barras[0].style.width).toBe('100%')
+    expect(barras[2].style.width).toBe('0%')
+    expect(barras[3].style.width).toBe('0%')
+  })
+
   it('usa a mediana para dizer quanto tempo a decisão leva', async () => {
     get.mockResolvedValue(funil({ medianaDiasAteDecidir: 3 }))
     render(<FunilDoLink />)
