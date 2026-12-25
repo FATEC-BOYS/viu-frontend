@@ -42,3 +42,22 @@ test('pedido de ajuda vai e volta: cliente pede, admin responde e resolve', asyn
   await expect(page.getByText('Abra o link que o designer enviou.')).toBeVisible()
   await expect(page.getByText('Enviar uma mensagem reabre este chamado.')).toBeVisible()
 })
+
+test('chat ligado: responde, leva à tela e o que não sabe vira chamado', async ({ page, request }) => {
+  await request.post(`${API}/__chat`)
+  await entrar(page, 'designer@teste.local')
+  await page.getByRole('button', { name: 'Ajuda', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Enviar pergunta' })).toBeInViewport({ ratio: 1 })
+  await page.getByLabel('Sua pergunta').fill('meu cliente não consegue comentar')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status', { name: 'Procurando a resposta' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Abrir Links' })).toBeVisible()
+
+  await page.getByLabel('Sua pergunta').fill('dá pra integrar com o figma?')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Abrir chamado' }).click()
+  await expect(page.getByLabel('Assunto')).toHaveValue('dá pra integrar com o figma?')
+  await page.getByRole('button', { name: 'Enviar pedido' }).click()
+  await page.getByRole('button', { name: 'Ver chamado' }).click()
+  await expect(page.getByRole('list', { name: 'Conversa' })).toContainText('meu cliente não consegue comentar')
+})

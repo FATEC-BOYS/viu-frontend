@@ -22,6 +22,12 @@ vi.mock('@/lib/suporte', async () => ({
   },
 }))
 
+vi.mock('@/lib/assistente', async () => ({
+  ...(await vi.importActual<any>('@/lib/assistente')),
+  assistenteApi: { ativo: vi.fn(), perguntar: vi.fn() },
+}))
+
+import { assistenteApi } from '@/lib/assistente'
 import AdminSuportePage from '@/app/(dashboard)/admin/suporte/page'
 import SuportePage from '@/app/(dashboard)/suporte/page'
 import { suporteApi, type Chamado } from '@/lib/suporte'
@@ -30,6 +36,7 @@ import BotaoAjuda from '../BotaoAjuda'
 import ConversaDoChamado from '../ConversaDoChamado'
 
 const api = vi.mocked(suporteApi)
+const chat = vi.mocked(assistenteApi)
 const EM = '2026-12-25T20:00:00.000Z'
 
 function chamado(extra: Partial<Chamado> = {}): Chamado {
@@ -48,6 +55,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   nav.pathname = '/links'
   auth.user = { id: 'u1', tipo: 'DESIGNER' }
+  chat.ativo.mockResolvedValue(false)
 })
 
 describe('botão de ajuda', () => {
@@ -65,7 +73,7 @@ describe('botão de ajuda', () => {
   async function preencher() {
     render(<BotaoAjuda />)
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))
-    await userEvent.type(screen.getByLabelText('Assunto'), 'Link não abre')
+    await userEvent.type(await screen.findByLabelText('Assunto'), 'Link não abre')
     await userEvent.type(screen.getByLabelText('O que aconteceu?'), 'Dá erro no celular')
     await userEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
   }
@@ -162,4 +170,53 @@ it('a fila do admin abre pelos que esperam resposta e filtra no servidor', async
 
   await userEvent.click(screen.getByRole('button', { name: /Em atendimento/ }))
   expect(api.listarParaSuporte).toHaveBeenLastCalledWith({ status: 'EM_ATENDIMENTO', page: 1 })
+})
+
+describe('chat', () => {
+  const RESPOSTA = { resposta: 'Marque “Revisar e comentar” no link.', destino: 'LINKS' as const, oferecerChamado: false }
+
+  async function perguntar(texto = 'meu cliente não comenta') {
+    chat.ativo.mockResolvedValue(true)
+    render(<BotaoAjuda />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))
+    await userEvent.type(await screen.findByLabelText('Sua pergunta'), `${texto}{Enter}`)
+  }
+
+  it('servidor fora do ar ainda deixa pedir ajuda, e o clique seguinte tenta o chat', async () => {
+    chat.ativo.mockRejectedValueOnce(new Error('fora')).mockResolvedValueOnce(true)
+    render(<BotaoAjuda />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))
+    expect(await screen.findByLabelText('Sua pergunta')).toBeInTheDocument()
+  })
+
+  it('mostra as patinhas enquanto procura e depois leva à tela', async () => {
+    let responder!: (r: typeof RESPOSTA) => void
+    chat.perguntar.mockReturnValue(new Promise((ok) => { responder = ok }))
+    await perguntar()
+    expect(screen.getByRole('status', { name: 'Procurando a resposta' })).toBeInTheDocument()
+
+    responder(RESPOSTA)
+    expect(await screen.findByRole('link', { name: 'Abrir Links' })).toHaveAttribute('href', '/links')
+    expect(screen.queryByRole('status', { name: 'Procurando a resposta' })).not.toBeInTheDocument()
+  })
+
+  it('o que ela não sabe vira chamado com o que a pessoa já contou', async () => {
+    chat.perguntar.mockResolvedValue({ resposta: 'Essa eu não sei.', destino: null, oferecerChamado: true })
+    await perguntar('integra com figma?')
+    await userEvent.click(await screen.findByRole('button', { name: 'Abrir chamado' }))
+    expect(await screen.findByLabelText('Assunto')).toHaveValue('integra com figma?')
+    expect(screen.getByLabelText('O que aconteceu?')).toHaveValue('integra com figma?')
+    expect(api.abrir).not.toHaveBeenCalled()
+  })
+
+  it('falha oferece tentar de novo sem repetir a pergunta na conversa', async () => {
+    chat.perguntar.mockRejectedValueOnce(new Error('503')).mockResolvedValueOnce(RESPOSTA)
+    await perguntar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByRole('link', { name: 'Abrir Links' })).toBeInTheDocument()
+    expect(screen.getAllByText('meu cliente não comenta')).toHaveLength(1)
+    expect(chat.perguntar.mock.calls[1]![0]).toEqual([{ de: 'pessoa', texto: 'meu cliente não comenta' }])
+  })
 })
