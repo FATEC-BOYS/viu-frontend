@@ -67,7 +67,7 @@ export default function MercadoPagoCard() {
     setAviso(null)
     try {
       const dados = await desvincularMarketplace()
-      if (dados.conectado || !dados.disponivel || dados.modoTeste !== true) throw new Error('Status inesperado')
+      if (dados.conectado || !dados.disponivel || typeof dados.modoTeste !== 'boolean' || dados.modoTeste !== status?.modoTeste) throw new Error('Status inesperado')
       setStatus(dados)
       setConfirmando(false)
       setAviso('Conta desvinculada do VIU. Para revogar a autorização no provedor, acesse sua conta Mercado Pago.')
@@ -79,8 +79,8 @@ export default function MercadoPagoCard() {
     }
   }
 
-  // Piloto: não mostra o botão se o serviço não confirmar modo de teste.
-  if (!status?.disponivel || status.modoTeste !== true) return null
+  // Só ofereça o vínculo quando a API confirmar disponibilidade e ambiente.
+  if (!status?.disponivel || typeof status.modoTeste !== 'boolean') return null
 
   return (
     <StitchedCard className="lg:col-span-7">
@@ -94,14 +94,16 @@ export default function MercadoPagoCard() {
           </CardTitle>
           {status.conectado && (
             <p className="inline-flex items-center gap-2 rounded-full bg-mint-soft px-3 py-1 text-sm font-bold shadow-sticker-sm" role="status">
-              <CheckCircle2 className="h-4 w-4" /> Conta de teste conectada
+              <CheckCircle2 className="h-4 w-4" /> {status.modoTeste ? 'Conta de teste conectada' : 'Conta conectada'}
             </p>
           )}
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Conecte sua conta de teste para preparar o recebimento direto dos projetos. Ainda não há cobranças reais.
+          {status.modoTeste
+            ? 'Conecte sua conta de teste para preparar o recebimento direto dos projetos. Ainda não há cobranças reais.'
+            : 'Conecte sua conta Mercado Pago ao VIU. As cobranças de projetos ainda não estão disponíveis.'}
         </p>
         {!status.conectado && (
           <StickerButton type="button" tone="mint" className="w-full gap-2 sm:w-auto" onClick={conectar} disabled={iniciando || confirmando || desvinculando}>
