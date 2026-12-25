@@ -58,6 +58,7 @@ import { statusDaVersao } from '@/lib/revisao';
 import ErroDeConsulta from '@/components/layout/ErroDeConsulta';
 import FaturaTab from "@/components/projetos/billing/FaturaTab";
 import ProjetoDoCliente from "@/components/projetos/ProjetoDoCliente";
+import CheckoutMercadoPagoTeste from "@/components/projetos/CheckoutMercadoPagoTeste";
 import { rotuloProjeto } from "@/lib/rotulos";
 import { podeMexerNoProjeto } from "@/lib/permissoesDoProjeto";
 import NovaVersaoDialog from "@/components/artes/NovaVersaoDialog";
@@ -618,6 +619,7 @@ export default function ProjetoPage() {
       />
 
 
+      {ehDesignerDoProjeto && <CheckoutMercadoPagoTeste projetoId={projeto.id} />}
       <ProjetoTabs current={tab} onChange={setTab} />
 
       <div className="pt-2 space-y-6">
