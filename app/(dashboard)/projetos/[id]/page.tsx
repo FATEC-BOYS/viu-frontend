@@ -481,7 +481,13 @@ export default function ProjetoPage() {
   }
 
   async function lembrarAprovadores(aprovacaoId: string) {
-    await lembrarAprovadoresApi(aprovacaoId);
+    try {
+      await lembrarAprovadoresApi(aprovacaoId);
+      toast.success("Lembrete enviado ♡ A pessoa recebe uma notificação no VIU.");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Não foi possível enviar o lembrete.");
+      throw e;
+    }
   }
 
   const [actErro, setActErro] = useState(false);

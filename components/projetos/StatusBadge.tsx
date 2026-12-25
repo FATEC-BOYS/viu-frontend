@@ -1,5 +1,4 @@
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import type { Projeto } from "@/lib/projects";
 import { statusLabel } from "./types";
 
@@ -15,12 +14,10 @@ import { statusLabel } from "./types";
 export default function StatusBadge({ status }: { status: Projeto["status"] }) {
   return (
     <Badge
-      variant={status === "EM_ANDAMENTO" ? "secondary" : "outline"}
-      className={cn(
-        "shrink-0 text-xs",
-        status === "CONCLUIDO" && "border-emerald-600/30 text-emerald-700 dark:text-emerald-400",
-      )}
+      variant={status === "EM_ANDAMENTO" ? "mint" : status === "CONCLUIDO" ? "pink" : status === "CANCELADO" ? "neutral" : "butter"}
+className="shrink-0 gap-1.5"
     >
+      <span aria-hidden className="size-1.5 rounded-full bg-current opacity-60" />
       {statusLabel(status)}
     </Badge>
   );

@@ -79,7 +79,7 @@ export default function ArteQuickPeekDrawer({
                 {rotuloArte(peek.arte.status)}
               </Badge>
             )}
-            {last && <Badge variant="lilac">v{last.versao}</Badge>}
+            {last && <Badge variant="neutral">v{last.versao}</Badge>}
           </DrawerTitle>
           {peek?.arte?.tipo && (
             <DrawerDescription>{peek.arte.tipo} • {peek.arte.autor?.nome ?? "—"} • {peek.arte?.criado_em ? new Date(peek.arte.criado_em).toLocaleDateString("pt-BR") : ""}</DrawerDescription>
