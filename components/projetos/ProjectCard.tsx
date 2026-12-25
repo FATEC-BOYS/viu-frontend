@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import StitchedCard from "@/components/atoms/StitchedCard";
+import StickerButton from "@/components/atoms/StickerButton";
+import WashiTape from "@/components/atoms/WashiTape";
 import { Calendar as CalendarIcon, DollarSign, Users2 } from "lucide-react";
 import type { Projeto } from "@/lib/projects";
 import PeopleStack from "./PeopleStack";
 import StatusBadge from "./StatusBadge";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import AdminOnly from '@/components/layout/AdminOnly';
 
 /*
  * Sem `as any`.
@@ -49,11 +53,20 @@ export default function ProjectCard({
   const prog = useProjetoProgress(p);
 
   return (
-    <Card className="group card-interativo">
-      <CardHeader className="pb-3">
+    <StitchedCard className="group card-interativo h-full gap-4 pt-7">
+      {/* Washi pequenininha colando o cartão, alternando o lado pelo id para
+          a grade não virar fileira de fitas idênticas. */}
+      <WashiTape
+        className={
+          p.id.charCodeAt(p.id.length - 1) % 2 === 0
+            ? "left-auto right-8 h-5 w-16 translate-x-0 rotate-3"
+            : "left-8 h-5 w-16 translate-x-0 -rotate-3"
+        }
+      />
+      <CardHeader className="pb-0">
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <CardTitle className="text-base">
+          <div className="min-w-0 space-y-1.5">
+            <CardTitle className="font-display text-lg font-semibold tracking-wide">
               <Link href={`/projetos/${p.id}`} className="hover:underline focus:outline-none focus:underline">
                 {p.nome}
               </Link>
@@ -73,12 +86,10 @@ export default function ProjectCard({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <StatusBadge status={p.status} />
-          </div>
+          <StatusBadge status={p.status} />
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="flex flex-1 flex-col gap-3">
         {/*
           Sem artes não há barra.
 
@@ -91,8 +102,8 @@ export default function ProjectCard({
           o que a pessoa quer saber; "50%" ela teria que reconstituir.
         */}
         {prog ? (
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
               <span>{prog.texto}</span>
               <span>{prog.value}%</span>
             </div>
@@ -102,29 +113,24 @@ export default function ProjectCard({
           <p className="text-xs text-muted-foreground">Nenhuma arte neste projeto ainda.</p>
         )}
 
-        {/* Infos */}
+        {/* Infos como adesivinhos pastel, um tom por significado. */}
         <div className="flex flex-wrap gap-2 text-xs">
-          <Badge variant="outline" className="gap-1">
+          <Badge variant={p.prazo ? "sky" : "neutral"} className="gap-1">
             <CalendarIcon className="h-3 w-3" />
             {p.prazo ? format(parseISO(p.prazo), "P", { locale: ptBR }) : "Sem prazo"}
           </Badge>
-<AdminOnly>          <Badge variant="outline" className="gap-1">
-            <DollarSign className="h-3 w-3" />
-            {formatBRLFromCents(p.orcamento ?? 0)}
-          </Badge></AdminOnly>
+          <AdminOnly>
+            <Badge variant="butter" className="gap-1">
+              <DollarSign className="h-3 w-3" />
+              {formatBRLFromCents(p.orcamento ?? 0)}
+            </Badge>
+          </AdminOnly>
           {p.equipe && (
-            <Badge variant="outline" className="gap-1">
+            <Badge variant="lilac" className="gap-1">
               <Users2 className="h-3 w-3" />
               {p.equipe.nome}
             </Badge>
           )}
-          {/*
-            Aqui havia um badge "N artes ativas" lendo
-            `(p as any).metricas.artesAtivas`. O backend nunca mandou esse
-            campo tampouco, então a condição era sempre falsa e o badge nunca
-            apareceu para ninguém. Sai em vez de ganhar um número novo: a linha
-            de progresso acima já diz quantas artes existem e quantas passaram.
-          */}
         </div>
 
         {/*
@@ -140,26 +146,31 @@ export default function ProjectCard({
           de ser um bloco vermelho: visível o tempo todo em cada cartão de uma
           grade, ele virava a coisa mais chamativa da tela.
         */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-2">
+        <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-dashed border-stitch pt-3">
           {(onDelete || onEdit) && (
             <div className="flex gap-1 acoes-hover">
               {onDelete && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-destructive hover:text-destructive"
+                  className="rounded-full text-destructive hover:text-destructive"
                   onClick={onDelete}
                 >
                   Excluir
                 </Button>
               )}
-              {onEdit && <Button variant="ghost" size="sm" onClick={onEdit}>Editar</Button>}
+              {onEdit && (
+                <Button variant="ghost" size="sm" className="rounded-full" onClick={onEdit}>
+                  Editar
+                </Button>
+              )}
             </div>
           )}
-          <Button variant="outline" size="sm" asChild><Link href={`/projetos/${p.id}`}>Abrir</Link></Button>
+          <StickerButton tone="lilac" size="sm" asChild>
+            <Link href={`/projetos/${p.id}`}>Abrir</Link>
+          </StickerButton>
         </div>
       </CardContent>
-    </Card>
+    </StitchedCard>
   );
 }
-import AdminOnly from '@/components/layout/AdminOnly';
