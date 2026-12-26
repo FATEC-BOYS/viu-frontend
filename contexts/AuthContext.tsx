@@ -27,6 +27,8 @@ export type UserProfile = {
    * até o servidor confirmar (ver lib/financeiro.ts).
    */
   financeiroApenasAdmin?: boolean
+  /** Quando o tour de boas-vindas foi visto ou pulado. `null` = ainda não. */
+  tourDispensadoEm?: string | null
   /**
    * Preenchido quando um admin está DENTRO desta conta, em modo leitura.
    *
@@ -143,15 +145,18 @@ function erroDesafioExpirado(mensagem: string): ErroDesafio2FA {
  * deploy (SameSite=None;Secure ou API em subdomínio do mesmo domínio);
  * daqui, o que dá é não fingir que entrou.
  *
+ * Devolve o perfil que confirmou a sessão: ele é completo, e o da resposta de
+ * login é só um resumo.
+ *
  * Só 401 definitivo bloqueia: rede caída/5xx/429 depois de um login aceito
  * não prova cookie quebrado, e travar a entrada por isso seria pior.
  */
-async function confirmarSessaoAposLogin(): Promise<void> {
+async function confirmarSessaoAposLogin(): Promise<UserProfile | null> {
   try {
     const res = await api.get<unknown>('/auth/me', { redirecionarNo401: false })
-    if (!respostaMeSchema.safeParse(res).success) {
-      throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, res)
-    }
+    const validado = respostaMeSchema.safeParse(res)
+    if (!validado.success) throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, res)
+    return validado.data.data as UserProfile
   } catch (erro) {
     if ((erro as ApiError | undefined)?.status === 401) {
       const falha = new Error(
@@ -166,6 +171,7 @@ async function confirmarSessaoAposLogin(): Promise<void> {
     }
     if ((erro as ApiError | undefined)?.codigo === 'RESPOSTA_INVALIDA') throw erro
     // Indisponibilidade passageira: o login foi aceito, segue o fluxo.
+    return null
   }
 }
 
@@ -259,9 +265,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // A resposta traz só o usuário: o token vem nos cookies do Set-Cookie.
     // Antes de navegar, confirma que o cookie volta (ver acima).
-    await confirmarSessaoAposLogin()
-    setUser(data.usuario as UserProfile)
-    guardarPerfil(data.usuario as UserProfile)
+    const perfil = (await confirmarSessaoAposLogin()) ?? (data.usuario as UserProfile)
+    setUser(perfil)
+    guardarPerfil(perfil)
   }, [])
 
   const completeTwoFactorLogin = useCallback(async (desafio2FA: string, code: string) => {
@@ -291,9 +297,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!validado.success) {
       throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, bruto)
     }
-    await confirmarSessaoAposLogin()
-    setUser(validado.data.data.usuario as UserProfile)
-    guardarPerfil(validado.data.data.usuario as UserProfile)
+    const perfil = (await confirmarSessaoAposLogin()) ?? (validado.data.data.usuario as UserProfile)
+    setUser(perfil)
+    guardarPerfil(perfil)
   }, [])
 
   const entrarComCodigo = useCallback(async (tokenDoLink: string, codigo: string) => {
@@ -306,9 +312,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!validado.success) {
       throw erroDeRespostaInvalida(MENSAGEM_RESPOSTA_INVALIDA, bruto)
     }
-    await confirmarSessaoAposLogin()
-    setUser(validado.data.data.usuario as UserProfile)
-    guardarPerfil(validado.data.data.usuario as UserProfile)
+    const perfil = (await confirmarSessaoAposLogin()) ?? (validado.data.data.usuario as UserProfile)
+    setUser(perfil)
+    guardarPerfil(perfil)
   }, [])
 
   /**

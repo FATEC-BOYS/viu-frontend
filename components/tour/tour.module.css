@@ -1,0 +1,78 @@
+/* As cenas do tour. As cores vêm dos tokens; só o fundo do palco é daqui. */
+.palco {
+  background-color: var(--fundo);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 50%) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, rgb(255 255 255 / 50%) 1.5px, transparent 1.5px);
+  background-size: 26px 26px;
+  transition: background-color 0.6s;
+}
+.rosa { --fundo: #ffd3e5; }
+.lilas { --fundo: #ddd0fa; }
+.manteiga { --fundo: #ffe9b0; }
+.menta { --fundo: #c5f0df; }
+:global(.dark) .palco {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 4%) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, rgb(255 255 255 / 4%) 1.5px, transparent 1.5px);
+}
+:global(.dark) .rosa { --fundo: #54304f; }
+:global(.dark) .lilas { --fundo: #3d2c63; }
+:global(.dark) .manteiga { --fundo: #28405e; }
+:global(.dark) .menta { --fundo: #22443c; }
+
+.cena { position: absolute; left: 50%; top: 50%; width: 360px; height: 380px; margin: -190px 0 0 -180px; }
+.peca { position: absolute; left: 0; top: 0; opacity: 0; font-weight: 600; color: var(--ink); will-change: transform, opacity; }
+
+.respira { animation: respira 3s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes respira { 50% { transform: scale(1.025, 0.975); } }
+.pata { width: 26px; fill: var(--pink-deep); }
+.cursor {
+  width: 44px;
+  fill: #5b4370;
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 5px 6px rgb(91 67 112 / 35%));
+}
+.faisca { width: 22px; fill: #ff8fc0; }
+.arte { width: 150px; height: 188px; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 5px #fff, var(--shadow-card); }
+.nome { transform-origin: 75px 160px; }
+.nomeMaior { transform: scale(1.55); }
+.zona {
+  display: flex; width: 236px; height: 262px; align-items: flex-end; justify-content: center; padding-bottom: 16px;
+  border: 3px dashed var(--lilac-deep); border-radius: 26px; background: var(--paper); color: var(--ink-soft); font-size: 15px; font-weight: 600;
+}
+.progresso { width: 170px; height: 12px; overflow: hidden; border-radius: 9px; background: var(--lilac-soft); box-shadow: 0 0 0 3px var(--sticker-outline); }
+.progresso i { display: block; height: 100%; transform-origin: left; background: repeating-linear-gradient(-45deg, #ff8fc0 0 8px, #ffb7d5 8px 16px); }
+.certo { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 50%; background: #4fc79b; color: #fff; box-shadow: 0 0 0 4px var(--sticker-outline); }
+.chip {
+  display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 10px 18px; border-radius: 99px;
+  background: var(--paper); font-size: 16px; box-shadow: 0 0 0 3px var(--lilac-deep), var(--shadow-card);
+}
+.chip svg { color: var(--lilac-deep); }
+.botao { white-space: nowrap; padding: 12px 22px; border-radius: 99px; font-size: 17px; box-shadow: var(--shadow-sticker); }
+.botaoLilas { background: linear-gradient(#a88be2, #8a67cf); color: #fff; }
+.botaoMenta { background: linear-gradient(#b5ecd6, #66d0a8); color: #14513b; }
+.botaoClaro { background: var(--paper); }
+.fone { width: 150px; height: 270px; padding: 8px 9px; border: 7px solid #5b4370; border-radius: 28px; background: var(--mint-soft); text-align: center; font-size: 13px; color: var(--ink-soft); box-shadow: var(--shadow-card); }
+:global(.dark) .fone { border-color: #120920; }
+.fone::before { content: ""; display: block; width: 44px; height: 6px; margin: 0 auto 16px; border-radius: 9px; background: #5b4370; }
+.recado { width: 118px; padding: 7px; border-radius: 15px 15px 15px 4px; background: var(--paper); font-size: 13px; font-weight: 600; line-height: 1.25; box-shadow: var(--shadow-card); }
+.recado svg { display: block; width: 100%; height: 86px; margin-bottom: 5px; border-radius: 9px; }
+.pino { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50% 50% 50% 5px; background: #d63f80; color: #fff; font-size: 15px; box-shadow: 0 0 0 3px #fff, 0 6px 12px rgb(91 67 112 / 30%); }
+.onda { width: 46px; height: 46px; border: 3px solid var(--pink-deep); border-radius: 50%; }
+.balao { white-space: nowrap; padding: 9px 13px; border-radius: 18px; font-size: 14px; font-weight: 700; line-height: 1.25; box-shadow: 0 0 0 3px var(--sticker-outline), var(--shadow-card); }
+.som { display: flex; height: 22px; align-items: center; gap: 3px; }
+.som i { width: 4px; border-radius: 4px; background: var(--lilac-deep); animation: som 0.7s ease-in-out infinite alternate; }
+@keyframes som { to { transform: scaleY(0.35); } }
+.selo { white-space: nowrap; padding: 5px 13px; border-radius: 99px; background: #ffe29a; color: #6d4a0c; font-size: 15px; box-shadow: var(--shadow-sticker-sm); }
+.carimbo { white-space: nowrap; padding: 7px 15px; border: 4px solid #1f9d70; border-radius: 12px; background: rgb(255 255 255 / 88%); color: #137a55; font-size: 22px; }
+.confete { width: 9px; height: 14px; border-radius: 3px; }
+.fala { padding: 9px 15px; border-radius: 18px 18px 18px 4px; background: var(--paper); font-size: 18px; box-shadow: var(--shadow-sticker-sm); }
+
+.texto > * { animation: sobe 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.texto > * + * { animation-delay: 0.08s; }
+@keyframes sobe { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .palco { transition: none; }
+  .respira, .som i, .texto > * { animation: none; }
+}
