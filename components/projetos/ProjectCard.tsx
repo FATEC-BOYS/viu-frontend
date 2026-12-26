@@ -64,9 +64,12 @@ export default function ProjectCard({
         }
       />
       <CardHeader className="pb-0">
-        <div className="flex min-w-0 items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1.5">
-            <CardTitle className="font-display text-lg font-semibold tracking-wide">
+        {/* O status em cima, e não ao lado: disputando a linha, ele espremia o
+            nome em uma palavra por linha ou ficava por cima dele. */}
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <StatusBadge status={p.status} />
+          <div className="w-full min-w-0 space-y-1.5">
+            <CardTitle className="line-clamp-2 break-words font-display text-lg font-semibold leading-snug tracking-wide" title={p.nome}>
               <Link href={`/projetos/${p.id}`} className="hover:underline focus:outline-none focus:underline">
                 {p.nome}
               </Link>
@@ -86,7 +89,6 @@ export default function ProjectCard({
               </span>
             </div>
           </div>
-          <StatusBadge status={p.status} />
         </div>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">

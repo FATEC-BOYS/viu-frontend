@@ -3,12 +3,14 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { CheckCircle2, Clock, Loader2, RefreshCw, XCircle } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 
 import PageHeader from '@/components/layout/PageHeader'
-import { FadeIn } from '@/components/layout/Motion'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import PageShell from '@/components/layout/PageShell'
+import Mascot from '@/components/atoms/Mascot'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import { cn } from '@/lib/utils'
 import { pagamentosApi, type Assinatura, type Vigencia } from '@/lib/pagamentos'
 
 /**
@@ -75,7 +77,8 @@ function ConfirmacaoAssinatura() {
   const aguardando = !ativa && !falhou
 
   return (
-    <FadeIn className="space-y-6 p-6">
+    <PageShell>
+      <div className="mx-auto w-full max-w-xl space-y-6">
       <PageHeader
         title={ativa ? 'Assinatura confirmada' : falhou ? 'Pagamento não concluído' : 'Confirmando pagamento'}
         description={
@@ -87,19 +90,11 @@ function ConfirmacaoAssinatura() {
         }
       />
 
-      <Card className="flex max-w-xl items-start gap-3 p-5">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted">
-          {ativa ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
-          ) : falhou ? (
-            <XCircle className="h-5 w-5 text-red-500" aria-hidden />
-          ) : (
-            <Clock className="h-5 w-5 text-amber-500" aria-hidden />
-          )}
-        </div>
+      <StitchedCard washi className={cn('items-center gap-4 px-6 py-8 text-center', ativa ? 'bg-mint-soft/60' : falhou ? 'bg-pink-soft/60' : 'bg-butter-soft/60')}>
+        <Mascot pose={ativa ? 'festa' : falhou ? 'dormindo' : 'oi'} size={140} decorative />
 
-        <div className="min-w-0 flex-1 space-y-3">
-          <p className="text-sm">
+        <div className="space-y-3">
+          <p className="font-semibold">
             {ativa
               ? `Plano ${assinatura?.plano?.nome ?? plano?.nome ?? 'contratado'} ativo.`
               : falhou
@@ -108,7 +103,7 @@ function ConfirmacaoAssinatura() {
           </p>
 
           {aguardando && (
-            <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+            <p className="text-sm font-semibold text-muted-foreground" role="status" aria-live="polite">
               {verificando
                 ? 'Verificando…'
                 : tentativas >= TENTATIVAS_MAX
@@ -117,30 +112,31 @@ function ConfirmacaoAssinatura() {
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             {ativa ? (
-              <Button asChild>
+              <StickerButton asChild>
                 <Link href="/assinaturas">Ver minha assinatura</Link>
-              </Button>
+              </StickerButton>
             ) : (
               <>
-                <Button onClick={() => verificar()} disabled={verificando} variant="outline">
+                <StickerButton tone="lilac" onClick={() => verificar()} disabled={verificando}>
                   {verificando ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden />
+                    <Loader2 className="animate-spin" aria-hidden />
                   ) : (
-                    <RefreshCw className="mr-1 h-4 w-4" aria-hidden />
+                    <RefreshCw aria-hidden />
                   )}
                   Verificar de novo
-                </Button>
-                <Button asChild variant="ghost">
+                </StickerButton>
+                <StickerButton asChild tone="ghost">
                   <Link href="/planos">Voltar para os planos</Link>
-                </Button>
+                </StickerButton>
               </>
             )}
           </div>
         </div>
-      </Card>
-    </FadeIn>
+      </StitchedCard>
+      </div>
+    </PageShell>
   )
 }
 

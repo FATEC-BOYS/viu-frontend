@@ -1,11 +1,12 @@
 'use client'
 
-import EmptyState from "@/components/layout/EmptyState";
-import { FadeIn } from "@/components/layout/Motion";
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { Scale, Plus, AlertTriangle, ShieldCheck, Clock, TrendingUp, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import PageHeader from '@/components/layout/PageHeader'
+import PageShell from '@/components/layout/PageShell'
+import EmptyState from '@/components/molecules/EmptyState'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -37,42 +38,17 @@ import { useAuth } from '@/contexts/AuthContext'
 
 // ---------- status helpers ----------
 
-const STATUS_CONFIG: Record<DisputaStatus, { label: string; color: string; icon: React.ReactNode }> = {
-  ABERTA: {
-    label: 'Aberta',
-    color: 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400',
-    icon: <AlertTriangle className="h-3 w-3" />,
-  },
-  EM_ANALISE: {
-    label: 'Em análise',
-    color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-400',
-    icon: <Clock className="h-3 w-3" />,
-  },
-  RESOLVIDA_DESIGNER: {
-    label: 'Resolvida (designer)',
-    color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
-    icon: <ShieldCheck className="h-3 w-3" />,
-  },
-  RESOLVIDA_CLIENTE: {
-    label: 'Resolvida (cliente)',
-    color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400',
-    icon: <ShieldCheck className="h-3 w-3" />,
-  },
-  ESCALADA: {
-    label: 'Escalada',
-    color: 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-400',
-    icon: <TrendingUp className="h-3 w-3" />,
-  },
+const STATUS_CONFIG: Record<DisputaStatus, { label: string; tom: 'pink' | 'butter' | 'mint' | 'sky' | 'lilac'; icone: React.ElementType }> = {
+  ABERTA: { label: 'Aberta', tom: 'pink', icone: AlertTriangle },
+  EM_ANALISE: { label: 'Em análise', tom: 'butter', icone: Clock },
+  RESOLVIDA_DESIGNER: { label: 'Resolvida (designer)', tom: 'mint', icone: ShieldCheck },
+  RESOLVIDA_CLIENTE: { label: 'Resolvida (cliente)', tom: 'sky', icone: ShieldCheck },
+  ESCALADA: { label: 'Escalada', tom: 'lilac', icone: TrendingUp },
 }
 
 function StatusChip({ status }: { status: DisputaStatus }) {
-  const cfg = STATUS_CONFIG[status]
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${cfg.color}`}>
-      {cfg.icon}
-      {cfg.label}
-    </span>
-  )
+  const { label, tom, icone: Icone } = STATUS_CONFIG[status]
+  return <Badge variant={tom}><Icone /> {label}</Badge>
 }
 
 // ---------- abrir disputa modal ----------
@@ -168,10 +144,10 @@ function AbrirDisputaModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="stitched max-h-[92dvh] overflow-y-auto rounded-[var(--radius)] p-6 sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Scale className="h-5 w-5 text-primary" />
+          <DialogTitle className="flex items-center gap-2 font-display text-xl">
+            <Scale className="h-5 w-5 text-pink-deep" />
             Registrar disputa
           </DialogTitle>
           <DialogDescription>
@@ -288,22 +264,22 @@ function AbrirDisputaModal({
             </p>
           </div>
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+          <div className="rounded-2xl bg-butter-soft px-4 py-3">
+            <p className="text-xs font-semibold">
               <strong>Aviso:</strong> a outra parte e a equipe do VIU são avisadas da abertura.
               A decisão e o destino de qualquer valor retido ficam registrados nesta tela.
             </p>
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="flex flex-wrap justify-end gap-3 pt-2">
+          <StickerButton tone="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
-          </Button>
-          <Button onClick={handleSubmit} disabled={!podeEnviar || enviando}>
-            {enviando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          </StickerButton>
+          <StickerButton onClick={handleSubmit} disabled={!podeEnviar || enviando}>
+            {enviando && <Loader2 className="animate-spin" />}
             Registrar disputa
-          </Button>
+          </StickerButton>
         </div>
       </DialogContent>
     </Dialog>
@@ -322,11 +298,9 @@ function AbrirDisputaModal({
  */
 function DisputaCard({
   disputa,
-  index,
   usuarioId,
 }: {
   disputa: Disputa
-  index: number
   usuarioId: string | null
 }) {
   const criadoEm = new Date(disputa.criadoEm).toLocaleDateString('pt-BR', {
@@ -346,20 +320,15 @@ function DisputaCard({
     disputa.abertaPorId === usuarioId ? 'Você' : (disputa.abertaPor?.nome ?? 'Outra parte')
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.06, type: 'spring', stiffness: 260, damping: 22 }}
-      className="rounded-xl border bg-card p-5 shadow-sm"
-    >
+    <StitchedCard className="gap-0 px-5 py-5 sm:px-6">
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <StatusChip status={disputa.status} />
-        <Badge variant="outline" className="text-xs">
+        <Badge variant="neutral">
           {formatDisputaTipo(disputa.tipo)}
         </Badge>
       </div>
 
-      <p className="mt-2 text-sm font-medium line-clamp-2">{disputa.descricao}</p>
+      <p className="mt-2 line-clamp-2 break-words font-semibold">{disputa.descricao}</p>
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span>Projeto: <strong className="text-foreground">{disputa.projeto?.nome ?? '—'}</strong></span>
@@ -369,19 +338,19 @@ function DisputaCard({
             `saldoBloqueado` era sempre 0. Com a fatura escolhida no modal,
             esta linha passa a ser o lugar onde a retenção fica visível. */}
         {disputa.saldoBloqueado > 0 && (
-          <span className="font-medium text-amber-600 dark:text-amber-400">
+          <span className="rounded-full bg-butter-soft px-2.5 font-bold text-foreground">
             Retido: {formatSaldoBloqueado(disputa.saldoBloqueado)}
           </span>
         )}
       </div>
 
       {disputa.resolucao && (
-        <div className="mt-3 rounded-md bg-muted/50 p-2.5">
+        <div className="mt-4 rounded-2xl bg-mint-soft px-4 py-3">
           <p className="mb-0.5 text-xs font-medium text-muted-foreground">Resolução:</p>
-          <p className="text-sm">{disputa.resolucao}</p>
+          <p className="text-sm font-semibold">{disputa.resolucao}</p>
         </div>
       )}
-    </motion.div>
+    </StitchedCard>
   )
 }
 
@@ -391,16 +360,18 @@ export default function DisputasPage() {
   const { user } = useAuth()
   const [disputas, setDisputas] = useState<Disputa[]>([])
   const [loading, setLoading] = useState(true)
+  const [erro, setErro] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState<DisputaStatus | 'todas'>('todas')
 
   const carregar = async () => {
     setLoading(true)
+    setErro(false)
     try {
       const lista = await protecaoApi.listarDisputas()
       setDisputas(lista)
     } catch {
-      toast.error('Erro ao carregar disputas')
+      setErro(true)
     } finally {
       setLoading(false)
     }
@@ -420,91 +391,68 @@ export default function DisputasPage() {
   const emAnalise = disputas.filter((d) => d.status === 'EM_ANALISE').length
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-        /*
-         * Empilha no telefone. Lado a lado, o botão come 290px dos 390 da tela
-         * e a frase de apoio desce em coluna de três palavras — cabe, então o
-         * detector de transbordo não acusa, mas ninguém lê. É o mesmo defeito
-         * que apareceu na "Zona de perigo" de /configuracoes.
-         */
-        className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
-      >
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-              <Scale className="h-5 w-5 text-primary" />
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight">Disputas</h1>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Registre uma divergência sobre um projeto e acompanhe a resposta e a análise.
-          </p>
-        </div>
-        <Button onClick={() => setModalOpen(true)} className="w-full sm:w-auto sm:shrink-0">
-          <Plus className="mr-2 h-4 w-4" />
-          Abrir disputa
-        </Button>
-      </motion.div>
+    <PageShell>
+      <PageHeader
+        title="Disputas"
+        description="Registre uma divergência sobre um projeto e acompanhe a resposta e a análise."
+        actions={
+          <StickerButton onClick={() => setModalOpen(true)}>
+            <Plus />
+            Abrir disputa
+          </StickerButton>
+        }
+      />
 
-      {/* Stats */}
-      {!loading && disputas.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
-          className="grid grid-cols-3 gap-3"
-        >
-          {[
-            { label: 'Total', value: disputas.length, color: 'text-foreground' },
-            { label: 'Abertas', value: abertas, color: 'text-red-600 dark:text-red-400' },
-            { label: 'Em análise', value: emAnalise, color: 'text-yellow-600 dark:text-yellow-400' },
-          ].map((stat) => (
-            <div key={stat.label} className="rounded-xl border bg-card p-4 text-center">
-              <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{stat.label}</p>
-            </div>
-          ))}
-        </motion.div>
-      )}
+      {!loading && !erro && disputas.length > 0 && (
+        <>
+          <dl className="grid max-w-2xl grid-cols-3 gap-3 text-center">
+            {[
+              { rotulo: 'Total', valor: disputas.length, tom: 'bg-lilac-soft' },
+              { rotulo: 'Abertas', valor: abertas, tom: 'bg-pink-soft' },
+              { rotulo: 'Em análise', valor: emAnalise, tom: 'bg-butter-soft' },
+            ].map((n) => (
+              <div key={n.rotulo} className={`flex flex-col-reverse rounded-2xl px-2 py-3 shadow-sticker-sm ${n.tom}`}>
+                <dt className="text-xs font-bold text-ink/75">{n.rotulo}</dt>
+                <dd className="font-display text-2xl font-semibold leading-none">{n.valor}</dd>
+              </div>
+            ))}
+          </dl>
 
-      {/* Filtros por status */}
-      {!loading && disputas.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {(['todas', 'ABERTA', 'EM_ANALISE', 'RESOLVIDA_DESIGNER', 'RESOLVIDA_CLIENTE', 'ESCALADA'] as const).map(
-            (s) => (
-              <motion.button
+          <div role="group" aria-label="Filtrar por status" className="flex flex-wrap gap-2">
+            {(['todas', 'ABERTA', 'EM_ANALISE', 'RESOLVIDA_DESIGNER', 'RESOLVIDA_CLIENTE', 'ESCALADA'] as const).map((s) => (
+              <button
                 key={s}
-                layoutId={`filter-${s}`}
+                type="button"
+                aria-pressed={statusFilter === s}
                 onClick={() => setStatusFilter(s)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors border ${
+                className={`min-h-9 rounded-full border-2 px-3.5 font-display text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   statusFilter === s
-                    ? 'bg-primary text-primary-foreground border-primary'
-                    : 'bg-background text-muted-foreground border-border hover:border-foreground'
+                    ? 'border-transparent bg-lilac text-[#46307a] shadow-sticker-sm dark:text-[#e6dbff]'
+                    : 'border-dashed border-stitch bg-paper hover:bg-lilac-soft'
                 }`}
-                whileTap={{ scale: 0.95 }}
               >
                 {s === 'todas' ? 'Todas' : formatDisputaStatus(s)}
-              </motion.button>
-            ),
-          )}
-        </div>
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
-      {/* Lista */}
       {loading ? (
-        <div className="space-y-3">
+        <div role="status" aria-label="Carregando disputas" className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 rounded-xl border bg-muted/30 animate-pulse" />
+            <div key={i} className="h-28 animate-pulse rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/50" />
           ))}
         </div>
+      ) : erro ? (
+        /* Falha de leitura não é "nenhuma disputa": quem tem dinheiro retido
+           leria que está tudo em ordem. */
+        <StitchedCard className="items-center gap-3 px-6 py-10 text-center">
+          <p className="font-display text-lg font-semibold">Não foi possível carregar suas disputas</p>
+          <StickerButton tone="ghost" onClick={() => void carregar()}>Tentar de novo</StickerButton>
+        </StitchedCard>
       ) : filtradas.length === 0 ? (
         <EmptyState
-          icon={ShieldCheck}
           title={statusFilter === 'todas' ? 'Nenhuma disputa registrada' : 'Nenhuma disputa com esse status'}
           description={
             statusFilter === 'todas'
@@ -513,13 +461,11 @@ export default function DisputasPage() {
           }
         />
       ) : (
-        <AnimatePresence mode="popLayout">
-          <div className="space-y-3">
-            {filtradas.map((d, i) => (
-              <DisputaCard key={d.id} disputa={d} index={i} usuarioId={user?.id ?? null} />
-            ))}
-          </div>
-        </AnimatePresence>
+        <div className="space-y-4">
+          {filtradas.map((d) => (
+            <DisputaCard key={d.id} disputa={d} usuarioId={user?.id ?? null} />
+          ))}
+        </div>
       )}
 
       <AbrirDisputaModal
@@ -527,6 +473,6 @@ export default function DisputasPage() {
         onOpenChange={setModalOpen}
         onSuccess={handleNovaDisputa}
       />
-    </FadeIn>
+    </PageShell>
   )
 }

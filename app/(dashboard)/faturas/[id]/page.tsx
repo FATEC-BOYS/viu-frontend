@@ -5,10 +5,14 @@ import { useParams, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import {
-  ArrowLeft, CheckCircle2, Clock, Copy, Loader2,
+  ArrowLeft, Check, CheckCircle2, Clock, Copy, Loader2,
   Smartphone, Zap, AlertCircle, XCircle, AlertTriangle, RefreshCw
 } from 'lucide-react'
 import StickerButton from '@/components/atoms/StickerButton'
+import Mascot from '@/components/atoms/Mascot'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import StitchedInput from '@/components/atoms/StitchedInput'
+import PageShell from '@/components/layout/PageShell'
 import QrPix from '@/components/pix/QrPix'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -17,6 +21,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { pagamentosApi, Fatura, PixPaymentResult } from '@/lib/pagamentos'
 import { useAuth } from '@/contexts/AuthContext'
+import { cn } from '@/lib/utils'
 
 type Step = 'detail' | 'cpf' | 'qr' | 'success'
 
@@ -24,32 +29,27 @@ function StepIndicator({ current }: { current: Step }) {
   const steps: { id: Step; label: string }[] = [
     { id: 'detail', label: 'Fatura' },
     { id: 'cpf', label: 'Dados' },
-    { id: 'qr', label: 'PIX' },
+    { id: 'qr', label: 'Pix' },
     { id: 'success', label: 'Pago' },
   ]
   const idx = steps.findIndex(s => s.id === current)
   return (
-    <div className="flex items-center gap-1">
+    <ol className="flex items-center gap-1.5" aria-label={`Passo ${idx + 1} de ${steps.length}: ${steps[idx].label}`}>
       {steps.map((step, i) => (
-        <div key={step.id} className="flex items-center">
-          <motion.div
-            animate={{
-              scale: i === idx ? 1.1 : 1,
-              backgroundColor: i < idx ? 'oklch(0.74 0.22 35)' : i === idx ? 'oklch(0.74 0.22 35)' : 'oklch(0.3 0 0)'
-            }}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-          >
-            {i < idx ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}
-          </motion.div>
-          {i < steps.length - 1 && (
-            <motion.div
-              animate={{ backgroundColor: i < idx ? 'oklch(0.74 0.22 35)' : 'oklch(0.25 0 0)' }}
-              className="w-8 h-0.5 mx-1"
-            />
+        <li
+          key={step.id}
+          aria-hidden
+          className={cn(
+            'grid h-7 place-items-center rounded-full font-display text-xs font-semibold transition-all duration-300 motion-reduce:transition-none',
+            i === idx ? 'bg-pink px-3 text-[#5c1f3d] shadow-sticker-sm' : 'w-7',
+            i < idx && 'bg-mint text-[#123f30]',
+            i > idx && 'border-2 border-dashed border-stitch text-muted-foreground',
           )}
-        </div>
+        >
+          {i < idx ? <Check className="size-3.5" strokeWidth={3} /> : i === idx ? step.label : i + 1}
+        </li>
       ))}
-    </div>
+    </ol>
   )
 }
 
@@ -102,41 +102,33 @@ function QrCodeDisplay({ qrCodeText }: { qrCodeText: string }) {
 
 function SuccessAnimation() {
   return (
-    <motion.div
-      className="flex flex-col items-center gap-4 py-8"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <StitchedCard washi className="items-center gap-2 bg-mint-soft/60 px-6 py-9 text-center">
+      <Mascot pose="festa" size={150} decorative />
+      <h2 className="font-display text-2xl font-semibold">Pagamento confirmado! ♡</h2>
+      <p className="text-sm font-semibold text-muted-foreground">Sua fatura foi marcada como paga.</p>
+    </StitchedCard>
+  )
+}
+
+/** Um aviso da tela, com o ícone dizendo o tom. */
+function Aviso({ tom, icone: Icone, children }: {
+  tom: 'espera' | 'erro' | 'feito'
+  icone: React.ElementType
+  children: React.ReactNode
+}) {
+  return (
+    <div
+      role={tom === 'erro' ? 'alert' : undefined}
+      className={cn(
+        'flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold',
+        tom === 'espera' && 'bg-butter-soft',
+        tom === 'erro' && 'border-2 border-dashed border-pink bg-pink-soft',
+        tom === 'feito' && 'bg-mint-soft',
+      )}
     >
-      <div className="relative">
-        {/* Radiating rings */}
-        {[1, 2, 3].map(i => (
-          <motion.div
-            key={i}
-            className="absolute inset-0 rounded-full border-2 border-emerald-500"
-            initial={{ scale: 1, opacity: 0.6 }}
-            animate={{ scale: 1 + i * 0.5, opacity: 0 }}
-            transition={{ duration: 1.2, delay: i * 0.2, repeat: Infinity }}
-          />
-        ))}
-        <motion.div
-          className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center"
-          initial={{ scale: 0, rotate: -180 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-        >
-          <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />
-        </motion.div>
-      </div>
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="text-center"
-      >
-        <h3 className="text-lg font-bold">Pagamento confirmado!</h3>
-        <p className="text-sm text-muted-foreground mt-1">Sua fatura foi marcada como paga.</p>
-      </motion.div>
-    </motion.div>
+      <Icone aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>{children}</div>
+    </div>
   )
 }
 
@@ -229,8 +221,8 @@ export default function FaturaDetailPage() {
        * repetir nunca funcionava: era um convite a tentar para sempre.
        */
       const mensagem = erro instanceof Error ? erro.message : ''
-      setErroPagamento(mensagem || 'Não foi possível gerar o PIX.')
-      toast.error(mensagem || 'Não foi possível gerar o PIX.')
+      setErroPagamento(mensagem || 'Não foi possível gerar o Pix.')
+      toast.error(mensagem || 'Não foi possível gerar o Pix.')
     } finally {
       setPaying(false)
     }
@@ -264,12 +256,13 @@ export default function FaturaDetailPage() {
   const ehDesigner = !!usuarioId && fatura.designer.id === usuarioId
 
   return (
-    <div className="p-6 max-w-lg space-y-6">
+    <PageShell>
+      <div className="mx-auto w-full max-w-lg space-y-6">
       {/* Back + steps */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between"
+        className="flex flex-wrap items-center justify-between gap-3"
       >
         {/*
           Um botão rotulado com um destino tem que ir ao destino. Era
@@ -298,17 +291,13 @@ export default function FaturaDetailPage() {
             transition={{ type: 'spring', stiffness: 300, damping: 26 }}
             className="space-y-5"
           >
-            <div className="rounded-2xl border border-border/60 overflow-hidden">
-              <div className="bg-muted/50 p-5">
-                <p className="text-xs text-muted-foreground mb-1">Fatura</p>
-                <h2 className="text-lg font-bold">{fatura.projeto.nome}</h2>
-                {fatura.descricao && <p className="text-sm text-muted-foreground mt-1">{fatura.descricao}</p>}
+            <StitchedCard washi className="gap-0 p-0">
+              <div className="rounded-t-[var(--radius)] bg-lilac-soft/60 px-6 pb-5 pt-6">
+                <h1 className="font-display text-lg font-semibold leading-tight">{fatura.projeto.nome}</h1>
+                {fatura.descricao && <p className="mt-1 text-sm font-semibold text-muted-foreground">{fatura.descricao}</p>}
+                <p className="mt-3 font-display text-4xl font-semibold leading-none tabular-nums">{fatura.valorFormatado}</p>
               </div>
-              <div className="p-5 space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Valor total</span>
-                  <span className="text-sm font-semibold tabular-nums">{fatura.valorFormatado}</span>
-                </div>
+              <div className="space-y-4 px-6 py-5">
 
                 {/*
                   A quebra entre taxa e líquido só chega no payload de quem ela
@@ -341,18 +330,18 @@ export default function FaturaDetailPage() {
                 */}
                 {fatura.dataVencimentoFormatada && (
                   <>
-                    <Separator />
+                    {fatura.taxaPlataformaFormatada && <Separator />}
                     <div className="flex justify-between">
                       <span className="text-sm text-muted-foreground">
                         {fatura.vencida ? 'Venceu em' : 'Vence em'}
                       </span>
-                      <span className={`text-sm tabular-nums ${fatura.vencida ? 'font-medium text-red-600 dark:text-red-400' : ''}`}>
+                      <span className={`text-sm tabular-nums ${fatura.vencida ? 'font-semibold text-destructive' : ''}`}>
                         {fatura.dataVencimentoFormatada}
                       </span>
                     </div>
                   </>
                 )}
-                <Separator />
+                {(fatura.dataVencimentoFormatada || fatura.taxaPlataformaFormatada) && <Separator />}
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     <p className="text-xs text-muted-foreground">Cliente</p>
@@ -364,7 +353,7 @@ export default function FaturaDetailPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </StitchedCard>
 
             {fatura.recebimentoDireto && fatura.status === 'PENDENTE' && (
               <p className="text-sm text-muted-foreground">
@@ -387,30 +376,26 @@ export default function FaturaDetailPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 }}
               >
-                <Button className="w-full rounded-xl gap-2" onClick={() => setStep('cpf')}>
-                  <Zap className="h-4 w-4" />
-                  Pagar com PIX
-                </Button>
+                <StickerButton size="lg" className="w-full" onClick={() => setStep('cpf')}>
+                  <Zap />
+                  Pagar com Pix
+                </StickerButton>
               </motion.div>
             )}
 
             {fatura.status === 'PENDENTE' && !ehCliente && (
-              <div className="flex items-start gap-2 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+              <Aviso tom="espera" icone={Clock}>
                 <p>
                   {ehDesigner
                     ? `Aguardando o pagamento de ${fatura.cliente.nome}. Você recebe ${fatura.valorLiquidoDesignerFormatado} assim que a fatura for paga.`
                     : `Aguardando o pagamento de ${fatura.cliente.nome}.`}
                 </p>
-              </div>
+              </Aviso>
             )}
             {fatura.status !== 'PENDENTE' && (
-              <div className={`flex items-center gap-2 p-3 rounded-xl text-sm ${
-                fatura.status === 'PAGA' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-muted text-muted-foreground'
-              }`}>
-                {fatura.status === 'PAGA' ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+              <Aviso tom={fatura.status === 'PAGA' ? 'feito' : 'espera'} icone={fatura.status === 'PAGA' ? CheckCircle2 : XCircle}>
                 {fatura.status === 'PAGA' ? 'Esta fatura já foi paga.' : `Fatura ${fatura.status.toLowerCase()}.`}
-              </div>
+              </Aviso>
             )}
           </motion.div>
         )}
@@ -426,40 +411,36 @@ export default function FaturaDetailPage() {
             className="space-y-5"
           >
             <div>
-              <h2 className="text-lg font-bold">Dados do pagador</h2>
-              <p className="text-sm text-muted-foreground mt-1">Necessário para emissão do PIX.</p>
+              <h1 className="font-display text-2xl font-semibold">Dados do pagador</h1>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">O CPF é necessário para gerar o Pix.</p>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="cpf">CPF</Label>
-              <Input
+              <StitchedInput
                 id="cpf"
                 placeholder="000.000.000-00"
                 value={cpf}
                 onChange={e => setCpf(formatCpf(e.target.value))}
-                className="rounded-xl"
                 inputMode="numeric"
               />
             </div>
 
             {erroPagamento && (
-              <div className="flex items-start gap-2 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <p>{erroPagamento}</p>
-              </div>
+              <Aviso tom="erro" icone={AlertCircle}>{erroPagamento}</Aviso>
             )}
 
             <div className="flex gap-3">
-              <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setStep('detail')}>
+              <StickerButton tone="ghost" className="flex-1" onClick={() => setStep('detail')}>
                 Voltar
-              </Button>
-              <Button
-                className="flex-1 rounded-xl"
+              </StickerButton>
+              <StickerButton
+                className="flex-1"
                 onClick={handlePagar}
                 disabled={paying || cpf.replace(/\D/g, '').length !== 11}
               >
-                {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Gerar QR Code'}
-              </Button>
+                {paying ? <><Loader2 className="animate-spin" /> Gerando…</> : 'Gerar QR Code'}
+              </StickerButton>
             </div>
           </motion.div>
         )}
@@ -482,25 +463,22 @@ export default function FaturaDetailPage() {
                * possível: a fatura ficava impedida de ser paga para sempre.
                */
               <div className="space-y-4">
-                <div className="flex items-start gap-2 rounded-xl bg-muted p-3 text-sm">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <p className="text-muted-foreground">
-                    O prazo deste QR acabou. Gere outro para pagar — a fatura continua aberta.
-                  </p>
-                </div>
-                <Button
-                  className="w-full rounded-xl gap-2"
+                <Aviso tom="espera" icone={AlertTriangle}>
+                  O prazo deste QR acabou. Gere outro para pagar: a fatura continua aberta.
+                </Aviso>
+                <StickerButton
+                  className="w-full"
                   onClick={() => { setPix(null); setQrExpirado(false); setStep('cpf') }}
                 >
-                  <RefreshCw className="h-4 w-4" />
+                  <RefreshCw />
                   Gerar novo QR
-                </Button>
+                </StickerButton>
               </div>
             ) : (
               <>
                 <div>
-                  <h2 className="text-lg font-bold">Pague com PIX</h2>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <h1 className="font-display text-2xl font-semibold">Pague com Pix</h1>
+                  <p className="mt-1 text-sm font-semibold text-muted-foreground">
                     {/*
                       O prazo que o QR realmente tem. Vinha recalculado como
                       `agora + 24h` a cada resposta, então quem gerava às 10h e
@@ -514,15 +492,10 @@ export default function FaturaDetailPage() {
                   </p>
                 </div>
                 <QrCodeDisplay qrCodeText={pix.qrCodeText} />
-                <div className="flex items-center gap-2 justify-center text-xs text-muted-foreground">
-                  <motion.div
-                    animate={{ opacity: [1, 0.3, 1] }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                  >
-                    <Clock className="h-3.5 w-3.5" />
-                  </motion.div>
-                  Verificando pagamento automaticamente...
-                </div>
+                <p className="flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
+                  <Clock aria-hidden className="h-3.5 w-3.5 animate-pulse motion-reduce:animate-none" />
+                  Verificando o pagamento automaticamente…
+                </p>
               </>
             )}
           </motion.div>
@@ -538,12 +511,13 @@ export default function FaturaDetailPage() {
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
           >
             <SuccessAnimation />
-            <Button className="w-full rounded-xl mt-6" onClick={() => router.push('/faturas')}>
+            <StickerButton tone="lilac" className="mt-6 w-full" onClick={() => router.push('/faturas')}>
               Ver todas as faturas
-            </Button>
+            </StickerButton>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </PageShell>
   )
 }

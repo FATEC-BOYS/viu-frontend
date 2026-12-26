@@ -95,16 +95,16 @@ export default function AprovacaoPanel({
                     : "ninguém foi convidado para aprovar ainda";
 
             return (
-              <li key={it.aprovacaoId} className="flex items-center gap-3 px-3 py-3">
+              <li key={it.aprovacaoId} className="flex items-center gap-3 px-3 py-3 max-sm:flex-wrap">
                 {/* Ver ArtesDenseList: `<Image>` cru derruba a página em host não
                     declarado; `Thumb` transforma a falha em ícone. */}
                 <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-canvas shadow-sticker-sm ring-2 ring-white dark:ring-white/20">
                   <Thumb src={it.previewUrl} alt={it.arteNome} sizes="48px" iconClassName="h-4 w-4" />
                 </div>
 
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-sm:basis-[60%]">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="truncate font-display font-semibold">{it.arteNome}</span>
+                    <span className="max-w-full truncate font-display font-semibold">{it.arteNome}</span>
                     {/*
                       Contornado, não preenchido. O verde sólido disputava o
                       destaque com "Solicitar aprovação", que é a ação da aba —

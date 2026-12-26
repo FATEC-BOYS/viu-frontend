@@ -169,7 +169,7 @@ export default function ConvitesPage() {
                   {projetos.length}
                 </Badge>
               </h2>
-              <ul className="grid gap-4 pt-1">
+              <ul className="space-y-4 pt-1">
                 {projetos.map((convite, indice) => (
                   <li key={convite.id}>
                     <StitchedCard
@@ -231,7 +231,7 @@ export default function ConvitesPage() {
                   {equipes.length}
                 </Badge>
               </h2>
-              <ul className="grid gap-4 pt-1">
+              <ul className="space-y-4 pt-1">
                 {equipes.map((convite, indice) => (
                   <li key={convite.id}>
                     <StitchedCard

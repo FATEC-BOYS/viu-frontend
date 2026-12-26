@@ -4,7 +4,8 @@ import { MobileNav } from '@/components/layout/MobileNav'
 import SignOutButton from '@/components/layout/SignOutButton'
 import { EmailVerificationBanner } from '@/components/layout/EmailVerificationBanner'
 import BuscaGlobal from '@/components/layout/BuscaGlobal'
-import BotaoAjuda from '@/components/suporte/BotaoAjuda'
+import AjudaProvider from '@/components/suporte/AjudaProvider'
+import BotaoAjuda, { BotaoAjudaTopo } from '@/components/suporte/BotaoAjuda'
 import TourDoViu from '@/components/tour/TourDoViu'
 import { FaixaImpersonacao } from '@/components/layout/FaixaImpersonacao'
 
@@ -14,6 +15,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   return (
+    <AjudaProvider>
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Abaixo de `md` a barra sai do fluxo e vira gaveta — ver MobileNav. */}
       <div className="hidden shrink-0 md:flex">
@@ -27,6 +29,7 @@ export default function DashboardLayout({
           <MobileNav />
           <div className="ml-auto flex items-center gap-2">
             <BuscaGlobal />
+            <BotaoAjudaTopo />
             <SignOutButton />
           </div>
         </header>
@@ -36,5 +39,6 @@ export default function DashboardLayout({
       <BotaoAjuda />
       <TourDoViu />
     </div>
+    </AjudaProvider>
   )
 }

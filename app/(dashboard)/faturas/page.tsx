@@ -1,71 +1,61 @@
 'use client'
 
-import PageHeader from "@/components/layout/PageHeader";
-import { FadeIn } from "@/components/layout/Motion";
-import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import {
-  Receipt, CheckCircle2, Clock, XCircle, RotateCcw,
-  Loader2, AlertCircle, ChevronRight, AlertTriangle
-} from 'lucide-react'
+import { Receipt, CheckCircle2, Clock, XCircle, RotateCcw, ChevronRight, AlertTriangle } from 'lucide-react'
+import StickerButton from '@/components/atoms/StickerButton'
+import StitchedCard from '@/components/atoms/StitchedCard'
+import PageHeader from '@/components/layout/PageHeader'
+import PageShell from '@/components/layout/PageShell'
+import EmptyState from '@/components/molecules/EmptyState'
+import { Badge } from '@/components/ui/badge'
 import { pagamentosApi, formatReais, Fatura, FaturaStatus } from '@/lib/pagamentos'
 import { useAuth } from '@/contexts/AuthContext'
 
-const STATUS_CFG: Record<FaturaStatus, { label: string; icon: React.ElementType; cls: string }> = {
-  PENDENTE: { label: 'Pendente', icon: Clock, cls: 'text-amber-400 bg-amber-400/10' },
-  PAGA: { label: 'Paga', icon: CheckCircle2, cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' },
-  CANCELADA: { label: 'Cancelada', icon: XCircle, cls: 'text-red-400 bg-red-400/10' },
-  ESTORNADA: { label: 'Estornada', icon: RotateCcw, cls: 'text-purple-400 bg-purple-400/10' },
+const STATUS_CFG: Record<FaturaStatus, { label: string; icon: React.ElementType; tom: 'butter' | 'mint' | 'neutral' | 'lilac' }> = {
+  PENDENTE: { label: 'Pendente', icon: Clock, tom: 'butter' },
+  PAGA: { label: 'Paga', icon: CheckCircle2, tom: 'mint' },
+  CANCELADA: { label: 'Cancelada', icon: XCircle, tom: 'neutral' },
+  ESTORNADA: { label: 'Estornada', icon: RotateCcw, tom: 'lilac' },
 }
 
 function StatusChip({ status }: { status: FaturaStatus }) {
-  const { label, icon: Icon, cls } = STATUS_CFG[status]
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${cls}`}>
-      <Icon className="h-3 w-3" />
-      {label}
-    </span>
-  )
+  const { label, icon: Icon, tom } = STATUS_CFG[status]
+  return <Badge variant={tom} className="shrink-0"><Icon /> {label}</Badge>
 }
 
-function FaturaRow({ fatura, index, tipo }: { fatura: Fatura; index: number; tipo: 'cliente' | 'designer' }) {
+function FaturaRow({ fatura, tipo }: { fatura: Fatura; tipo: 'cliente' | 'designer' }) {
   const vencida = Boolean(fatura.vencida)
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -12 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.06, type: 'spring', stiffness: 300, damping: 24 }}
-    >
-      <Link href={`/faturas/${fatura.id}`}>
-        <div className="group flex items-center gap-4 p-4 rounded-xl border border-border/60 bg-card hover:bg-accent/30 cursor-pointer card-interativo">
-          <div className="p-2 rounded-lg bg-muted flex-shrink-0">
-            <Receipt className="h-4 w-4 text-muted-foreground" />
+    <Link href={`/faturas/${fatura.id}`} className="block rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <StitchedCard className="group gap-0 px-4 py-4 transition-transform hover:-translate-y-0.5 sm:px-5">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-lilac-soft">
+            <Receipt className="h-4 w-4 text-lilac-deep" />
           </div>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
-              <p className="text-sm font-medium truncate">{fatura.projeto.nome}</p>
+          {/* No telefone o valor desce: lado a lado, sobrava uma palavra por linha. */}
+          <div className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="max-w-full truncate font-display font-semibold">{fatura.projeto.nome}</p>
               {/*
                 Vencida no lugar de "Pendente": são a mesma linha do banco, mas
                 não a mesma situação para quem lê. Antes a tela dizia "Pendente"
                 e, em cinza, "Vence 15 de set." — cinco dias depois do dia 15.
               */}
               {vencida ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
-                  <AlertTriangle className="h-3 w-3" />
-                  Vencida
-                </span>
+                <Badge variant="pink" className="shrink-0"><AlertTriangle /> Vencida</Badge>
               ) : (
                 <StatusChip status={fatura.status} />
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               {tipo === 'cliente' ? `Designer: ${fatura.designer.nome}` : `Cliente: ${fatura.cliente.nome}`}
               {fatura.dataVencimentoFormatada && (
                 <>
                   {' · '}
-                  <span className={vencida ? 'text-red-600 dark:text-red-400' : undefined}>
+                  <span className={vencida ? 'text-destructive' : undefined}>
                     {vencida ? 'Venceu' : 'Vence'} {fatura.dataVencimentoFormatada}
                   </span>
                 </>
@@ -73,8 +63,8 @@ function FaturaRow({ fatura, index, tipo }: { fatura: Fatura; index: number; tip
             </p>
           </div>
 
-          <div className="text-right flex-shrink-0">
-            <p className="text-sm font-semibold tabular-nums">{fatura.valorFormatado}</p>
+          <div className="shrink-0 sm:text-right">
+            <p className="font-display text-lg font-semibold leading-tight tabular-nums">{fatura.valorFormatado}</p>
             {/*
               O líquido só existe no payload de quem ele diz respeito — o
               servidor não o manda para o cliente. Testar a presença é mais
@@ -87,10 +77,12 @@ function FaturaRow({ fatura, index, tipo }: { fatura: Fatura; index: number; tip
             )}
           </div>
 
-          <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0" />
+          </div>
+
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
         </div>
-      </Link>
-    </motion.div>
+      </StitchedCard>
+    </Link>
   )
 }
 
@@ -124,7 +116,7 @@ export default function FaturasPage() {
   // nova a cada render, e com ela na lista o efeito refazia a busca à toa.
   const usuarioId = (user as any)?.id as string | undefined
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
     if (!usuarioId) return
     setLoading(true)
     setError(null)
@@ -133,6 +125,7 @@ export default function FaturasPage() {
       .catch(() => setError('Erro ao carregar faturas'))
       .finally(() => setLoading(false))
   }, [usuarioId, tipo])
+  useEffect(carregar, [carregar])
 
   const pendentes = faturas.filter(f => f.status === 'PENDENTE')
   const pagas = faturas.filter(f => f.status === 'PAGA')
@@ -150,94 +143,68 @@ export default function FaturasPage() {
   const totalVencido = vencidas.reduce((soma, f) => soma + f.valor, 0)
 
   return (
-    <FadeIn className="mx-auto w-full max-w-3xl p-6 space-y-6">
-      {/* O rótulo passa a ser sobre dinheiro, não sobre identidade: era
-          justamente "Como cliente / Como designer" que fazia quem entrava
-          parar para lembrar que tipo de conta tinha. */}
-      <PageHeader
-        title="Faturas"
-        description={ehDesigner ? 'O que você tem a receber.' : 'O que você tem a pagar.'}
-      />
+    <PageShell>
+      <div className="mx-auto w-full max-w-3xl space-y-6">
+        {/* O rótulo passa a ser sobre dinheiro, não sobre identidade: era
+            justamente "Como cliente / Como designer" que fazia quem entrava
+            parar para lembrar que tipo de conta tinha. */}
+        <PageHeader
+          title="Faturas"
+          description={ehDesigner ? 'O que você tem a receber.' : 'O que você tem a pagar.'}
+        />
 
-      {pendentes.length > 0 && (
-        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-xl border border-border/60 bg-card px-4 py-3">
-          <div>
-            <p className="text-xs text-muted-foreground">
-              {ehDesigner ? 'A receber' : 'A pagar'}
-            </p>
-            <p className="text-xl font-semibold tabular-nums">{formatReais(totalPendente)}</p>
-          </div>
-          {vencidas.length > 0 && (
+        {pendentes.length > 0 && (
+          <StitchedCard washi className="flex-row flex-wrap items-end gap-x-10 gap-y-3 bg-lilac-soft/60 px-6 py-5">
             <div>
-              <p className="text-xs text-muted-foreground">
-                {vencidas.length === 1 ? '1 vencida' : `${vencidas.length} vencidas`}
-              </p>
-              <p className="text-xl font-semibold tabular-nums text-red-600 dark:text-red-400">
-                {formatReais(totalVencido)}
-              </p>
+              <p className="text-sm font-semibold text-muted-foreground">{ehDesigner ? 'A receber' : 'A pagar'}</p>
+              <p className="font-display text-3xl font-semibold leading-tight tabular-nums">{formatReais(totalPendente)}</p>
             </div>
-          )}
-        </div>
-      )}
-
-      <AnimatePresence mode="wait">
-        {loading ? (
-          <motion.div key="load" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="flex justify-center py-16">
-            <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
-          </motion.div>
-        ) : error ? (
-          <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="flex flex-col items-center py-16 gap-2 text-muted-foreground">
-            <AlertCircle className="h-7 w-7" />
-            <p className="text-sm">{error}</p>
-          </motion.div>
-        ) : faturas.length === 0 ? (
-          <motion.div key="empty" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            className="text-center py-16 text-muted-foreground">
-            <Receipt className="h-8 w-8 mx-auto mb-3 opacity-40" />
-            <p className="text-sm">
-              {ehDesigner
-                ? 'Nenhuma fatura emitida ainda. Elas nascem de um projeto entregue.'
-                : 'Nenhuma fatura para pagar.'}
-            </p>
-          </motion.div>
-        ) : (
-          <motion.div key={tipo} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="space-y-6">
-            {pendentes.length > 0 && (
-              <section>
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                  Pendentes ({pendentes.length})
-                </h2>
-                <div className="space-y-2">
-                  {pendentes.map((f, i) => <FaturaRow key={f.id} fatura={f} index={i} tipo={tipo} />)}
-                </div>
-              </section>
+            {vencidas.length > 0 && (
+              <div>
+                <p className="text-sm font-semibold text-muted-foreground">
+                  {vencidas.length === 1 ? '1 vencida' : `${vencidas.length} vencidas`}
+                </p>
+                <p className="font-display text-2xl font-semibold leading-tight tabular-nums text-destructive">
+                  {formatReais(totalVencido)}
+                </p>
+              </div>
             )}
-            {pagas.length > 0 && (
-              <section>
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                  Pagas ({pagas.length})
-                </h2>
-                <div className="space-y-2">
-                  {pagas.map((f, i) => <FaturaRow key={f.id} fatura={f} index={pendentes.length + i} tipo={tipo} />)}
-                </div>
-              </section>
-            )}
-            {outras.length > 0 && (
-              <section>
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                  Outras
-                </h2>
-                <div className="space-y-2">
-                  {outras.map((f, i) => <FaturaRow key={f.id} fatura={f} index={pendentes.length + pagas.length + i} tipo={tipo} />)}
-                </div>
-              </section>
-            )}
-          </motion.div>
+          </StitchedCard>
         )}
-      </AnimatePresence>
-    </FadeIn>
+
+        {loading ? (
+          <div role="status" aria-label="Carregando faturas" className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-20 animate-pulse rounded-[var(--radius)] border-2 border-dashed border-stitch bg-lilac-soft/50" />
+            ))}
+          </div>
+        ) : error ? (
+          <StitchedCard className="items-center gap-3 px-6 py-10 text-center">
+            <p className="font-display text-lg font-semibold">Não foi possível carregar suas faturas</p>
+            <StickerButton tone="ghost" onClick={carregar}>Tentar de novo</StickerButton>
+          </StitchedCard>
+        ) : faturas.length === 0 ? (
+          <EmptyState
+            title={ehDesigner ? 'Nenhuma fatura emitida ainda' : 'Nenhuma fatura para pagar'}
+            description={ehDesigner ? 'Elas nascem de um projeto entregue.' : 'Quando um designer te cobrar pelo VIU, ela aparece aqui.'}
+          />
+        ) : (
+          <div className="space-y-7">
+            {[
+              { titulo: `Pendentes (${pendentes.length})`, lista: pendentes },
+              { titulo: `Pagas (${pagas.length})`, lista: pagas },
+              { titulo: 'Outras', lista: outras },
+            ].filter((g) => g.lista.length > 0).map((g) => (
+              <section key={g.titulo}>
+                <h2 className="mb-3 font-display text-base font-semibold">{g.titulo}</h2>
+                <div className="space-y-3">
+                  {g.lista.map((f) => <FaturaRow key={f.id} fatura={f} tipo={tipo} />)}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+    </PageShell>
   )
 }

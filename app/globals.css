@@ -557,7 +557,8 @@ a:not([class*="bg-"]):not([class*="border-"]):hover {
     padding-right: 1rem;
   }
 
-  table {
+  /* O calendário também é uma tabela, mas cabe na tela: fica de fora. */
+  table:not([role='grid']) {
     min-width: 42rem;
   }
 }
