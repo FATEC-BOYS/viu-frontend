@@ -2,7 +2,10 @@
 
 import EmptyState from "@/components/layout/EmptyState";
 import PageHeader from "@/components/layout/PageHeader";
-import { FadeIn } from "@/components/layout/Motion";
+import PageShell from "@/components/layout/PageShell";
+import Mascot from "@/components/atoms/Mascot";
+import StickerButton from "@/components/atoms/StickerButton";
+import WashiTape from "@/components/atoms/WashiTape";
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -125,7 +128,8 @@ export default function AssinaturaPage() {
   const checkoutPendente = linha?.status === 'PENDENTE'
 
   return (
-    <FadeIn className="mx-auto w-full max-w-3xl p-6 space-y-6">
+    <PageShell>
+      <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Minha assinatura"
         description="Consulte seu plano, a situação da assinatura e a próxima cobrança."
@@ -141,6 +145,8 @@ export default function AssinaturaPage() {
           /* Falha de leitura é falha, e não "você não tem plano". */
           <motion.div key="erro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <EmptyState
+              tom="pessego"
+              className="rounded-[18px]"
               icon={AlertCircle}
               title="Não foi possível carregar sua assinatura"
               description={erro ?? 'Tente de novo em instantes.'}
@@ -155,22 +161,23 @@ export default function AssinaturaPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-            className="overflow-hidden rounded-2xl border border-border/60"
+            className="stitched relative rounded-[18px] border-2 border-lilac/60 bg-card"
           >
             {/* Header card */}
-            <div className="bg-primary/5 p-6">
+            <WashiTape />
+            <div className="rounded-t-[16px] bg-lilac-soft/60 px-6 py-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-center gap-3">
                   <motion.div
-                    className="rounded-xl bg-primary/20 p-2.5"
+                    className="grid size-11 place-items-center rounded-full bg-pink-soft"
                     whileHover={{ rotate: 15 }}
                     transition={{ type: 'spring', stiffness: 400 }}
                   >
-                    <Zap className="h-5 w-5 text-primary" />
+                    <Zap className="h-5 w-5 text-pink-deep" />
                   </motion.div>
                   <div>
-                    <p className="mb-0.5 text-xs text-muted-foreground">Plano atual</p>
-                    <h2 className="text-lg font-bold">{plano.nome}</h2>
+                    <p className="mb-0.5 font-display text-xs font-semibold uppercase tracking-wide text-ink-soft">Plano atual</p>
+                    <h2 className="font-display text-lg font-semibold">{plano.nome}</h2>
                   </div>
                 </div>
                 {situacao && <StatusBadge situacao={situacao} />}
@@ -178,19 +185,23 @@ export default function AssinaturaPage() {
 
               <Separator className="my-4" />
 
-              <div className="text-3xl font-bold tabular-nums">
-                {plano.precoMensal === 0 ? 'Grátis' : `${formatReais(plano.precoMensal)}/mês`}
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <div className="font-display text-3xl font-semibold tabular-nums">
+                    {plano.precoMensal === 0 ? 'Grátis' : `${formatReais(plano.precoMensal)}/mês`}
+                  </div>
+                  {/* A frase que explica a pílula — "cancelada" sozinha não diz
+                      até quando o plano ainda vale. */}
+                  {situacao?.detalhe && (
+                    <p className="mt-2 max-w-md text-sm text-muted-foreground">{situacao.detalhe}</p>
+                  )}
+                </div>
+                <Mascot pose="festa" size={88} decorative className="-mb-2 hidden shrink-0 sm:block" />
               </div>
-
-              {/* A frase que explica a pílula — "cancelada" sozinha não diz
-                  até quando o plano ainda vale. */}
-              {situacao?.detalhe && (
-                <p className="mt-2 text-sm text-muted-foreground">{situacao.detalhe}</p>
-              )}
             </div>
 
             {/* Details */}
-            <div className="space-y-4 p-6">
+            <div className="space-y-4 px-6 py-5">
               {/*
                * O que se mostra depende de haver contratação.
                *
@@ -248,7 +259,7 @@ export default function AssinaturaPage() {
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="rounded-xl"
+                    className="rounded-full font-display font-semibold"
                     onClick={() => setConfirmOpen(true)}
                   >
                     {checkoutPendente ? 'Cancelar checkout pendente' : 'Cancelar assinatura'}
@@ -261,9 +272,9 @@ export default function AssinaturaPage() {
                   Vale também para quem tem a linha do Gratuito criada no
                   cadastro, que era justamente quem não via este botão. */}
               {ehGratuito && !checkoutPendente && (
-                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => router.push('/planos')}>
+                <StickerButton tone="lilac" size="sm" onClick={() => router.push('/planos')}>
                   Ver planos disponíveis
-                </Button>
+                </StickerButton>
               )}
             </div>
           </motion.div>
@@ -272,7 +283,7 @@ export default function AssinaturaPage() {
 
       {/* Confirm dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="rounded-2xl">
+        <DialogContent className="stitched rounded-[18px]">
           <DialogHeader>
             <DialogTitle>
               {checkoutPendente ? 'Cancelar checkout pendente' : 'Cancelar assinatura'}
@@ -302,7 +313,8 @@ export default function AssinaturaPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </FadeIn>
+      </div>
+    </PageShell>
   )
 }
 
@@ -315,12 +327,12 @@ function InfoItem({
 }) {
   return (
     <div className="flex items-start gap-2.5">
-      <div className="p-1.5 rounded-lg bg-muted mt-0.5">
-        <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+      <div className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-mint-soft">
+        <Icon className="h-4 w-4 text-mint-deep" />
       </div>
       <div>
-        <p className="text-[11px] text-muted-foreground uppercase tracking-wide">{label}</p>
-        <p className="text-sm font-medium">{value}</p>
+        <p className="font-display text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{label}</p>
+        <p className="text-sm font-semibold">{value}</p>
       </div>
     </div>
   )

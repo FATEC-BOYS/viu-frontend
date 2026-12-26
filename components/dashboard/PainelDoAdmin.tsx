@@ -65,7 +65,7 @@ function Metrica({ rotulo, valor, nota, tom = 0 }: {
   rotulo: string; valor: number | null; nota?: string; tom?: number
 }) {
   return (
-    <div className={cn('h-full space-y-0.5 rounded-2xl px-3.5 py-3 shadow-sticker-sm', TONS[tom % TONS.length])}>
+    <div className={cn('h-full space-y-0.5 rounded-[18px] px-5 py-4 shadow-sticker-sm', TONS[tom % TONS.length])}>
       <p className="font-display text-2xl font-semibold tabular-nums text-ink">{numero(valor)}</p>
       <p className="text-xs font-semibold text-ink">{rotulo}</p>
       {nota && <p className="text-[11px] leading-snug text-muted-foreground">{nota}</p>}
@@ -81,7 +81,7 @@ function Atalho({ rotulo, valor, href, icone: Icone, tom = 0 }: {
     <Link
       href={href}
       className={cn(
-        'flex items-center justify-between gap-3 rounded-2xl px-4 py-3 shadow-sticker-sm transition-transform hover:-translate-y-0.5 hover:-rotate-1',
+        'flex items-center justify-between gap-3 rounded-[18px] px-5 py-4 shadow-sticker-sm transition-transform hover:-translate-y-0.5 hover:-rotate-1',
         TONS[tom % TONS.length],
       )}
     >

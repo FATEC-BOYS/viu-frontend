@@ -203,10 +203,16 @@ function Notificacoes() {
   }
 
   async function marcarTodas() {
+    // Limpa na tela junto com o clique: esperar a recarga para apagar o
+    // destaque fazia parecer que o botão não tinha feito nada. Se o servidor
+    // recusar, a recarga devolve a verdade antes do aviso de erro.
+    setItens((prev) => (lida === false ? [] : prev.map((x) => ({ ...x, lida: true }))));
+    setNaoLidas(0);
     try {
       await marcarTodasComoLidas();
       await carregar();
     } catch {
+      await carregar();
       setErro('Não foi possível marcar todas como lidas.');
     }
   }

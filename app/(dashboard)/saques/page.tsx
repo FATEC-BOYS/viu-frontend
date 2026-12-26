@@ -1,7 +1,10 @@
 'use client'
 
 import EmptyState from "@/components/layout/EmptyState";
-import { FadeIn } from "@/components/layout/Motion";
+import PageShell from "@/components/layout/PageShell";
+import PageHeader from "@/components/layout/PageHeader";
+import Mascot from "@/components/atoms/Mascot";
+import StickerButton from "@/components/atoms/StickerButton";
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -26,10 +29,10 @@ import {
 import SaldoCard from '@/components/saques/SaldoCard'
 
 const STATUS_SAQUE_CFG: Record<SaqueStatus, { label: string; icon: React.ElementType; cls: string }> = {
-  SOLICITADO: { label: 'Solicitado', icon: Clock, cls: 'text-amber-400 bg-amber-400/10' },
-  PROCESSANDO: { label: 'Processando', icon: Loader2, cls: 'text-blue-400 bg-blue-400/10' },
-  CONCLUIDO: { label: 'Concluído', icon: CheckCircle2, cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' },
-  CANCELADO: { label: 'Cancelado', icon: XCircle, cls: 'text-red-400 bg-red-400/10' },
+  SOLICITADO: { label: 'Solicitado', icon: Clock, cls: 'text-butter-deep bg-butter-soft' },
+  PROCESSANDO: { label: 'Processando', icon: Loader2, cls: 'text-lilac-deep bg-lilac-soft' },
+  CONCLUIDO: { label: 'Concluído', icon: CheckCircle2, cls: 'text-mint-deep bg-mint-soft' },
+  CANCELADO: { label: 'Cancelado', icon: XCircle, cls: 'text-pink-deep bg-pink-soft' },
 }
 
 function StatusChip({ status }: { status: SaqueStatus }) {
@@ -78,10 +81,10 @@ function ChavePixCard({
       exit={{ opacity: 0, x: 8, height: 0 }}
       transition={{ delay: index * 0.07, type: 'spring', stiffness: 300, damping: 26 }}
       layout
-      className="flex items-center gap-3 p-3.5 rounded-xl border border-border/60 bg-card"
+      className="stitched flex items-center gap-3 rounded-[18px] border border-lilac/50 bg-card px-5 py-4"
     >
-      <div className="p-2 rounded-lg bg-muted flex-shrink-0">
-        <Key className="h-3.5 w-3.5 text-muted-foreground" />
+      <div className="grid size-9 shrink-0 place-items-center rounded-full bg-lilac-soft">
+        <Key className="h-4 w-4 text-lilac-deep" />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-xs text-muted-foreground">{CHAVE_PIX_LABELS[chave.tipo]}</p>
@@ -241,27 +244,29 @@ export default function SaquesPage() {
   }
 
   return (
-    <FadeIn className="mx-auto w-full max-w-3xl p-6 space-y-6">
+    <PageShell>
+      <div className="max-w-3xl space-y-6">
       <motion.div
         initial={{ opacity: 0, y: -14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-        className="flex items-center justify-between"
+        className="flex flex-wrap items-end justify-between gap-4"
       >
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Saques</h1>
-          <p className="text-sm text-muted-foreground">Consulte seu saldo e solicite a transferência para uma chave PIX.</p>
-        </div>
+        <PageHeader
+          title="Saques"
+          description="Consulte seu saldo e solicite a transferência para uma chave PIX."
+        />
         {saldo && saldo.saldo > 0 && (
           <div className="flex flex-col items-end gap-1">
-            <Button
-              className="rounded-xl gap-2"
+            <StickerButton
+              tone="mint"
+              className="gap-2"
               onClick={() => setSaqueOpen(true)}
               disabled={chaves.length === 0}
             >
               <ArrowDownToLine className="h-4 w-4" />
               Sacar
-            </Button>
+            </StickerButton>
             {/*
               Um botão desabilitado sem motivo ao lado só diz "não". A razão
               existia — não há chave cadastrada — mas ficava numa seção abaixo,
@@ -282,8 +287,8 @@ export default function SaquesPage() {
       {/* Chaves PIX */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Chaves PIX</h2>
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => setChaveOpen(true)}>
+          <h2 className="font-display text-base font-semibold">Chaves PIX</h2>
+          <Button variant="ghost" size="sm" className="gap-1.5 rounded-full font-display text-xs font-semibold hover:bg-pink-soft" onClick={() => setChaveOpen(true)}>
             <Plus className="h-3.5 w-3.5" />
             Adicionar
           </Button>
@@ -291,6 +296,8 @@ export default function SaquesPage() {
         <AnimatePresence>
           {chaves.length === 0 ? (
             <EmptyState
+              tom="algodao"
+              className="rounded-[18px]"
               icon={Key}
               title="Nenhuma chave PIX cadastrada"
               description="Cadastre uma chave para poder receber seus saques."
@@ -314,10 +321,12 @@ export default function SaquesPage() {
 
       {/* Histórico de saques */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Histórico</h2>
+        <h2 className="font-display text-base font-semibold">Histórico</h2>
         <AnimatePresence>
           {saques.length === 0 ? (
             <EmptyState
+              tom="menta"
+              className="rounded-[18px]"
               icon={ArrowDownToLine}
               title="Nenhum saque solicitado"
               description="Quando você solicitar um saque, poderá acompanhar a situação por aqui."
@@ -329,10 +338,10 @@ export default function SaquesPage() {
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: i * 0.06, type: 'spring', stiffness: 300, damping: 26 }}
-                className="flex items-center gap-3 p-4 rounded-xl border border-border/60 bg-card"
+                className="stitched flex items-center gap-3 rounded-[18px] border border-mint/50 bg-card px-5 py-4"
               >
-                <div className="p-2 rounded-lg bg-muted">
-                  <ArrowDownToLine className="h-4 w-4 text-muted-foreground" />
+                <div className="grid size-9 shrink-0 place-items-center rounded-full bg-mint-soft">
+                  <ArrowDownToLine className="h-4 w-4 text-mint-deep" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium tabular-nums">{s.valorFormatado}</p>
@@ -352,7 +361,7 @@ export default function SaquesPage() {
 
       {/* Modal: solicitar saque */}
       <Dialog open={saqueOpen} onOpenChange={setSaqueOpen}>
-        <DialogContent className="rounded-2xl">
+        <DialogContent className="stitched rounded-[18px]">
           <DialogHeader>
             <DialogTitle>Solicitar saque</DialogTitle>
             <DialogDescription>Escolha a chave PIX e o valor. O saque entra para processamento.</DialogDescription>
@@ -361,7 +370,7 @@ export default function SaquesPage() {
             <div className="space-y-1.5">
               <Label>Chave PIX</Label>
               <Select value={saqueChaveId} onValueChange={setSaqueChaveId}>
-                <SelectTrigger className="rounded-xl">
+                <SelectTrigger className="rounded-[18px]">
                   <SelectValue placeholder="Selecione uma chave" />
                 </SelectTrigger>
                 <SelectContent>
@@ -379,7 +388,7 @@ export default function SaquesPage() {
                 placeholder="0,00"
                 value={saqueValor}
                 onChange={e => setSaqueValor(e.target.value)}
-                className="rounded-xl"
+                className="rounded-[18px]"
                 inputMode="decimal"
               />
               {saldo && (
@@ -400,7 +409,7 @@ export default function SaquesPage() {
 
       {/* Modal: cadastrar chave PIX */}
       <Dialog open={chaveOpen} onOpenChange={setChaveOpen}>
-        <DialogContent className="rounded-2xl">
+        <DialogContent className="stitched rounded-[18px]">
           <DialogHeader>
             <DialogTitle>Cadastrar chave PIX</DialogTitle>
             <DialogDescription>A chave precisa ser do titular informado — é para ela que o saque vai.</DialogDescription>
@@ -412,7 +421,7 @@ export default function SaquesPage() {
                 value={chaveForm.tipo}
                 onValueChange={v => setChaveForm(p => ({ ...p, tipo: v }))}
               >
-                <SelectTrigger className="rounded-xl">
+                <SelectTrigger className="rounded-[18px]">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent>
@@ -429,7 +438,7 @@ export default function SaquesPage() {
                 placeholder="Insira sua chave"
                 value={chaveForm.chave}
                 onChange={e => setChaveForm(p => ({ ...p, chave: e.target.value }))}
-                className="rounded-xl"
+                className="rounded-[18px]"
               />
             </div>
             <div className="space-y-1.5">
@@ -438,7 +447,7 @@ export default function SaquesPage() {
                 placeholder="Nome do titular"
                 value={chaveForm.titular}
                 onChange={e => setChaveForm(p => ({ ...p, titular: e.target.value }))}
-                className="rounded-xl"
+                className="rounded-[18px]"
               />
             </div>
           </div>
@@ -450,6 +459,7 @@ export default function SaquesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </FadeIn>
+      </div>
+    </PageShell>
   )
 }

@@ -1,5 +1,6 @@
 // lib/notificacoes.ts — usa a API REST do backend
 import { api } from '@/lib/api'
+import { avisarContadoresDesatualizados } from '@/lib/sidebarRequestCache'
 
 /**
  * Para onde a notificação leva.
@@ -109,6 +110,7 @@ export async function listFacetasDeNotificacoes(): Promise<FacetasDeNotificacoes
 
 export async function marcarComoLida(id: string, lida: boolean): Promise<void> {
   await api.put(`/notificacoes/${id}/lida`, { lida })
+  avisarContadoresDesatualizados()
 }
 
 /**
@@ -120,10 +122,14 @@ export async function marcarComoLida(id: string, lida: boolean): Promise<void> {
  */
 export async function marcarTodasComoLidas(): Promise<void> {
   await api.put('/notificacoes/lidas/todas', {})
+  // O selo da lateral lê o mesmo contador, mas só no tique de 5 minutos:
+  // sem o aviso, ele seguia mostrando as não lidas já marcadas.
+  avisarContadoresDesatualizados()
 }
 
 export async function excluirNotificacao(id: string): Promise<void> {
   await api.delete(`/notificacoes/${id}`)
+  avisarContadoresDesatualizados()
 }
 
 /**
