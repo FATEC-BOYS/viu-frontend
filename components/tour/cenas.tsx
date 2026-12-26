@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Check, Link2 } from 'lucide-react'
+import { Check, Link2, Mail } from 'lucide-react'
 import Mascot, { type MascotPose } from '@/components/atoms/Mascot'
 import Sparkle from '@/components/atoms/Sparkle'
 import { cn } from '@/lib/utils'
@@ -132,7 +132,7 @@ const confete = (t: number): Peca[] =>
     }
   })
 
-/** Carimbo, confete e a mascote comemorando: o fim dos dois tours. */
+/** Carimbo, confete e a mascote comemorando, nos dois tours. */
 const aprovado = (t: number): Peca[] => [
   {
     classe: cn(e.carimbo, 'font-display'),
@@ -281,6 +281,23 @@ export const cenasDoCliente = (nome: string): Cena[] => [
       { classe: e.cursor, conteudo: pata, inicio: { x: 340, y: 390 }, passos: [[1100, 80, { o: 1 }], [1180, 640, { x: 220, y: 298 }, CHEGA], ...toque(1880), [2300, 300, { o: 0, y: 350 }]] },
       onda(208, 274, 1980),
       ...aprovado(2200),
+    ],
+  },
+  {
+    fundo: 'lilas',
+    titulo: 'Trabalha com outro designer?',
+    texto: <>Clique em <strong className="text-foreground">Chamar designer</strong> no seu painel e mande o convite pelo WhatsApp.</>,
+    total: 4400,
+    pecas: [
+      mascote('oi', { x: -90, y: 250, s: 0.86 }, [[100, 60, { o: 1 }], [160, 560, { x: 88 }, CHEGA], [1500, 160, { r: 7, y: 238 }, 'ease-out'], [1660, 320, { r: 0, y: 250 }, MOLA]]),
+      { classe: cn(e.fone, 'font-display'), conteudo: 'Outro designer', inicio: { x: 470, y: 192, r: 12 }, passos: [[500, 60, { o: 1 }], [560, 620, { x: 266, r: 4 }, CHEGA], [2360, 110, { r: 7, s: 1.04 }, 'ease-out'], [2470, 350, { r: 4, s: 1 }, MOLA]] },
+      { classe: cn(e.chip, 'font-display'), conteudo: <><Mail className="size-[18px]" strokeWidth={2.4} />Vem pro VIU!</>, inicio: { x: 104, y: 128, s: 0.3, r: -8 }, passos: [[900, 60, { o: 1 }], [900, 400, { s: 1, r: -4 }, MOLA], [1660, 340, { x: 180, y: 70, r: 4 }, 'ease-out'], [2000, 380, { x: 266, y: 170, s: 0.3, r: 12 }, CAI], [2380, 60, { o: 0 }]] },
+      surge(cn(e.recado, 'text-center'), 'Bora! ♡', 262, 196, 2460, 4),
+      surge(e.certo, certo, 262, 256, 3000),
+      ...[[204, 84], [330, 108], [196, 292]].map(([x, y], i): Peca => ({
+        classe: e.faisca, conteudo: <Sparkle className="size-full fill-inherit" />, inicio: { x, y, s: 0, r: -60 },
+        passos: [[3100 + i * 120, 60, { o: 1 }], [3100 + i * 120, 460, { s: 1, r: 0 }, MOLA]],
+      })),
     ],
   },
 ]

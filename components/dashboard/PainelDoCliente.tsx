@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { getAll } from '@/lib/api'
 import { pagamentosApi, type Fatura, formatReais } from '@/lib/pagamentos'
+import ChamarDesigner from '@/components/dashboard/ChamarDesigner'
 import AguardandoVoce from '@/components/dashboard/AguardandoVoce'
 import { ChevronRight } from 'lucide-react'
 import { Pilula } from '@/components/dashboard/pecasDoCartao'
@@ -229,6 +230,8 @@ export default function PainelDoCliente({
       />
 
       {listados.length > 0 && <ListaDeProjetos projetos={listados} />}
+
+      {!carregando && <ChamarDesigner />}
 
       {/* Abaixo de tudo, e só quando existe. Um cartão "R$ 0,00 a pagar" é uma
           preocupação inventada, e cobrança no topo faz a tela receber alguém
