@@ -51,21 +51,20 @@ export default function SaldoCard({ info }: { info: SaldoInfo }) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-      className="stitched relative rounded-[18px] border-2 border-pink/60 bg-pink-soft/50 px-6 py-5"
+      className="stitched relative rounded-[18px] border border-lilac/60 bg-lilac-soft/40 px-5 py-4"
     >
 <WashiTape />
-      <div className="relative z-10">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="grid size-7 place-items-center rounded-full bg-pink-soft"><Wallet className="h-4 w-4 text-pink-deep" /></span>
-          <p className="font-display text-xs font-semibold uppercase tracking-wide text-ink-soft">Saldo disponível</p>
+      <div className="relative z-10 flex flex-wrap items-center gap-x-8 gap-y-3">
+        <div>
+          <div className="mb-1 flex items-center gap-2">
+            <span className="grid size-6 place-items-center rounded-full bg-mint-soft"><Wallet className="h-3.5 w-3.5 text-mint-deep" /></span>
+            <p className="font-display text-xs font-semibold uppercase tracking-wide text-ink-soft">Saldo disponível</p>
+          </div>
+          <motion.p className="font-display text-3xl font-semibold tabular-nums text-foreground" key={info.saldo}>
+            {formatReais(displayCents)}
+          </motion.p>
         </div>
-        <motion.p
-          className="font-display text-4xl font-semibold tabular-nums text-foreground"
-          key={info.saldo}
-        >
-          {formatReais(displayCents)}
-        </motion.p>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4"><div className="flex gap-6">
+        <div className="flex gap-6">
           <div>
             <p className="text-[11px] text-muted-foreground">Total recebido</p>
             <p className="text-sm font-medium tabular-nums text-mint-deep">{info.totalRecebidoFormatado}</p>
@@ -75,16 +74,15 @@ export default function SaldoCard({ info }: { info: SaldoInfo }) {
             <p className="text-sm font-medium tabular-nums">{info.totalSacadoFormatado}</p>
           </div>
         </div>
-        <Mascot pose="coracao" size={84} decorative className="-mb-1 hidden sm:block" />
-        </div>
-
+        <Mascot pose="coracao" size={56} decorative className="ml-auto hidden sm:block" />
+      </div>
         {/*
           Só aparece quando há algo travado. O saldo acima já vem descontado —
           sem esta linha o número simplesmente encolhe, e o designer não tem
           como saber que o dinheiro existe e está retido, não perdido.
         */}
         {temBloqueio && (
-          <div className="mt-4 flex items-start gap-2 rounded-[18px] border-2 border-butter bg-butter-soft/60 p-4">
+          <div className="relative z-10 mt-3 flex items-start gap-2 rounded-[18px] border border-butter bg-butter-soft/60 px-4 py-3">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-butter-deep" />
             <div>
               <p className="text-[11px] uppercase tracking-wide text-butter-deep">
@@ -100,7 +98,6 @@ export default function SaldoCard({ info }: { info: SaldoInfo }) {
             </div>
           </div>
         )}
-      </div>
     </motion.div>
   )
 }

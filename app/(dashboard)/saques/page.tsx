@@ -1,9 +1,7 @@
 'use client'
 
-import EmptyState from "@/components/layout/EmptyState";
 import PageShell from "@/components/layout/PageShell";
 import PageHeader from "@/components/layout/PageHeader";
-import Mascot from "@/components/atoms/Mascot";
 import StickerButton from "@/components/atoms/StickerButton";
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -14,7 +12,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select'
@@ -81,7 +78,7 @@ function ChavePixCard({
       exit={{ opacity: 0, x: 8, height: 0 }}
       transition={{ delay: index * 0.07, type: 'spring', stiffness: 300, damping: 26 }}
       layout
-      className="stitched flex items-center gap-3 rounded-[18px] border border-lilac/50 bg-card px-5 py-4"
+      className="stitched flex items-center gap-3 rounded-[18px] border border-lilac/50 bg-background/60 px-4 py-3"
     >
       <div className="grid size-9 shrink-0 place-items-center rounded-full bg-lilac-soft">
         <Key className="h-4 w-4 text-lilac-deep" />
@@ -245,7 +242,6 @@ export default function SaquesPage() {
 
   return (
     <PageShell>
-      <div className="max-w-3xl space-y-6">
       <motion.div
         initial={{ opacity: 0, y: -14 }}
         animate={{ opacity: 1, y: 0 }}
@@ -284,80 +280,87 @@ export default function SaquesPage() {
       {/* Saldo */}
       {saldo && <SaldoCard info={saldo} />}
 
-      {/* Chaves PIX */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-base font-semibold">Chaves PIX</h2>
-          <Button variant="ghost" size="sm" className="gap-1.5 rounded-full font-display text-xs font-semibold hover:bg-pink-soft" onClick={() => setChaveOpen(true)}>
-            <Plus className="h-3.5 w-3.5" />
-            Adicionar
-          </Button>
-        </div>
-        <AnimatePresence>
-          {chaves.length === 0 ? (
-            <EmptyState
-              tom="algodao"
-              className="rounded-[18px]"
-              icon={Key}
-              title="Nenhuma chave PIX cadastrada"
-              description="Cadastre uma chave para poder receber seus saques."
-              actionLabel="Adicionar chave"
-              onAction={() => setChaveOpen(true)}
-            />
-          ) : (
-            chaves.map((c, i) => (
-              <ChavePixCard
-                key={c.id}
-                chave={c}
-                index={i}
-                onRemove={id => setChaves(prev => prev.filter(ch => ch.id !== id))}
-              />
-            ))
-          )}
-        </AnimatePresence>
-      </section>
+      {/* Chaves e histórico lado a lado: vazio compacto, sem blocão nem scroll */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <section className="stitched space-y-3 rounded-[18px] border border-lilac/50 bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-base font-semibold">Chaves PIX</h2>
+            {chaves.length > 0 && (
+              <Button variant="ghost" size="sm" className="gap-1.5 rounded-full font-display text-xs font-semibold hover:bg-lilac-soft" onClick={() => setChaveOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                Adicionar
+              </Button>
+            )}
+          </div>
+          <AnimatePresence>
+            {chaves.length === 0 ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-[18px] bg-lilac-soft/40 px-4 py-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lilac-soft">
+                  <Key className="h-4 w-4 text-lilac-deep" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Nenhuma chave PIX cadastrada</p>
+                  <p className="text-xs text-muted-foreground">Cadastre uma chave para poder receber seus saques.</p>
+                </div>
+                <StickerButton tone="lilac" className="gap-1.5" onClick={() => setChaveOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  Adicionar chave
+                </StickerButton>
+              </div>
+            ) : (
+              chaves.map((c, i) => (
+                <ChavePixCard
+                  key={c.id}
+                  chave={c}
+                  index={i}
+                  onRemove={id => setChaves(prev => prev.filter(ch => ch.id !== id))}
+                />
+              ))
+            )}
+          </AnimatePresence>
+        </section>
 
-      <Separator />
-
-      {/* Histórico de saques */}
-      <section className="space-y-3">
-        <h2 className="font-display text-base font-semibold">Histórico</h2>
-        <AnimatePresence>
-          {saques.length === 0 ? (
-            <EmptyState
-              tom="menta"
-              className="rounded-[18px]"
-              icon={ArrowDownToLine}
-              title="Nenhum saque solicitado"
-              description="Quando você solicitar um saque, poderá acompanhar a situação por aqui."
-            />
-          ) : (
-            saques.map((s, i) => (
-              <motion.div
-                key={s.id}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.06, type: 'spring', stiffness: 300, damping: 26 }}
-                className="stitched flex items-center gap-3 rounded-[18px] border border-mint/50 bg-card px-5 py-4"
-              >
-                <div className="grid size-9 shrink-0 place-items-center rounded-full bg-mint-soft">
+        <section className="stitched space-y-3 rounded-[18px] border border-mint/50 bg-card p-4">
+          <h2 className="font-display text-base font-semibold">Histórico</h2>
+          <AnimatePresence>
+            {saques.length === 0 ? (
+              <div className="flex items-center gap-3 rounded-[18px] bg-mint-soft/40 px-4 py-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mint-soft">
                   <ArrowDownToLine className="h-4 w-4 text-mint-deep" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">Nenhum saque solicitado</p>
+                  <p className="text-xs text-muted-foreground">Quando você solicitar um saque, acompanha a situação por aqui.</p>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium tabular-nums">{s.valorFormatado}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {CHAVE_PIX_LABELS[s.chavePix.tipo]} · {s.chavePix.chave}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(s.criadoEm).toLocaleDateString('pt-BR')}
-                  </p>
-                </div>
-                <StatusChip status={s.status} />
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
-      </section>
+              </div>
+            ) : (
+              saques.map((s, i) => (
+                <motion.div
+                  key={s.id}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.06, type: 'spring', stiffness: 300, damping: 26 }}
+                  className="stitched flex items-center gap-3 rounded-[18px] border border-mint/50 bg-background/60 px-4 py-3"
+                >
+                  <div className="grid size-9 shrink-0 place-items-center rounded-full bg-mint-soft">
+                    <ArrowDownToLine className="h-4 w-4 text-mint-deep" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium tabular-nums">{s.valorFormatado}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {CHAVE_PIX_LABELS[s.chavePix.tipo]} · {s.chavePix.chave}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(s.criadoEm).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                  <StatusChip status={s.status} />
+                </motion.div>
+              ))
+            )}
+          </AnimatePresence>
+        </section>
+      </div>
 
       {/* Modal: solicitar saque */}
       <Dialog open={saqueOpen} onOpenChange={setSaqueOpen}>
@@ -459,7 +462,6 @@ export default function SaquesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      </div>
     </PageShell>
   )
 }
