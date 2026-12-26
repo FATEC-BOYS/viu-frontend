@@ -93,6 +93,20 @@ describe('marcarTodasComoLidas', () => {
     expect(api.put).toHaveBeenCalledTimes(1)
     expect(vi.mocked(api.put).mock.calls[0][0]).toBe('/notificacoes/lidas/todas')
   })
+
+  it('avisa a lateral para o selo limpar junto', async () => {
+    // O servidor marcava e a lista limpava, mas o selo da lateral só relia o
+    // contador no tique de 5 minutos: parecia que nada tinha sido limpo.
+    vi.mocked(api.put).mockResolvedValue({} as any)
+    const ouviu = vi.fn()
+    window.addEventListener('viu:contadores-desatualizados', ouviu)
+    try {
+      await marcarTodasComoLidas()
+      expect(ouviu).toHaveBeenCalledTimes(1)
+    } finally {
+      window.removeEventListener('viu:contadores-desatualizados', ouviu)
+    }
+  })
 })
 
 /**
