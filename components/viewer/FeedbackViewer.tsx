@@ -168,6 +168,9 @@ export function posicaoDoCartao({
   return { largura, esquerda };
 }
 
+/** Abaixo disto o cartão preso à marcação não cabe inteiro na área da arte. */
+const ALTURA_MINIMA_PARA_CARTAO_NO_PIN = 560;
+
 export function getInitials(name?: string | null, email?: string | null): string {
   if (name) {
     const parts = name.trim().split(/\s+/);
@@ -745,6 +748,14 @@ export default function FeedbackViewer({
 
   const abertos = visibleFeedbacks.length;
 
+  /*
+   * No telefone a área da arte é baixa: preso à marcação, o cartão passava do
+   * rodapé e a barra de zoom cobria justamente o "Enviar". Ali ele encosta numa
+   * borda da área, do lado oposto ao ponto marcado, e a barra sai de cena
+   * enquanto a pessoa escreve.
+   */
+  const cartaoEncostado = !!pin && temSessao && !!areaTam && areaTam.h < ALTURA_MINIMA_PARA_CARTAO_NO_PIN;
+
   /* A barra flutua sobre a arte em vez de ocupar uma faixa acima dela: numa
      mesa de trabalho o controle atrapalha o menos possível o que se olha. */
   const barra = (
@@ -828,7 +839,7 @@ export default function FeedbackViewer({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
               />}
-              {aprovacoes && (
+              {aprovacoes && !cartaoEncostado && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   O comentário é enviado ao publicar. Para concluir a revisão,
                   use a aba Aprovações e escolha “Amei, aprovado!” ou “Pedir um ajuste”.
@@ -1040,7 +1051,7 @@ export default function FeedbackViewer({
             a arte. E as duas paradas de propagação impedem que escrever vire
             mover o pin (clique) ou arrastar a arte (mousedown).
           */}
-          {pin && temSessao && (() => {
+          {pin && temSessao && !cartaoEncostado && (() => {
             /*
              * O cartão é preso à MOLDURA, não ao ponto.
              *
@@ -1084,7 +1095,17 @@ export default function FeedbackViewer({
         </div>
       </div>
 
-      {barra}
+      {cartaoEncostado ? (
+        <div
+          className={`absolute inset-x-2 z-40 mx-auto max-h-[calc(100%-1rem)] max-w-sm cursor-default overflow-y-auto rounded-[1.75rem] border-2 border-dashed border-stitch bg-card p-2.5 shadow-sticker ${
+            pin!.y > 50 ? "top-2" : "bottom-2"
+          }`}
+          onMouseDown={(e) => e.stopPropagation()}
+          onWheel={(e) => e.stopPropagation()}
+        >
+          {compositor}
+        </div>
+      ) : barra}
     </div>
   );
 

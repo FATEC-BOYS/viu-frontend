@@ -213,7 +213,9 @@ export default function ViewerShell({
      * entra e sai, e com `vh` a arte ficava cortada por baixo justamente no
      * aparelho em que o cliente abre o link.
      */
-    <main className="flex h-full flex-col overflow-hidden bg-background">
+    /* `pb-0`: o respiro que o painel reserva ao botão de Ajuda no celular aqui
+       só roubava altura da arte. */
+    <main className="flex h-full flex-col overflow-hidden bg-background pb-0">
       {/* A faixa de cima: logo, saudação e mascote — chrome fofo, sem
           encostar na arte. No celular ela encolhe, mas a mascote fica:
           é ela quem recebe o cliente do outro lado do link. */}
