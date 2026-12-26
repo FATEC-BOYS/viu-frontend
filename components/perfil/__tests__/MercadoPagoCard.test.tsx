@@ -75,6 +75,16 @@ describe('Desvincular Mercado Pago', () => {
 
 
 describe('Vínculo de produção autorizado pelo backend', () => {
+  it('informa a disponibilidade do recebimento conforme o backend', async () => {
+    vi.mocked(obterStatusMarketplace).mockResolvedValue({ disponivel: true, conectado: true, modoTeste: false, pixDisponivel: true })
+    const { unmount } = render(<MercadoPagoCard />)
+    expect(await screen.findByText(/recebimento direto está habilitado/i)).toBeInTheDocument()
+    unmount()
+    vi.mocked(obterStatusMarketplace).mockResolvedValue({ disponivel: true, conectado: true, modoTeste: false, pixDisponivel: false })
+    render(<MercadoPagoCard />)
+    expect(await screen.findByText(/cobranças ainda não estão habilitadas/i)).toBeInTheDocument()
+  })
+
   it('exibe conta real conectada e confirma desvinculação no mesmo modo', async () => {
     vi.mocked(obterStatusMarketplace).mockResolvedValue({ disponivel: true, conectado: true, modoTeste: false })
     vi.mocked(desvincularMarketplace).mockResolvedValue({ disponivel: true, conectado: false, modoTeste: false, expiraEm: null })

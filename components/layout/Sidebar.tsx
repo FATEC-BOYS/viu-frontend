@@ -16,7 +16,7 @@ import {
   CreditCard, Wallet, Receipt, ArrowDownToLine, Scale, ShieldCheck, MailOpen, Gauge, Lock, Layers,
   Palette, UserRound, LifeBuoy
 } from 'lucide-react';
-import { consultarSidebar } from '@/lib/sidebarRequestCache';
+import { consultarSidebar, EVENTO_CONTADORES, limparCacheSidebar } from '@/lib/sidebarRequestCache';
 import { api } from '@/lib/api';
 import { convitesApi, convitesEquipeApi } from '@/lib/convites';
 import { useAuth } from '@/contexts/AuthContext';
@@ -198,9 +198,14 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
      * sobreposição.
      */
     let emVoo = false;
+    // Uma busca forçada (aviso de contador mudado) pode passar por cima de uma
+    // em voo que partiu antes da mudança; a sequência impede a resposta velha
+    // de sobrescrever a nova quando ela finalmente chega.
+    let sequencia = 0;
 
-    async function fetchContadores() {
-      if (emVoo) return;
+    async function fetchContadores(forcar = false) {
+      if (emVoo && !forcar) return;
+      const minha = ++sequencia;
       emVoo = true;
       try {
         const consultar = <T,>(recurso: string, buscar: () => Promise<T>) => consultarSidebar(`${usuarioId}:${ehCliente}:${ehAdmin}`, recurso, buscar);
@@ -234,7 +239,7 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
             ehAdmin ? consultar("/admin/chamados?status=ABERTO&limit=1", () => api.get<{ pagination: { total: number } }>('/admin/chamados?status=ABERTO&limit=1')) : zero,
           ]);
 
-        if (!alive) return;
+        if (!alive || minha !== sequencia) return;
 
         const total = (r: PromiseSettledResult<{ pagination: { total: number } }>) =>
           r.status === 'fulfilled' ? (r.value.pagination?.total ?? 0) : 0;
@@ -255,16 +260,25 @@ export function Sidebar({ semColapso = false }: { semColapso?: boolean } = {}) {
       } catch (err) {
         console.error('Erro ao buscar contadores:', err);
       } finally {
-        emVoo = false;
+        if (minha === sequencia) emVoo = false;
       }
     }
 
     fetchContadores();
-    const interval = setInterval(fetchContadores, 5 * 60 * 1000);
+    const interval = setInterval(() => fetchContadores(), 5 * 60 * 1000);
+
+    // "Marcar todas como lidas" (e afins) avisa na hora: sem isto o selo só
+    // descia no tique de 5 minutos, e parecia que nada tinha sido limpo.
+    function aoMudarContador() {
+      limparCacheSidebar();
+      void fetchContadores(true);
+    }
+    window.addEventListener(EVENTO_CONTADORES, aoMudarContador);
 
     return () => {
       alive = false;
       clearInterval(interval);
+      window.removeEventListener(EVENTO_CONTADORES, aoMudarContador);
     };
   }, [usuarioId, ehCliente, ehAdmin]);
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 
 vi.mock('@/components/layout/Motion', () => ({
   FadeIn: ({ children, className }: any) => <div className={className}>{children}</div>,
@@ -11,6 +11,7 @@ vi.mock('next/navigation', () => ({
 
 const listNotificacoes = vi.fn()
 const listFacetasDeNotificacoes = vi.fn()
+const marcarTodasComoLidas = vi.fn()
 vi.mock('@/lib/notificacoes', async () => {
   const real = await vi.importActual<any>('@/lib/notificacoes')
   return {
@@ -18,7 +19,7 @@ vi.mock('@/lib/notificacoes', async () => {
     listNotificacoes: (...a: any[]) => listNotificacoes(...a),
     listFacetasDeNotificacoes: (...a: any[]) => listFacetasDeNotificacoes(...a),
     marcarComoLida: vi.fn(),
-    marcarTodasComoLidas: vi.fn(),
+    marcarTodasComoLidas: (...a: any[]) => marcarTodasComoLidas(...a),
     excluirNotificacao: vi.fn(),
   }
 })
@@ -107,5 +108,22 @@ describe('Tela de notificações', () => {
 
     await screen.findByText('Arte aprovada ✅')
     expect(screen.queryByRole('button', { name: /Marcar todas/ })).not.toBeInTheDocument()
+  })
+
+  it('"marcar todas" limpa o destaque e some com o botão', async () => {
+    listNotificacoes
+      .mockResolvedValueOnce(pagina([umaNotificacao]))
+      .mockResolvedValue(pagina([{ ...umaNotificacao, lida: true }]))
+    listFacetasDeNotificacoes.mockResolvedValue({ tipos: [], canais: [] })
+    marcarTodasComoLidas.mockResolvedValue(undefined)
+
+    render(<NotificacoesPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Marcar todas/ }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Marcar todas/ })).not.toBeInTheDocument(),
+    )
+    expect(marcarTodasComoLidas).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/não lida/)).not.toBeInTheDocument()
   })
 })

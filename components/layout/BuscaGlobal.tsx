@@ -131,14 +131,14 @@ export default function BuscaGlobal() {
         />
         <CommandList>
           {carregando && (
-            <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 rounded-[12px] bg-pink-soft/70 px-4 py-3 text-sm font-medium text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               Buscando…
             </div>
           )}
 
           {termo.trim().length < MIN_CARACTERES && !carregando && (
-            <div className="px-3 py-4 text-sm text-muted-foreground">
+            <div className="rounded-[12px] bg-lilac-soft/70 px-4 py-3 text-sm font-medium text-muted-foreground">
               Digite ao menos {MIN_CARACTERES} caracteres.
             </div>
           )}

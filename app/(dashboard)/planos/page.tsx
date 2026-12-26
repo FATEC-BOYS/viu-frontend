@@ -1,6 +1,10 @@
 'use client'
 
-import { FadeIn } from "@/components/layout/Motion";
+import PageShell from "@/components/layout/PageShell";
+import PageHeader from "@/components/layout/PageHeader";
+import Mascot from "@/components/atoms/Mascot";
+import StickerButton from "@/components/atoms/StickerButton";
+import WashiTape from "@/components/atoms/WashiTape";
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Check, Zap, Crown, Star, Loader2, AlertCircle, CreditCard } from 'lucide-react'
@@ -34,6 +38,8 @@ function PlanoCard({ plano, index, cta, onAssinar, loading }: {
 }) {
   const Icon = PLAN_ICONS[index % PLAN_ICONS.length]
   const isPopular = index === 1
+  const tom = ['bg-mint-soft/50 border-mint/70', 'bg-pink-soft/60 border-pink', 'bg-lilac-soft/50 border-lilac/70'][index % 3]
+  const tomIcone = ['bg-mint-soft text-mint-deep', 'bg-pink-soft text-pink-deep', 'bg-lilac-soft text-lilac-deep'][index % 3]
   const reduzir = useReducedMotion()
 
   return (
@@ -51,43 +57,31 @@ function PlanoCard({ plano, index, cta, onAssinar, loading }: {
           transition={{ delay: reduzir ? 0 : index * 0.08 + 0.2 }}
           className="absolute -top-3 left-1/2 -translate-x-1/2 z-10"
         >
-          <Badge className="bg-primary text-primary-foreground px-3 py-0.5 text-xs font-semibold shadow-lg">
+          <Badge className="border-2 border-sticker-outline bg-pink-deep px-3 py-0.5 font-display text-xs font-semibold text-white shadow-sticker-sm">
             Mais popular
           </Badge>
         </motion.div>
       )}
 
       <div
-        className={`relative overflow-hidden rounded-2xl border bg-card p-6 h-full flex flex-col transition-shadow ${
-          cta.atual
-            ? 'border-primary ring-2 ring-primary/30 shadow-lg shadow-primary/10'
-            : isPopular
-              ? 'border-primary ring-1 ring-primary/20 shadow-lg shadow-primary/10'
-              : 'border-border hover:shadow-md'
+        className={`stitched relative flex h-full flex-col rounded-[18px] border-2 px-6 py-5 ${tom} ${
+          cta.atual ? 'shadow-sticker-sm' : ''
         }`}
       >
         {/* brilho interno do plano em destaque, na cor do tema */}
-        {isPopular && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-2xl"
-            style={{ boxShadow: 'inset 0 0 48px color-mix(in oklch, var(--primary) 12%, transparent)' }}
-          />
-        )}
+{isPopular && <WashiTape />}
 
         <div className="relative z-10 flex flex-col h-full">
           <div className="flex items-center gap-3 mb-4">
-            <div className={`p-2 rounded-xl ${
-              isPopular ? 'bg-primary/10' : 'bg-muted'
-            }`}>
-              <Icon className={`h-5 w-5 ${isPopular ? 'text-primary' : 'text-muted-foreground'}`} />
+            <div className={`grid size-11 shrink-0 place-items-center rounded-full ${tomIcone}`}>
+              <Icon className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm text-foreground">{plano.nome}</h3>
+              <h3 className="font-display text-base font-semibold text-foreground">{plano.nome}</h3>
               <p className="text-xs text-muted-foreground capitalize">{plano.tipo.toLowerCase()}</p>
             </div>
             {cta.atual && (
-              <Badge variant="outline" className="ml-auto border-primary/40 text-primary">
+              <Badge variant="outline" className="ml-auto rounded-full border-pink-deep/50 bg-card font-display font-semibold text-pink-deep">
                 Plano atual
               </Badge>
             )}
@@ -95,7 +89,7 @@ function PlanoCard({ plano, index, cta, onAssinar, loading }: {
 
           <div className="mb-5">
             <motion.span
-              className="text-3xl font-bold tabular-nums text-foreground"
+              className="font-display text-3xl font-semibold tabular-nums text-foreground"
               initial={reduzir ? false : { opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: reduzir ? 0 : index * 0.08 + 0.15, type: 'spring' }}
@@ -120,9 +114,9 @@ function PlanoCard({ plano, index, cta, onAssinar, loading }: {
             <FeatureItem>Taxa de {plano.taxaPlataformaFormatada} sobre o valor de cada projeto pago pelo VIU</FeatureItem>
           </ul>
 
-          <Button
-            variant={isPopular || cta.rotulo === 'Fazer upgrade' ? 'default' : 'secondary'}
-            className="w-full rounded-xl font-semibold"
+          <StickerButton
+            tone={isPopular || cta.rotulo === 'Fazer upgrade' ? 'pink' : 'ghost'}
+            className="w-full"
             disabled={loading === plano.id || cta.desabilitado}
             onClick={() => onAssinar(plano.id)}
           >
@@ -131,7 +125,7 @@ function PlanoCard({ plano, index, cta, onAssinar, loading }: {
             ) : (
               cta.rotulo
             )}
-          </Button>
+          </StickerButton>
         </div>
       </div>
     </motion.div>
@@ -141,7 +135,7 @@ function PlanoCard({ plano, index, cta, onAssinar, loading }: {
 function FeatureItem({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-2 text-sm text-muted-foreground">
-      <Check className="h-4 w-4 text-primary flex-shrink-0" />
+      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-mint-soft"><Check className="h-3 w-3 text-mint-deep" /></span>
       <span>{children}</span>
     </li>
   )
@@ -237,10 +231,11 @@ export default function PlanosPage() {
 
   if (ehCliente) {
     return (
-      <div className="mx-auto w-full max-w-3xl p-6">
-        <div className="grid place-items-center rounded-xl border border-dashed bg-muted/20 px-6 py-10 text-center">
+      <PageShell>
+        <div className="stitched grid max-w-3xl place-items-center rounded-[18px] border border-lilac/50 bg-lilac-soft/40 px-6 py-10 text-center">
           <div className="max-w-sm space-y-3">
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-muted">
+            <Mascot pose="oi" size={96} decorative className="mx-auto" />
+            <div className="hidden">
               <CreditCard className="h-5 w-5 text-muted-foreground" />
             </div>
             <div className="space-y-1">
@@ -255,26 +250,31 @@ export default function PlanosPage() {
             </Button>
           </div>
         </div>
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
+    <PageShell>
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-        className="text-center space-y-2"
+        className="flex flex-wrap items-end justify-between gap-4"
       >
-        <h1 className="text-2xl font-semibold tracking-tight">Escolha seu plano</h1>
-        <p className="text-sm text-muted-foreground">Compare os limites e as taxas para escolher o plano do seu trabalho.</p>
-        {resumoDoPlanoAtual(vigencia) && (
-          <p className="mx-auto max-w-xl rounded-xl border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm text-foreground">
-            {resumoDoPlanoAtual(vigencia)}
-          </p>
-        )}
+        <div className="space-y-3">
+          <PageHeader
+            title="Escolha seu plano"
+            description="Compare os limites e as taxas para escolher o plano do seu trabalho."
+          />
+          {resumoDoPlanoAtual(vigencia) && (
+            <p className="max-w-xl rounded-[18px] border-2 border-dashed border-stitch bg-butter-soft/60 px-4 py-2.5 text-sm text-foreground">
+              {resumoDoPlanoAtual(vigencia)}
+            </p>
+          )}
+        </div>
+        <Mascot pose="festa" size={96} decorative className="hidden shrink-0 sm:block" />
       </motion.div>
 
       {/* Cards */}
@@ -322,7 +322,7 @@ export default function PlanosPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-4xl mx-auto"
+            className="grid grid-cols-1 gap-6 pt-3 md:grid-cols-2 lg:grid-cols-3"
           >
             {filteredPlanos.map((plano, i) => (
               <PlanoCard
@@ -337,6 +337,6 @@ export default function PlanosPage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </FadeIn>
+    </PageShell>
   )
 }
