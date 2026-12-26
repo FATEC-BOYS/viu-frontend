@@ -43,6 +43,7 @@ test('cliente tem o próprio tour, e quem pula pode rever pela Ajuda', async ({ 
   await page.goto('/suporte')
   await page.getByRole('button', { name: 'Ver o tour' }).click()
   await page.getByRole('button', { name: 'Bora!' }).click()
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Entendi!' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

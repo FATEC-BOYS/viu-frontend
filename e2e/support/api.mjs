@@ -6,10 +6,10 @@ const cliente = { id: id(2), nome: 'Cliente Piloto', email: 'cliente@teste.local
 const admin = { id: id(3), nome: 'Admin Piloto', email: 'admin@teste.local', tipo: 'ADMIN', emailVerificado: true }
 const contas = [designer, cliente, admin]
 const imagem = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
-let projetos, artes, aprovacoes, versoes, links, falhas, chamados, chat, contaNova
+let projetos, artes, aprovacoes, versoes, links, falhas, chamados, chat, contaNova, conviteUsado
 function reset() {
   projetos = [{ id: id(10), nome: 'Projeto base', descricao: '', status: 'EM_ANDAMENTO', orcamento: 0, prazo: null, designerId: designer.id, clienteId: cliente.id, designer, cliente, criadoEm: '2026-10-15T12:00:00Z', _count: { artes: 0 } }]
-  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []; chamados = []; chat = false; contaNova = false
+  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []; chamados = []; chat = false; contaNova = false; conviteUsado = false
 }
 reset()
 const server = http.createServer(async (req, res) => {
@@ -36,6 +36,12 @@ const server = http.createServer(async (req, res) => {
   if (path === '/usuarios/eu/tour') { contaNova = false; return data(null) }
   if (path === '/auth/me') return data({ ...quem, tourDispensadoEm: contaNova ? null : '2026-12-01T12:00:00Z' })
   if (falhas.includes(path)) return send({ message: 'Falha temporária no teste' }, 503)
+  if (path === '/convites-designer') return send({ data: { token: 'tok-1', expiraEm: '2027-01-25T12:00:00Z' }, success: true }, 201)
+  if (path.startsWith('/convites-designer/')) {
+    if (conviteUsado || !path.includes('/tok-1')) return send({ message: 'Este convite não vale mais.', codigo: 'CONVITE_INVALIDO', success: false }, 404)
+    if (path.endsWith('/aceitar')) { conviteUsado = true; return data({ cliente: cliente.nome }) }
+    return data({ cliente: 'Cliente' })
+  }
   if (path === '/usuarios/buscar') return data([cliente])
   // Desligado por padrão, como no servidor; a jornada do chat é que o liga.
   if (path === '/__chat') { chat = true; return data(true) }
