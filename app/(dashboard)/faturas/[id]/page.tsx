@@ -8,6 +8,8 @@ import {
   ArrowLeft, CheckCircle2, Clock, Copy, Loader2,
   Smartphone, Zap, AlertCircle, XCircle, AlertTriangle, RefreshCw
 } from 'lucide-react'
+import StickerButton from '@/components/atoms/StickerButton'
+import QrPix from '@/components/pix/QrPix'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Input } from '@/components/ui/input'
@@ -51,10 +53,9 @@ function StepIndicator({ current }: { current: Step }) {
   )
 }
 
-function QrCodeDisplay({ qrCode, qrCodeText }: { qrCode: string; qrCodeText: string }) {
+/** O QR e o "copia e cola" saem do mesmo texto, então pagam sempre a mesma coisa. */
+function QrCodeDisplay({ qrCodeText }: { qrCodeText: string }) {
   const [copied, setCopied] = useState(false)
-
-  const imgSrc = qrCode.startsWith('data:') ? qrCode : `data:image/png;base64,${qrCode}`
 
   async function handleCopy() {
     try {
@@ -63,83 +64,36 @@ function QrCodeDisplay({ qrCode, qrCodeText }: { qrCode: string; qrCodeText: str
       toast.success('Código copiado!')
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      toast.error('Erro ao copiar código')
+      toast.error('Não foi possível copiar. Selecione o código e copie.')
     }
   }
 
   return (
-    <div className="flex flex-col items-center gap-6">
-      {/* QR */}
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 280, damping: 20 }}
-        className="relative"
-      >
-        <div className="relative w-52 h-52 rounded-2xl overflow-hidden border-2 border-primary/40 p-3 bg-white">
-          <img src={imgSrc} alt="QR Code PIX" className="w-full h-full object-contain" />
-          {/* scan line */}
-          <motion.div
-            className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent pointer-events-none"
-            animate={{ top: ['10%', '90%', '10%'] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </div>
-        {/* corner accents */}
-        {['-top-1 -left-1', '-top-1 -right-1', '-bottom-1 -left-1', '-bottom-1 -right-1'].map((pos, i) => (
-          <motion.div
-            key={i}
-            className={`absolute ${pos} w-4 h-4 rounded-sm border-2 border-primary`}
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1 * i, type: 'spring' }}
-          />
-        ))}
-      </motion.div>
+    <div className="flex flex-col items-center gap-5">
+      <QrPix texto={qrCodeText} className="w-full max-w-72 shadow-sticker" />
 
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Smartphone className="h-4 w-4" />
-        <span>Abra o app do seu banco e escaneie</span>
-      </div>
+      <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+        <Smartphone aria-hidden className="h-4 w-4" />
+        Abra o app do seu banco e escaneie
+      </p>
 
       <Separator className="w-full" />
 
-      {/* Copia e cola */}
       <div className="w-full space-y-2">
-        <p className="text-xs text-muted-foreground text-center">Ou use o código copia e cola</p>
-        <div className="flex gap-2">
+        <Label htmlFor="pix-copia-e-cola" className="justify-center text-xs text-muted-foreground">
+          Ou use o código copia e cola
+        </Label>
+        <div className="flex items-center gap-2">
           <Input
+            id="pix-copia-e-cola"
             readOnly
             value={qrCodeText}
-            className="text-xs font-mono rounded-xl flex-1 truncate"
+            onFocus={(e) => e.currentTarget.select()}
+            className="flex-1 truncate rounded-xl font-mono text-xs"
           />
-          <Button
-            variant="outline"
-            size="icon"
-            className="rounded-xl flex-shrink-0"
-            onClick={handleCopy}
-          >
-            <AnimatePresence mode="wait">
-              {copied ? (
-                <motion.span key="check"
-                  initial={{ scale: 0, rotate: -90 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  exit={{ scale: 0 }}
-                  transition={{ type: 'spring', stiffness: 400 }}
-                >
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                </motion.span>
-              ) : (
-                <motion.span key="copy"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  exit={{ scale: 0 }}
-                >
-                  <Copy className="h-4 w-4" />
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </Button>
+          <StickerButton tone="ghost" size="icon" className="shrink-0 rounded-full" onClick={handleCopy} aria-label={copied ? 'Código copiado' : 'Copiar código Pix'}>
+            {copied ? <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" /> : <Copy />}
+          </StickerButton>
         </div>
       </div>
     </div>
@@ -559,7 +513,7 @@ export default function FaturaDetailPage() {
                     Aguardando confirmação...
                   </p>
                 </div>
-                <QrCodeDisplay qrCode={pix.qrCode} qrCodeText={pix.qrCodeText} />
+                <QrCodeDisplay qrCodeText={pix.qrCodeText} />
                 <div className="flex items-center gap-2 justify-center text-xs text-muted-foreground">
                   <motion.div
                     animate={{ opacity: [1, 0.3, 1] }}
