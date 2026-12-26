@@ -229,7 +229,7 @@ function EquipeCard({
         washi={index === 0}
         className="card-interativo flex-row flex-wrap items-center gap-3 px-5 py-5 sm:flex-nowrap sm:px-6"
       >
-      <Link href={`/equipes/${equipe.id}`} className="flex min-w-0 flex-1 items-center gap-3.5">
+      <Link href={`/equipes/${equipe.id}`} className="flex min-w-0 flex-1 items-center gap-3.5 max-sm:basis-full">
         <div aria-hidden className="grid size-12 shrink-0 -rotate-3 place-items-center rounded-2xl bg-pink-soft text-pink-deep shadow-sticker-sm transition-transform group-hover:rotate-3">
           <Users2 className="h-6 w-6" />
         </div>

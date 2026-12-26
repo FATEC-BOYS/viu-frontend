@@ -32,7 +32,8 @@ import AdminSuportePage from '@/app/(dashboard)/admin/suporte/page'
 import SuportePage from '@/app/(dashboard)/suporte/page'
 import { suporteApi, type Chamado } from '@/lib/suporte'
 import { toast } from 'sonner'
-import BotaoAjuda from '../BotaoAjuda'
+import AjudaProvider from '../AjudaProvider'
+import BotaoAjuda, { BotaoAjudaTopo } from '../BotaoAjuda'
 import ConversaDoChamado from '../ConversaDoChamado'
 
 const api = vi.mocked(suporteApi)
@@ -61,17 +62,24 @@ beforeEach(() => {
 describe('botão de ajuda', () => {
   it('não aparece para quem atende, nem dentro da própria Ajuda', () => {
     auth.user = { id: 'adm', tipo: 'ADMIN' }
-    const { rerender } = render(<BotaoAjuda />)
-    expect(screen.queryByRole('button', { name: 'Ajuda' })).not.toBeInTheDocument()
+    const { rerender } = render(<AjudaProvider><BotaoAjudaTopo /><BotaoAjuda /></AjudaProvider>)
+    expect(screen.queryByRole('button', { name: /ajuda/i })).not.toBeInTheDocument()
 
     auth.user = { id: 'u1', tipo: 'CLIENTE' }
     nav.pathname = '/suporte/ch1'
-    rerender(<BotaoAjuda />)
-    expect(screen.queryByRole('button', { name: 'Ajuda' })).not.toBeInTheDocument()
+    rerender(<AjudaProvider><BotaoAjudaTopo /><BotaoAjuda /></AjudaProvider>)
+    expect(screen.queryByRole('button', { name: /ajuda/i })).not.toBeInTheDocument()
+  })
+
+  it('o "?" do topo abre a mesma ajuda', async () => {
+    chat.ativo.mockResolvedValue(true)
+    render(<AjudaProvider><BotaoAjudaTopo /><BotaoAjuda /></AjudaProvider>)
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir a ajuda' }))
+    expect(await screen.findByLabelText('Sua pergunta')).toBeInTheDocument()
   })
 
   async function preencher() {
-    render(<BotaoAjuda />)
+    render(<AjudaProvider><BotaoAjudaTopo /><BotaoAjuda /></AjudaProvider>)
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))
     await userEvent.type(await screen.findByLabelText('Assunto'), 'Link não abre')
     await userEvent.type(screen.getByLabelText('O que aconteceu?'), 'Dá erro no celular')
@@ -177,14 +185,14 @@ describe('chat', () => {
 
   async function perguntar(texto = 'meu cliente não comenta') {
     chat.ativo.mockResolvedValue(true)
-    render(<BotaoAjuda />)
+    render(<AjudaProvider><BotaoAjudaTopo /><BotaoAjuda /></AjudaProvider>)
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))
     await userEvent.type(await screen.findByLabelText('Sua pergunta'), `${texto}{Enter}`)
   }
 
   it('servidor fora do ar ainda deixa pedir ajuda, e o clique seguinte tenta o chat', async () => {
     chat.ativo.mockRejectedValueOnce(new Error('fora')).mockResolvedValueOnce(true)
-    render(<BotaoAjuda />)
+    render(<AjudaProvider><BotaoAjudaTopo /><BotaoAjuda /></AjudaProvider>)
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }))

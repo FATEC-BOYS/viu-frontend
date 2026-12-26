@@ -1,7 +1,7 @@
 'use client';
 
 import { FadeIn } from "@/components/layout/Motion";
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api, BASE_URL } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +40,8 @@ interface Counters {
 
 const initialCounters: Counters = { feedbacks: 0, artes: 0, projetos: 0, usuarios: null };
 
+const semInscricao = () => () => {};
+
 export default function StatusPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState<boolean>(true);
@@ -58,6 +60,10 @@ export default function StatusPage() {
   const safeGet = async (path: string): Promise<any> => {
     try { return await api.get(path); } catch { return null; }
   };
+
+  // O Node também tem `navigator`, então `typeof navigator` não separa servidor
+  // de navegador: cada um escrevia o seu e a hidratação falhava.
+  const userAgent = useSyncExternalStore(semInscricao, () => navigator.userAgent, () => '—');
 
   const runChecks = async () => {
     setRefreshing(true);
@@ -114,17 +120,17 @@ export default function StatusPage() {
 
   return (
     <FadeIn className="mx-auto w-full max-w-7xl p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Server className="h-6 w-6 text-primary" />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 flex-1 basis-72 items-start gap-3">
+          <Server className="mt-1 h-6 w-6 shrink-0 text-primary" />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Status do sistema</h1>
+            <h1 className="font-display text-2xl font-semibold tracking-tight">Status do sistema</h1>
             <p className="text-sm text-muted-foreground">
               Consulte a disponibilidade dos serviços e os dados desta verificação.
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {lastRun && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Clock className="h-4 w-4" />
@@ -148,16 +154,16 @@ export default function StatusPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {checks.map((c) => (
-              <div key={c.label} className="flex items-center justify-between rounded-md border p-3">
+              <div key={c.label} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border p-3">
                 <div className="flex items-center gap-2">
                   {c.label === 'Backend API' && <Server className="h-4 w-4" />}
                   {c.label === 'Banco de dados' && <Database className="h-4 w-4" />}
                   <span className="font-medium">{c.label}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">{c.detail}</span>
+                  <span className="min-w-0 break-all text-xs text-muted-foreground">{c.detail}</span>
                   <StatusPill status={c.status} />
                 </div>
               </div>
@@ -231,7 +237,7 @@ export default function StatusPage() {
             {BASE_URL}
           </InfoRow>
           <InfoRow label="User Agent">
-            {typeof navigator !== 'undefined' ? navigator.userAgent : '—'}
+            {userAgent}
           </InfoRow>
         </CardContent>
       </Card>

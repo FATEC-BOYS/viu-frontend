@@ -348,7 +348,7 @@ export default function FaturaTab({
                     >
                       <Link href={`/faturas/${fatura.id}`}>
                         <Zap className="h-3 w-3" />
-                        Pagar com PIX
+                        Pagar com Pix
                       </Link>
                     </Button>
                   ) : (

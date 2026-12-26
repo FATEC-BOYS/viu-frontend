@@ -365,7 +365,7 @@ function ProjetosPageContent() {
           </Badge>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
           <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
             <TabsList className="h-auto gap-1 rounded-full border-2 border-dashed border-stitch bg-paper p-1 shadow-sticker-sm">
               {(
@@ -435,7 +435,7 @@ function ProjetosPageContent() {
               />
             )
           ) : (
-            <div className="grid auto-rows-fr gap-5 pt-2 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 pt-2 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((p) => (
                 <ProjectCard
                   key={p.id}

@@ -96,11 +96,11 @@ export default function ExtratoPage() {
           }
         />
       ) : (
-        <ul className="grid gap-2.5">
+        <ul className="space-y-2.5">
           {filtradas.map((entry) => {
             const credito = entry.tipo === 'CREDITO'
             return (
-              <li key={entry.id} className="stitched group flex items-center gap-3 rounded-[18px] border border-lilac/40 bg-card px-5 py-4 transition-colors hover:bg-pink-soft/40">
+              <li key={entry.id} className="stitched group flex items-center gap-3 rounded-[18px] border border-lilac/40 bg-card px-4 py-4 max-sm:flex-wrap sm:px-5 transition-colors hover:bg-pink-soft/40">
                 <div
                   className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
                     credito
@@ -115,7 +115,7 @@ export default function ExtratoPage() {
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-sm:basis-[70%]">
                   <p className="truncate text-sm font-semibold">{entry.descricao}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(entry.criadoEm).toLocaleString('pt-BR', {
@@ -131,7 +131,7 @@ export default function ExtratoPage() {
 
                 <Badge
                   variant="outline"
-                  className={`rounded-full tabular-nums ${
+                  className={`rounded-full max-sm:ml-12 tabular-nums ${
                     credito ? 'border-mint/60 bg-mint-soft text-mint-deep' : 'border-butter/60 bg-butter-soft text-butter-deep'
                   }`}
                 >

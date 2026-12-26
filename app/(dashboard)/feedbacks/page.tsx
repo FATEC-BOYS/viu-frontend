@@ -992,7 +992,7 @@ function TelaFeedbacks() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as FilterStatus)}>
-          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-butter bg-butter-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-butter-soft sm:w-[200px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full max-sm:px-3 max-sm:text-[13px] border-2 border-butter bg-butter-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-butter-soft sm:w-[200px]"><SelectValue /></SelectTrigger>
           <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
             <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Abertos e resolvidos</SelectItem>
             <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="ABERTO">Só os abertos</SelectItem>
@@ -1000,7 +1000,7 @@ function TelaFeedbacks() {
           </SelectContent>
         </Select>
         <Select value={tipoFilter} onValueChange={(v) => setTipoFilter(v as FilterTipo)}>
-          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-sky bg-sky-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-sky-soft sm:w-[170px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full max-sm:px-3 max-sm:text-[13px] border-2 border-sky bg-sky-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-sky-soft sm:w-[170px]"><SelectValue /></SelectTrigger>
           <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
             <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Texto e áudio</SelectItem>
             <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="TEXTO">Só texto</SelectItem>
@@ -1008,7 +1008,7 @@ function TelaFeedbacks() {
           </SelectContent>
         </Select>
         <Select value={autorFilter} onValueChange={(v) => setAutorFilter(v as FilterAutor)}>
-          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-pink bg-pink-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-pink-soft sm:w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full max-sm:px-3 max-sm:text-[13px] border-2 border-pink bg-pink-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-pink-soft sm:w-[180px]"><SelectValue /></SelectTrigger>
           <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
             <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Qualquer autor</SelectItem>
             <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="CLIENTE">Só do cliente</SelectItem>
@@ -1016,7 +1016,7 @@ function TelaFeedbacks() {
           </SelectContent>
         </Select>
         <Select value={projetoFilter} onValueChange={(v) => setProjetoFilter(v)}>
-          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full border-2 border-lilac bg-lilac-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-lilac-soft sm:w-[210px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 w-[calc(50%-0.25rem)] rounded-full max-sm:px-3 max-sm:text-[13px] border-2 border-lilac bg-lilac-soft/70 px-4 font-display font-semibold text-ink shadow-sticker-sm data-[size=default]:h-10 hover:bg-lilac-soft sm:w-[210px]"><SelectValue /></SelectTrigger>
           <SelectContent className="rounded-3xl border-2 border-lilac-soft p-1.5 shadow-card">
             <SelectItem className="rounded-full font-semibold focus:bg-pink-soft" value="todos">Todos os projetos</SelectItem>
             {projetos.map((nome) => (<SelectItem key={nome} value={nome}>{nome}</SelectItem>))}

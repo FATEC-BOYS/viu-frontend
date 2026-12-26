@@ -232,7 +232,7 @@ export default function PerfilPage() {
       {/* Cabeçalho com a mascote do tema: Winkie no claro, Abigail no escuro. */}
       <div className="flex flex-wrap items-center gap-4">
         <Mascot pose="oi" size={72} decorative className="hidden shrink-0 sm:block" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <h1 className="flex items-center gap-2 font-display text-3xl font-semibold tracking-tight">
             Meu perfil
             <Sparkle className="size-5" />
@@ -325,8 +325,8 @@ export default function PerfilPage() {
                 <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif"
                   className="hidden" onChange={handleAvatarChange} />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <h2 className="font-display text-2xl font-semibold leading-tight">{usuario.nome}</h2>
+              <div className="min-w-0 max-w-full space-y-1.5">
+                <h2 className="break-words font-display text-2xl font-semibold leading-tight">{usuario.nome}</h2>
                 <p className="truncate text-muted-foreground">{usuario.email}</p>
                 {usuario.criadoEm && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-butter-soft px-2.5 py-0.5 text-xs font-bold">
@@ -340,7 +340,7 @@ export default function PerfilPage() {
             <div aria-hidden className="border-t-2 border-dashed border-stitch" />
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="nome">Nome Completo</Label>
                 <StitchedInput id="nome" value={formData.nome}
