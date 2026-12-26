@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Check, Link2, Mail } from 'lucide-react'
 import Mascot, { type MascotPose } from '@/components/atoms/Mascot'
+import Pata from '@/components/atoms/Pata'
 import Sparkle from '@/components/atoms/Sparkle'
 import { cn } from '@/lib/utils'
 import { aperto, CAI, CHEGA, MOLA, toque, VAI, type Pose, type Passo } from './linhaDoTempo'
@@ -27,15 +28,7 @@ export interface Cena {
 
 /* ---------- desenhos ---------- */
 
-const pata = (
-  <svg viewBox="0 0 40 40" className="block w-full">
-    <ellipse cx="20" cy="27" rx="10" ry="8.5" />
-    <ellipse cx="7.5" cy="18" rx="4" ry="5.4" transform="rotate(-24 7.5 18)" />
-    <ellipse cx="15.5" cy="9.5" rx="4.1" ry="5.8" transform="rotate(-7 15.5 9.5)" />
-    <ellipse cx="24.5" cy="9.5" rx="4.1" ry="5.8" transform="rotate(7 24.5 9.5)" />
-    <ellipse cx="32.5" cy="18" rx="4" ry="5.4" transform="rotate(24 32.5 18)" />
-  </svg>
-)
+const pata = <Pata className="block w-full" />
 
 /** A arte que viaja pelo tour. É um exemplo inventado, igual para todo mundo. */
 function Arte({ recorte = '0 0 150 188', nomeMaior = false }: { recorte?: string; nomeMaior?: boolean }) {
