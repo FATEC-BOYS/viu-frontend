@@ -103,7 +103,11 @@ export default function MercadoPagoCard() {
         <p className="text-sm text-muted-foreground">
           {status.modoTeste
             ? 'Conecte sua conta de teste para preparar o recebimento direto dos projetos. Ainda não há cobranças reais.'
-            : 'Conecte sua conta Mercado Pago ao VIU. As cobranças de projetos ainda não estão disponíveis.'}
+            : status.pixDisponivel
+              ? status.conectado
+                ? 'O recebimento direto está habilitado para novas faturas. O Mercado Pago pode cobrar tarifas.'
+                : 'Conecte sua conta Mercado Pago para receber diretamente pelas novas faturas.'
+              : 'Conecte sua conta Mercado Pago ao VIU para preparar o recebimento direto dos projetos. As cobranças ainda não estão habilitadas.'}
         </p>
         {!status.conectado && (
           <StickerButton type="button" tone="mint" className="w-full gap-2 sm:w-auto" onClick={conectar} disabled={iniciando || confirmando || desvinculando}>
