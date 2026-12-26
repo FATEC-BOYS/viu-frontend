@@ -103,7 +103,7 @@ export default function AdminSuportePage() {
               <li key={c.id}>
                 <Link
                   href={`/admin/suporte/${c.id}`}
-                  className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-pink-soft/60"
+                  className="-mx-2 flex items-center gap-3 rounded-[18px] px-4 py-3 transition-colors hover:bg-pink-soft/60"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold">{c.assunto}</p>
