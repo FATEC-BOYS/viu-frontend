@@ -7,6 +7,7 @@ const statusSchema = z.object({
     disponivel: z.boolean(),
     conectado: z.boolean(),
     modoTeste: z.boolean().optional(),
+    pixDisponivel: z.boolean().optional(),
     expiraEm: z.string().datetime().nullable().optional(),
   }),
 })
