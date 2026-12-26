@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 
 import PageHeader from '@/components/layout/PageHeader'
 import EmptyState from '@/components/layout/EmptyState'
-import { FadeIn } from '@/components/layout/Motion'
+import PageShell from '@/components/layout/PageShell'
+import Mascot from '@/components/atoms/Mascot'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Selecionado } from '@/components/ui/Selecionado'
@@ -59,16 +60,16 @@ export default function ExtratoPage() {
   )
 
   return (
-    <FadeIn className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-6">
+    <PageShell>
       <PageHeader
         title="Extrato"
         description="Consulte as entradas e saídas registradas na sua conta."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <ResumoCard titulo="Saldo disponível" valor={saldo?.saldoFormatado} destaque />
-        <ResumoCard titulo="Total recebido" valor={saldo?.totalRecebidoFormatado} />
-        <ResumoCard titulo="Total sacado" valor={saldo?.totalSacadoFormatado} />
+        <ResumoCard titulo="Saldo disponível" valor={saldo?.saldoFormatado} destaque tom="bg-pink-soft/60 border-pink/60" />
+        <ResumoCard titulo="Total recebido" valor={saldo?.totalRecebidoFormatado} tom="bg-mint-soft/60 border-mint/60" />
+        <ResumoCard titulo="Total sacado" valor={saldo?.totalSacadoFormatado} tom="bg-lilac-soft/60 border-lilac/60" />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -84,6 +85,8 @@ export default function ExtratoPage() {
         </div>
       ) : filtradas.length === 0 ? (
         <EmptyState
+          tom="lavanda"
+          className="rounded-[18px]"
           icon={Receipt}
           title={entries.length === 0 ? 'Nenhum lançamento ainda' : 'Nenhum lançamento com este filtro'}
           description={
@@ -97,12 +100,12 @@ export default function ExtratoPage() {
           {filtradas.map((entry) => {
             const credito = entry.tipo === 'CREDITO'
             return (
-              <li key={entry.id} className="group flex items-center gap-3 rounded-2xl border border-border/70 bg-card/85 p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+              <li key={entry.id} className="stitched group flex items-center gap-3 rounded-[18px] border border-lilac/40 bg-card px-5 py-4 transition-colors hover:bg-pink-soft/40">
                 <div
                   className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
                     credito
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                      : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                      ? 'bg-mint-soft text-mint-deep'
+                      : 'bg-butter-soft text-butter-deep'
                   }`}
                 >
                   {credito ? (
@@ -113,7 +116,7 @@ export default function ExtratoPage() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{entry.descricao}</p>
+                  <p className="truncate text-sm font-semibold">{entry.descricao}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(entry.criadoEm).toLocaleString('pt-BR', {
                       day: '2-digit',
@@ -129,7 +132,7 @@ export default function ExtratoPage() {
                 <Badge
                   variant="outline"
                   className={`rounded-full tabular-nums ${
-                    credito ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                    credito ? 'border-mint/60 bg-mint-soft text-mint-deep' : 'border-butter/60 bg-butter-soft text-butter-deep'
                   }`}
                 >
                   {credito ? '+' : '−'}
@@ -140,7 +143,7 @@ export default function ExtratoPage() {
           })}
         </ul>
       )}
-    </FadeIn>
+    </PageShell>
   )
 }
 
@@ -148,20 +151,23 @@ function ResumoCard({
   titulo,
   valor,
   destaque,
+  tom,
 }: {
   titulo: string
   valor?: string
   destaque?: boolean
+  tom?: string
 }) {
   return (
-    <Card className={`group relative overflow-hidden space-y-2 rounded-2xl border-border/70 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${destaque ? 'bg-gradient-to-br from-primary/12 via-card to-card' : 'bg-card/90'}`}>
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className={`tabular-nums ${destaque ? 'text-2xl font-semibold' : 'text-lg font-medium'}`}>
+    <Card className={`stitched relative space-y-2 rounded-[18px] border px-6 py-5 ${tom ?? 'bg-card'}`}>
+      <p className="font-display text-xs font-semibold uppercase tracking-wide text-ink-soft">{titulo}</p>
+      <p className={`font-display tabular-nums ${destaque ? 'text-2xl font-semibold' : 'text-lg font-semibold'}`}>
         {/* Só o card em destaque ganha a caixa de seleção. Se todos ganhassem,
             nenhum estaria em destaque — e o saldo disponível é o número que a
             pessoa abre esta tela para ver. */}
         {destaque ? <Selecionado>{valor ?? '—'}</Selecionado> : (valor ?? '—')}
       </p>
+      {destaque && <Mascot pose="arte" size={64} decorative className="absolute -bottom-1 right-3 hidden sm:block" />}
     </Card>
   )
 }
