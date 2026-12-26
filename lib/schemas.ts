@@ -125,6 +125,7 @@ export const perfilUsuarioSchema = z
     // Estado do piloto financeiro no servidor (FINANCEIRO_APENAS_ADMIN).
     // Opcional: back antigo não manda, e aí o front assume só-ADM.
     financeiroApenasAdmin: z.boolean().optional(),
+    tourDispensadoEm: z.string().nullable().optional(),
     impersonacao: z
       .object({
         adminId: z.string().min(1),

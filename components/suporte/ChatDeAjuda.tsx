@@ -12,6 +12,7 @@ import {
   assistenteApi, chamadoDaConversa, LIMITE_PERGUNTA, TELA_DO_DESTINO,
   type MensagemDaAjuda, type RespostaDaAjuda,
 } from '@/lib/assistente'
+import { pedirTour } from '@/lib/tour'
 import { cn } from '@/lib/utils'
 import Patinhas from './Patinhas'
 
@@ -151,14 +152,23 @@ export default function ChatDeAjuda({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">Responde com IA. Não envie senha nem código.</p>
-            <button
-              type="button"
-              onClick={abrirChamado}
-              className="inline-flex min-h-8 items-center gap-1 text-xs font-bold text-primary underline-offset-4 hover:underline"
-            >
-              <MessageCircleHeart aria-hidden className="size-3.5" />
-              Falar com uma pessoa
-            </button>
+            <span className="flex flex-wrap items-center gap-x-4">
+              <button
+                type="button"
+                onClick={abrirChamado}
+                className="inline-flex min-h-8 items-center gap-1 text-xs font-bold text-primary underline-offset-4 hover:underline"
+              >
+                <MessageCircleHeart aria-hidden className="size-3.5" />
+                Falar com uma pessoa
+              </button>
+              <button
+                type="button"
+                onClick={() => { onAbertoChange(false); pedirTour() }}
+                className="inline-flex min-h-8 items-center gap-1 text-xs font-bold text-primary underline-offset-4 hover:underline"
+              >
+                Ver o tour
+              </button>
+            </span>
           </div>
         </form>
       </DialogContent>

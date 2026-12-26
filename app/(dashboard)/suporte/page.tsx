@@ -14,6 +14,7 @@ import PaginacaoDeChamados from '@/components/suporte/PaginacaoDeChamados'
 import PedirAjudaDialog from '@/components/suporte/PedirAjudaDialog'
 import StatusDoChamado from '@/components/suporte/StatusDoChamado'
 import { Skeleton } from '@/components/ui/skeleton'
+import { pedirTour } from '@/lib/tour'
 import { quandoFoi, suporteApi, type ChamadoResumo } from '@/lib/suporte'
 
 export default function SuportePage() {
@@ -47,10 +48,13 @@ export default function SuportePage() {
         title="Ajuda"
         description="Seus pedidos de ajuda e as respostas do suporte ficam guardados aqui."
         actions={
-          <StickerButton tone="pink" onClick={() => setPedindo(true)}>
-            <LifeBuoy />
-            Pedir ajuda
-          </StickerButton>
+          <>
+            <StickerButton tone="ghost" onClick={pedirTour}>Ver o tour</StickerButton>
+            <StickerButton tone="pink" onClick={() => setPedindo(true)}>
+              <LifeBuoy />
+              Pedir ajuda
+            </StickerButton>
+          </>
         }
       />
 

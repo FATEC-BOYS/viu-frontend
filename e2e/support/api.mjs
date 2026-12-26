@@ -6,10 +6,10 @@ const cliente = { id: id(2), nome: 'Cliente Piloto', email: 'cliente@teste.local
 const admin = { id: id(3), nome: 'Admin Piloto', email: 'admin@teste.local', tipo: 'ADMIN', emailVerificado: true }
 const contas = [designer, cliente, admin]
 const imagem = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
-let projetos, artes, aprovacoes, versoes, links, falhas, chamados, chat
+let projetos, artes, aprovacoes, versoes, links, falhas, chamados, chat, contaNova
 function reset() {
   projetos = [{ id: id(10), nome: 'Projeto base', descricao: '', status: 'EM_ANDAMENTO', orcamento: 0, prazo: null, designerId: designer.id, clienteId: cliente.id, designer, cliente, criadoEm: '2026-10-15T12:00:00Z', _count: { artes: 0 } }]
-  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []; chamados = []; chat = false
+  artes = []; aprovacoes = []; versoes = []; links = []; falhas = []; chamados = []; chat = false; contaNova = false
 }
 reset()
 const server = http.createServer(async (req, res) => {
@@ -31,7 +31,10 @@ const server = http.createServer(async (req, res) => {
   if (path === '/__reset') { reset(); return data(true) }
   if (path === '/__fail') { falhas = body.paths ?? []; return data(true) }
   if (path === '/auth/login') { const u = contas.find(c => body.email?.startsWith(c.tipo.toLowerCase())) ?? designer; res.setHeader('Set-Cookie', `e2e_tipo=${u.tipo}; Path=/; HttpOnly; SameSite=Lax`); return data({ usuario: u }) }
-  if (path === '/auth/me') return data(quem)
+  // Conta antiga por padrão: o tour só estreia para quem acabou de chegar.
+  if (path === '/__conta-nova') { contaNova = true; projetos = []; return data(true) }
+  if (path === '/usuarios/eu/tour') { contaNova = false; return data(null) }
+  if (path === '/auth/me') return data({ ...quem, tourDispensadoEm: contaNova ? null : '2026-12-01T12:00:00Z' })
   if (falhas.includes(path)) return send({ message: 'Falha temporária no teste' }, 503)
   if (path === '/usuarios/buscar') return data([cliente])
   // Desligado por padrão, como no servidor; a jornada do chat é que o liga.
