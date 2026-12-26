@@ -185,17 +185,18 @@ export default function AssinaturaPage() {
 
               <Separator className="my-4" />
 
-              <div className="flex items-end justify-between gap-4"><div className="font-display text-3xl font-semibold tabular-nums">
-                {plano.precoMensal === 0 ? 'Grátis' : `${formatReais(plano.precoMensal)}/mês`}
-              </div>
-
-              {/* A frase que explica a pílula — "cancelada" sozinha não diz
-                  até quando o plano ainda vale. */}
-              {situacao?.detalhe && (
-                <p className="mt-2 max-w-md text-sm text-muted-foreground">{situacao.detalhe}</p>
-              )}
-              </div>
-              <Mascot pose="festa" size={88} decorative className="-mb-2 hidden shrink-0 sm:block" />
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <div className="font-display text-3xl font-semibold tabular-nums">
+                    {plano.precoMensal === 0 ? 'Grátis' : `${formatReais(plano.precoMensal)}/mês`}
+                  </div>
+                  {/* A frase que explica a pílula — "cancelada" sozinha não diz
+                      até quando o plano ainda vale. */}
+                  {situacao?.detalhe && (
+                    <p className="mt-2 max-w-md text-sm text-muted-foreground">{situacao.detalhe}</p>
+                  )}
+                </div>
+                <Mascot pose="festa" size={88} decorative className="-mb-2 hidden shrink-0 sm:block" />
               </div>
             </div>
 
