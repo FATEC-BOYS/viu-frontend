@@ -15,6 +15,7 @@ import { CardContent,
   CardTitle,
 } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
+import { CaptchaTurnstile, captchaAuthAtivo } from '@/components/auth/CaptchaTurnstile'
 import { MailCheck } from 'lucide-react'
 
 function RecuperarPageConteudo() {
@@ -29,14 +30,17 @@ function RecuperarPageConteudo() {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaVersion, setCaptchaVersion] = useState(0)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (sending || (captchaAuthAtivo && !captchaToken)) return
     setSending(true)
     setErro(null)
 
     try {
-      await api.post('/auth/forgot-password', { email: email.trim() })
+      await api.post('/auth/forgot-password', { email: email.trim(), ...(captchaToken ? { captchaToken } : {}) })
       setSent(true)
     } catch (err: any) {
       /*
@@ -45,13 +49,15 @@ function RecuperarPageConteudo() {
        * de "verifique seu e-mail" faria a pessoa esperar à toa — e depois
        * concluir que o login/recuperação não funciona.
        */
-      if (err?.status === 429 || err?.status === 0 || (err?.status ?? 0) >= 500) {
+      if (err?.status === 400 || err?.status === 429 || err?.status === 0 || (err?.status ?? 0) >= 500) {
         setErro(err?.message ?? 'Não foi possível enviar agora. Tente de novo em instantes.')
       } else {
         setSent(true)
       }
     } finally {
       setSending(false)
+      setCaptchaToken(null)
+      setCaptchaVersion(version => version + 1)
     }
   }
 
@@ -105,7 +111,8 @@ function RecuperarPageConteudo() {
             {erro && (
               <p className="text-sm text-center text-destructive" aria-live="polite">{erro}</p>
             )}
-            <StickerButton tone="mint" type="submit" className="w-full" disabled={sending}>
+            {captchaAuthAtivo && <CaptchaTurnstile key={captchaVersion} action="forgot" onToken={setCaptchaToken} />}
+            <StickerButton tone="mint" type="submit" className="w-full" disabled={sending || (captchaAuthAtivo && !captchaToken)}>
               {sending ? 'Enviando...' : 'Enviar link de recuperação'}
             </StickerButton>
           </form>

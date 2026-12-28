@@ -41,7 +41,7 @@ export type UserProfile = {
 
 type AuthContextType = {
   user: UserProfile | null
-  signIn: (email: string, senha: string) => Promise<void>
+  signIn: (email: string, senha: string, captchaToken?: string) => Promise<void>
   /**
    * Conclui o login com 2FA. Recebe o `desafio2FA` que o login devolveu —
    * token assinado de 5 minutos que prova que a senha já foi conferida — e
@@ -222,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const signIn = useCallback(async (email: string, senha: string) => {
+  const signIn = useCallback(async (email: string, senha: string, captchaToken?: string) => {
     const bruto = await api.post<unknown>('/auth/login', {
       // Espaço de copiar/colar e maiúscula de teclado móvel não são a senha
       // errada: o e-mail vai aparado. A caixa é preservada de propósito —
@@ -230,6 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // compara o e-mail como texto exato.
       email: email.trim(),
       senha,
+      ...(captchaToken ? { captchaToken } : {}),
     })
 
     const validado = respostaLoginSchema.safeParse(bruto)

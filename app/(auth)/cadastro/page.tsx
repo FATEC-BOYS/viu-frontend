@@ -423,9 +423,10 @@ export default function CadastroPage() {
   // `null` enquanto o desafio não foi resolvido. Com o captcha ligado, enviar
   // sem token só renderia um 400 do servidor — melhor não deixar chegar lá.
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaVersion, setCaptchaVersion] = useState(0);
   const faltaCaptcha = captchaAtivo && !captchaToken;
 
-  const handleBack = () => setStep((s) => Math.max(0, s - 1));
+  const handleBack = () => { setCaptchaToken(null); setCaptchaVersion(v => v + 1); setStep(s => Math.max(0, s - 1)); };
   const handleNext = () => setStep((s) => Math.min(STEPS.PASSWORD, s + 1));
 
   async function handleSubmit(e: React.FormEvent) {
@@ -482,6 +483,8 @@ export default function CadastroPage() {
     } finally {
       sendingRef.current = false;
       setSending(false);
+      setCaptchaToken(null);
+      setCaptchaVersion(version => version + 1);
     }
   }
 
@@ -569,7 +572,7 @@ export default function CadastroPage() {
               <div className="flex justify-center">
                 {/* `setCaptchaToken` direto: a referência precisa ser estável,
                     senão o widget seria remontado a cada render. */}
-                <CaptchaTurnstile onToken={setCaptchaToken} />
+                <CaptchaTurnstile key={captchaVersion} onToken={setCaptchaToken} action="register" />
               </div>
             )}
 
