@@ -14,6 +14,7 @@ import {
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { CaptchaTurnstile, captchaAuthAtivo } from '@/components/auth/CaptchaTurnstile';
 import { loginSchema, validarCampos } from '@/lib/schemas';
 import { destinoInternoSeguro, proximoSeguro } from '@/lib/redirectSeguro';
 
@@ -51,6 +52,8 @@ function LoginContent() {
   const [erros, setErros] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaVersion, setCaptchaVersion] = useState(0);
   // Estado não basta contra duplo Enter/clique: dois logins simultâneos
   // criam duas sessões e os cookies disputam; a que perde vira 401 logo
   // depois de "entrar". A trava é síncrona, como no cadastro.
@@ -58,7 +61,7 @@ function LoginContent() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (sendingRef.current) return;
+    if (sendingRef.current || (captchaAuthAtivo && !captchaToken)) return;
     setMsg(null);
     setContaSemSenha(false);
 
@@ -75,7 +78,8 @@ function LoginContent() {
     sendingRef.current = true;
     setSending(true);
     try {
-      await signIn(email.trim(), password);
+      if (captchaToken) await signIn(email.trim(), password, captchaToken);
+      else await signIn(email.trim(), password);
       router.push(destinoAposLogin);
     } catch (err: any) {
       if (err.message === '2FA_REQUIRED') {
@@ -97,6 +101,8 @@ function LoginContent() {
     } finally {
       sendingRef.current = false;
       setSending(false);
+      setCaptchaToken(null);
+      setCaptchaVersion(version => version + 1);
     }
   };
 
@@ -266,7 +272,8 @@ function LoginContent() {
                 </Link>
               </p>
             )}
-            <StickerButton tone="mint" type="submit" className="group w-full" disabled={sending}>
+            {captchaAuthAtivo && <CaptchaTurnstile key={captchaVersion} action="login" onToken={setCaptchaToken} />}
+            <StickerButton tone="mint" type="submit" className="group w-full" disabled={sending || (captchaAuthAtivo && !captchaToken)}>
               {sending ? 'Entrando...' : <>Entrar <ArrowRight data-icon="inline-end" className="transition-transform group-hover:translate-x-0.5" /></>}
             </StickerButton>
           </form>

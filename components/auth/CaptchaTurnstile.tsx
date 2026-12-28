@@ -19,6 +19,8 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
 export const captchaAtivo = Boolean(SITE_KEY)
+export const captchaAuthAtivo = captchaAtivo && process.env.NEXT_PUBLIC_TURNSTILE_AUTH_ENABLED === "true"
+let scriptPromise: Promise<void> | undefined
 
 type Turnstile = {
   render: (alvo: HTMLElement, opcoes: Record<string, unknown>) => string
@@ -35,26 +37,22 @@ function carregarScript(): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve()
   if (window.turnstile) return Promise.resolve()
 
-  const existente = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`)
-  if (existente) {
-    return new Promise((resolve, reject) => {
-      existente.addEventListener('load', () => resolve())
-      existente.addEventListener('error', () => reject(new Error('turnstile')))
-    })
+  if (!scriptPromise) {
+    scriptPromise = new Promise<void>((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = SCRIPT_SRC
+      script.async = true
+      script.defer = true
+      const timer = setTimeout(() => { script.remove(); reject(new Error('turnstile timeout')) }, 10000)
+      script.onload = () => { clearTimeout(timer); resolve() }
+      script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error('turnstile')) }
+      document.head.appendChild(script)
+    }).catch(error => { scriptPromise = undefined; throw error })
   }
-
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = SCRIPT_SRC
-    script.async = true
-    script.defer = true
-    script.onload = () => resolve()
-    script.onerror = () => reject(new Error('turnstile'))
-    document.head.appendChild(script)
-  })
+  return scriptPromise
 }
 
-export function CaptchaTurnstile({ onToken }: { onToken: (token: string | null) => void }) {
+export function CaptchaTurnstile({ onToken, action = "register" }: { onToken: (token: string | null) => void; action?: "register" | "login" | "forgot" }) {
   const container = useRef<HTMLDivElement>(null)
   const [falhou, setFalhou] = useState(false)
 
@@ -66,9 +64,12 @@ export function CaptchaTurnstile({ onToken }: { onToken: (token: string | null) 
 
     carregarScript()
       .then(() => {
-        if (cancelado || !container.current || !window.turnstile) return
+        if (cancelado || !container.current) return
+        if (!window.turnstile) throw new Error("turnstile")
         widgetId = window.turnstile.render(container.current, {
           sitekey: SITE_KEY,
+          action,
+          size: "flexible",
           callback: (token: string) => onToken(token),
           // Token do Turnstile expira. Sem limpar aqui, o formulário mandaria
           // um token vencido e o cadastro falharia sem explicação na tela.
@@ -79,13 +80,13 @@ export function CaptchaTurnstile({ onToken }: { onToken: (token: string | null) 
           },
         })
       })
-      .catch(() => setFalhou(true))
+      .catch(() => { if (!cancelado) setFalhou(true) })
 
     return () => {
       cancelado = true
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId)
     }
-  }, [onToken])
+  }, [onToken, action])
 
   if (!SITE_KEY) return null
 
